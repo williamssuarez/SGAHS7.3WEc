@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\Consulta;
 use App\Entity\Vitales;
 use App\Enum\AuditTipos;
+use App\Enum\ConsultaEstados;
 use App\Form\VitalesType;
 use App\Repository\StatusRecordRepository;
 use App\Repository\VitalesRepository;
@@ -29,6 +30,11 @@ final class VitalesController extends AbstractController
     #[Route('/{id}/new-consulta', name: 'app_vitales_new_consulta', methods: ['GET', 'POST'])]
     public function newConsulta(Request $request, EntityManagerInterface $entityManager, Consulta $consulta, AuditService $auditService): Response
     {
+        if ($consulta->getEstadoConsulta() !== ConsultaEstados::ACTIVE) {
+            $this->addFlash('warning', 'Solo es posible registrar signos vitales cuando la consulta está activa.');
+            return $this->redirectToRoute('app_consulta_show', ['id' => $consulta->getId()], Response::HTTP_SEE_OTHER);
+        }
+
         $vitale = new Vitales();
         $form = $this->createForm(VitalesType::class, $vitale);
         $form->handleRequest($request);

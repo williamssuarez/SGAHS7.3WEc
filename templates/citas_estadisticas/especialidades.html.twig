@@ -7,95 +7,269 @@
 {% endblock %}
 
 {% block breadcrumb %}
-    <li class="breadcrumb-item active" aria-current="page">Estadísticas de Citas por Especialidad</li>
+    <li class="breadcrumb-item"><a href="{{ path('app_citas_estadisticas_list', {'startDate': startDate, 'endDate': endDate}) }}">Estadísticas</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Especialidades</li>
 {% endblock %}
 
 {% block body %}
+{% set isTodayActive = startDate == presetDates.today and endDate == presetDates.today %}
+{% set isLast7Active = startDate == presetDates.last7Start and endDate == presetDates.today %}
+{% set isLast30Active = startDate == presetDates.last30Start and endDate == presetDates.today %}
+{% set isMonthActive = startDate == presetDates.monthStart and endDate == presetDates.today %}
+{% set rowCount = specialtyRows|length %}
+{% set isHorizontalChart = rowCount > 6 %}
+{% set chartHeightPx = isHorizontalChart ? (rowCount * 48 + 90) : 310 %}
+
+<div class="apple-portal-container">
     {% for label, messages in app.flashes %}
+        {% set alertVariant = label == 'error' ? 'danger' : label %}
+        {% set alertIcon = alertVariant == 'success' ? 'bi-check-circle-fill' : (alertVariant == 'danger' ? 'bi-exclamation-octagon-fill' : (alertVariant == 'warning' ? 'bi-exclamation-triangle-fill' : 'bi-info-circle-fill')) %}
         {% for message in messages %}
-            <div class="alert alert-{{ label }} alert-dismissible fade show" role="alert">
-                <i class="bi bi-info-circle-fill me-2"></i> {{ message }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <div class="apple-alert apple-alert-{{ alertVariant }} alert-dismissible fade show mb-4" role="alert">
+                <i class="bi {{ alertIcon }}" aria-hidden="true"></i>
+                <div>{{ message }}</div>
+                <button type="button" class="btn-close apple-alert-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
             </div>
         {% endfor %}
     {% endfor %}
-    <div class="card card-primary card-outline mb-4">
-        <div class="card-body">
-            <form method="get" action="{{ path('app_citas_estadisticas_especialidades') }}" class="row g-3 mb-4">
-                <div class="row">
-                    <div class="col-md-4">
-                        <label>Desde</label>
-                        <input type="date" name="startDate" value="{{ startDate }}" class="form-control">
-                    </div>
-                    <div class="col-md-4">
-                        <label>Hasta</label>
-                        <input type="date" name="endDate" value="{{ endDate }}" class="form-control">
-                    </div>
-                    <div class="col-md-4 d-flex align-items-end">
-                        <button type="submit" class="btn btn-primary">Filtrar</button>
-                        <a href="{{ path('app_citas_estadisticas_especialidades') }}" class="btn btn-secondary ms-2">Limpiar</a>
+
+    <div class="apple-table-card shadow-sm mb-4">
+        {# Cabecera Apple con Selector de Vista Estadística #}
+        <div class="apple-table-header d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-3 pb-3 mb-3 border-bottom border-secondary-subtle">
+            <div class="d-flex align-items-center gap-3 min-width-0">
+                <div class="apple-header-icon-badge" aria-hidden="true">
+                    <i class="bi bi-pie-chart-fill"></i>
+                </div>
+                <div class="min-width-0">
+                    <h2 class="apple-table-title h4 m-0">Demanda vs. Capacidad por Especialidad</h2>
+                    <p class="apple-table-subtitle text-muted small m-0 apple-tabular-nums">
+                        Solicitudes recibidas frente a citas activas asignadas del {{ startDate|date('d/m/Y', false) }} al {{ endDate|date('d/m/Y', false) }}
+                    </p>
+                </div>
+            </div>
+
+            <nav aria-label="Cambiar vista de estadísticas" class="apple-citas-view-switch flex-shrink-0">
+                <a href="{{ path('app_citas_estadisticas_list', {'startDate': startDate, 'endDate': endDate}) }}"
+                   class="apple-citas-view-switch__item">
+                    <i class="bi bi-calendar-range-fill" aria-hidden="true"></i>
+                    <span>Por Estado y Día</span>
+                </a>
+                <a href="{{ path('app_citas_estadisticas_especialidades', {'startDate': startDate, 'endDate': endDate}) }}"
+                   class="apple-citas-view-switch__item is-active"
+                   aria-current="page">
+                    <i class="bi bi-pie-chart-fill" aria-hidden="true"></i>
+                    <span>Por Especialidad</span>
+                </a>
+            </nav>
+        </div>
+
+        {# 4 KPIs Ejecutivos #}
+        <div class="apple-citas-kpis mb-3" aria-label="Indicadores ejecutivos de demanda y cobertura">
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--blue" aria-hidden="true">
+                    <i class="bi bi-inbox-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Solicitudes Recibidas</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ summaryStats.totalRequests }}</span>
+                        <span class="apple-metric-tile__unit">demanda</span>
                     </div>
                 </div>
-            </form>
+            </div>
+
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--green" aria-hidden="true">
+                    <i class="bi bi-calendar-check-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Citas Asignadas</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ summaryStats.totalAssigned }}</span>
+                        <span class="apple-metric-tile__unit">capacidad</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--cyan" aria-hidden="true">
+                    <i class="bi bi-percent"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Cobertura Global</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ summaryStats.globalCoverage|number_format(1) }}%</span>
+                        <span class="apple-metric-tile__unit">asignación</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--amber" aria-hidden="true">
+                    <i class="bi bi-exclamation-diamond-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">
+                        {{ summaryStats.topGapCount > 0 ? 'Mayor Brecha' : 'Especialidad Top' }}
+                    </span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        {% if summaryStats.topGapCount > 0 %}
+                            <span>{{ summaryStats.topGapSpecialty }}</span>
+                            <span class="apple-metric-tile__unit">-{{ summaryStats.topGapCount }} sin asignar</span>
+                        {% elseif summaryStats.topSpecialty %}
+                            <span>{{ summaryStats.topSpecialty }}</span>
+                            <span class="apple-metric-tile__unit">{{ summaryStats.topRequests }} sol.</span>
+                        {% else %}
+                            <span>Sin datos</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {# Barra de Filtros de Período #}
+        <search class="apple-citas-filter-bar mb-3">
+            <div class="d-flex flex-column flex-xl-row align-items-stretch align-items-xl-end justify-content-between gap-3">
+                <nav aria-label="Atajos rápidos de período" class="apple-citas-presets">
+                    <span class="apple-citas-presets__label">Período rápido</span>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="{{ path('app_citas_estadisticas_especialidades', {'startDate': presetDates.today, 'endDate': presetDates.today}) }}"
+                           class="apple-citas-preset-chip {{ isTodayActive ? 'is-active' : '' }}"
+                           {% if isTodayActive %}aria-current="page"{% endif %}>
+                            Hoy
+                        </a>
+                        <a href="{{ path('app_citas_estadisticas_especialidades', {'startDate': presetDates.last7Start, 'endDate': presetDates.today}) }}"
+                           class="apple-citas-preset-chip {{ isLast7Active ? 'is-active' : '' }}"
+                           {% if isLast7Active %}aria-current="page"{% endif %}>
+                            Últimos 7 días
+                        </a>
+                        <a href="{{ path('app_citas_estadisticas_especialidades', {'startDate': presetDates.last30Start, 'endDate': presetDates.today}) }}"
+                           class="apple-citas-preset-chip {{ isLast30Active ? 'is-active' : '' }}"
+                           {% if isLast30Active %}aria-current="page"{% endif %}>
+                            Últimos 30 días
+                        </a>
+                        <a href="{{ path('app_citas_estadisticas_especialidades', {'startDate': presetDates.monthStart, 'endDate': presetDates.today}) }}"
+                           class="apple-citas-preset-chip {{ isMonthActive ? 'is-active' : '' }}"
+                           {% if isMonthActive %}aria-current="page"{% endif %}>
+                            Este mes
+                        </a>
+                    </div>
+                </nav>
+
+                <form method="get" action="{{ path('app_citas_estadisticas_especialidades') }}" class="apple-citas-date-form">
+                    <div class="apple-citas-date-field">
+                        <label for="specStatsStartDate" class="form-label mb-1">Desde</label>
+                        <input type="date"
+                               id="specStatsStartDate"
+                               name="startDate"
+                               value="{{ startDate }}"
+                               class="form-control apple-date-input">
+                    </div>
+
+                    <div class="apple-citas-date-field">
+                        <label for="specStatsEndDate" class="form-label mb-1">Hasta</label>
+                        <input type="date"
+                               id="specStatsEndDate"
+                               name="endDate"
+                               value="{{ endDate }}"
+                               class="form-control apple-date-input">
+                    </div>
+
+                    <div class="apple-citas-date-actions">
+                        <button type="submit" class="btn btn-primary apple-btn-primary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2">
+                            <i class="bi bi-funnel-fill" aria-hidden="true"></i>
+                            <span>Aplicar</span>
+                        </button>
+                        <a href="{{ path('app_citas_estadisticas_especialidades') }}"
+                           class="btn btn-outline-secondary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2"
+                           title="Volver a Últimos 7 días">
+                            <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                            <span>Restablecer</span>
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </search>
+
+        {# Gráfico Demanda vs. Capacidad #}
+        <section class="apple-chart-card mb-3" aria-label="Gráfico comparativo de demanda y capacidad por especialidad">
+            <div class="apple-chart-header">
+                <div class="apple-chart-title-group">
+                    <div class="apple-chart-icon-badge badge-blue" aria-hidden="true">
+                        <i class="bi bi-bar-chart-fill"></i>
+                    </div>
+                    <div class="min-width-0">
+                        <h3 class="apple-chart-title">Comparativa Solicitudes vs. Citas Asignadas</h3>
+                        <p class="apple-chart-subtitle apple-tabular-nums">
+                            Ordenado por demanda del {{ startDate|date('d/m/Y', false) }} al {{ endDate|date('d/m/Y', false) }}
+                        </p>
+                    </div>
+                </div>
+                <span class="apple-chart-badge apple-tabular-nums">{{ rowCount }} {{ rowCount == 1 ? 'especialidad' : 'especialidades' }}</span>
+            </div>
+
+            <div class="apple-chart-canvas-wrap apple-chart-canvas-wrap--dynamic"
+                 style="--chart-height: {{ chartHeightPx }}px;"
+                 data-controller="citagroupdaychart"
+                 data-citagroupdaychart-labels-value="{{ chartData.labels|json_encode|escape('html_attr') }}"
+                 data-citagroupdaychart-datasets-value="{{ chartData.datasets|json_encode|escape('html_attr') }}"
+                 data-citagroupdaychart-stacking-value="false"
+                 data-citagroupdaychart-horizontal-value="{{ isHorizontalChart ? 'true' : 'false' }}">
+                <div data-citagroupdaychart-target="empty" class="apple-chart-empty d-none">
+                    <i class="bi bi-pie-chart" aria-hidden="true"></i>
+                    <p class="m-0">No hay solicitudes ni citas activas por especialidad en este período.</p>
+                </div>
+                <canvas data-citagroupdaychart-target="canvas" aria-label="Gráfico comparativo por especialidad"></canvas>
+            </div>
+        </section>
+
+        {# Tabla Desglose por Especialidad (cliente .dtHere sin filas colspan en else) #}
+        <div class="table-responsive" tabindex="0" role="region" aria-label="Tabla desglose por especialidad">
+            <table class="table table-striped align-middle dtHere">
+                <thead>
+                <tr>
+                    <th>Especialidad</th>
+                    <th>Solicitudes</th>
+                    <th>Asignadas</th>
+                    <th>Brecha</th>
+                    <th>Cobertura</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for row in specialtyRows %}
+                    {% set specColor = specialty_color(row.name) %}
+                    {% set progressVariant = row.coverage >= 75 ? '' : (row.coverage >= 40 ? 'is-medium' : 'is-low') %}
+                    <tr>
+                        <td>
+                            <span class="apple-turno-spec-chip"
+                                  style="--chip-dot: {{ specColor.bg }}; --chip-bg: {{ specColor.softBg }};">
+                                <span class="apple-turno-spec-chip__dot" aria-hidden="true"></span>
+                                <span>{{ row.name }}</span>
+                            </span>
+                        </td>
+                        <td class="apple-tabular-nums fw-semibold" data-order="{{ row.requests }}">{{ row.requests }}</td>
+                        <td class="apple-tabular-nums fw-semibold text-success" data-order="{{ row.assigned }}">{{ row.assigned }}</td>
+                        <td class="apple-tabular-nums" data-order="{{ row.gap }}">
+                            {% if row.gap > 0 %}
+                                <span class="badge rounded-pill text-bg-warning">{{ row.gap }} pend.</span>
+                            {% else %}
+                                <span class="text-secondary small">0</span>
+                            {% endif %}
+                        </td>
+                        <td data-order="{{ row.coverage }}">
+                            <div class="d-inline-flex align-items-center gap-2">
+                                <progress class="apple-coverage-progress {{ progressVariant }}"
+                                          max="100"
+                                          value="{{ row.coverage }}"
+                                          aria-label="Cobertura de {{ row.name }}: {{ row.coverage|number_format(1) }}%"></progress>
+                                <span class="apple-tabular-nums fw-semibold small text-nowrap">{{ row.coverage|number_format(1) }}%</span>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
         </div>
     </div>
-
-    {% if chartData %}
-
-        <div class="card">
-            <div class="card-body">
-                <div
-                    style="position: relative; height: 300px;"
-                    data-controller="citagroupdaychart"
-                    data-citagroupdaychart-labels-value="{{ chartData.labels|json_encode }}"
-                    data-citagroupdaychart-datasets-value="{{ chartData.datasets|json_encode }}"
-                    data-citagroupdaychart-stacking-value="false"
-                >
-                    <canvas id="appointmentsChart"></canvas>
-                </div>
-            </div>
-        </div>
-    {% endif %}
-
-    <br>
-
-    {% if entities %}
-        <div class="card card-primary card-outline mb-4">
-            <div class="card-header">
-                <h3 class="card-title">Citas</h3>
-            </div>
-
-            <div class="card-body">
-                <table class="table table-striped dtHere">
-                    <thead>
-                    <tr>
-                        <th>Especialidad</th>
-                        <th>Consultorio</th>
-                        <th>Paciente</th>
-                        <th>Fecha</th>
-                        <th>Inicio-Fin</th>
-                        <th>Estado</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    {% for entity in entities %}
-                        <tr class="align-middle">
-                            <td>{{ entity.especialidad.nombre }}</td>
-                            <td>{{ entity.consultorio.nombre }}</td>
-                            <td>{{ entity.paciente.nombre }} {{ entity.paciente.apellido }}</td>
-                            <td>{{ entity.fecha|date('d/m/Y', false) }}</td>
-                            <td>{{ entity.horaInicio|date('H:i', false) }} - {{ entity.horaFin|date('H:i', false) }}</td>
-                            <td>
-                                {% set badge = entity.citasEstadosBadgeConfig %}
-                                <span class="badge rounded-pill {{ badge.class }}">
-                                    {{ badge.label }}
-                            </span>
-                            </td>
-                        </tr>
-                    {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    {% endif %}
+</div>
 {% endblock %}

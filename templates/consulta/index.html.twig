@@ -1,9 +1,9 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Consultas{% endblock %}
+{% block title %}Consultas Médicas{% endblock %}
 
 {% block titlewrap %}
-    Consultas
+    Consultas Médicas
 {% endblock %}
 
 {% block breadcrumb %}
@@ -11,340 +11,669 @@
 {% endblock %}
 
 {% block body %}
-    {% set isPendingView = isPendingView ?? false %}
+{% set counts = counts|default({'active': 0, 'pending': 0, 'finished': 0, 'canceled': 0, 'total': 0, 'finishedToday': 0}) %}
+{% set hasActiveConsulta = counts.active > 0 %}
+{% set hasContingencyCandidates = (pendingConsultas|length > 0 or citasProgramadas|length > 0) %}
+{% set contingenciaSpecId = '' %}
+{% if doctorProfile and doctorProfile.especialidades.count > 0 %}
+    {% set contingenciaSpecId = doctorProfile.especialidades.first.id %}
+{% elseif pendingConsultas|length > 0 and pendingConsultas|first.especialidad %}
+    {% set contingenciaSpecId = pendingConsultas|first.especialidad.id %}
+{% elseif citasProgramadas|length > 0 and citasProgramadas|first.especialidad %}
+    {% set contingenciaSpecId = citasProgramadas|first.especialidad.id %}
+{% endif %}
 
+{% set isTodayActive = not isAllRange and startDate == presetDates.today and endDate == presetDates.today %}
+{% set isLast7Active = not isAllRange and startDate == presetDates.last7Start and endDate == presetDates.today %}
+{% set isLast30Active = not isAllRange and startDate == presetDates.last30Start and endDate == presetDates.today %}
+{% set isMonthActive = not isAllRange and startDate == presetDates.monthStart and endDate == presetDates.today %}
+
+<div class="apple-portal-container">
     {% for label, messages in app.flashes %}
+        {% set alertVariant = label == 'error' ? 'danger' : label %}
+        {% set alertIcon = alertVariant == 'success' ? 'bi-check-circle-fill' : (alertVariant == 'danger' ? 'bi-exclamation-octagon-fill' : (alertVariant == 'warning' ? 'bi-exclamation-triangle-fill' : 'bi-info-circle-fill')) %}
         {% for message in messages %}
-            <div class="alert alert-{{ label }} alert-dismissible fade show shadow-sm" role="alert">
-                <i class="bi bi-info-circle-fill me-2"></i> {{ message }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <div class="apple-alert apple-alert-{{ alertVariant }} alert-dismissible fade show mb-4" role="alert">
+                <i class="bi {{ alertIcon }}" aria-hidden="true"></i>
+                <div>{{ message }}</div>
+                <button type="button" class="btn-close apple-alert-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
             </div>
         {% endfor %}
     {% endfor %}
 
-    {# --- 1. KPI SUMMARY BAR (Only on Pending / Daily Board) --- #}
-    {% if isPendingView %}
-        <div class="row g-3 mb-4">
-            <div class="col-sm-6 col-xl-3">
-                <div class="card border-0 shadow-sm rounded-4 bg-white h-100">
-                    <div class="card-body p-3 d-flex align-items-center">
-                        <div class="bg-warning bg-opacity-10 text-warning rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 48px; height: 48px; min-width: 48px;">
-                            <i class="fa-solid fa-hourglass-half fa-lg"></i>
-                        </div>
-                        <div>
-                            <span class="text-muted small fw-bold text-uppercase d-block">En Sala de Espera</span>
-                            <h4 class="fw-bold mb-0 text-dark">{{ entities|length }} <span class="fs-6 text-muted fw-normal">pacientes</span></h4>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-sm-6 col-xl-3">
-                <div class="card border-0 shadow-sm rounded-4 bg-white h-100">
-                    <div class="card-body p-3 d-flex align-items-center">
-                        <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 48px; height: 48px; min-width: 48px;">
-                            <i class="fa-solid fa-calendar-day fa-lg"></i>
-                        </div>
-                        <div>
-                            <span class="text-muted small fw-bold text-uppercase d-block">Citas Hoy por Llegar</span>
-                            <h4 class="fw-bold mb-0 text-dark">{{ citasProgramadas|length }} <span class="fs-6 text-muted fw-normal">pacientes</span></h4>
-                        </div>
-                    </div>
-                </div>
-            </div>
+    {% if not doctorProfile %}
+        <div class="apple-alert apple-alert-info mb-4" role="status">
+            <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+            <div>Tu cuenta no tiene un perfil médico asignado; solo se muestran consultas asociadas a un perfil clínico activo.</div>
         </div>
     {% endif %}
 
-    {# --- 2. SALA DE ESPERA (Pacientes Anunciados / En fila) --- #}
-    <div class="card border-0 shadow-sm mb-4 bg-transparent">
-        <div class="card-header bg-transparent border-0 d-flex justify-content-between align-items-center mb-3 px-0">
-            <h3 class="card-title fw-bold text-secondary mb-0">
-                <i class="fa-solid fa-person-shelter me-2"></i>
-                {% if isPendingView %}
-                    Sala de Espera
-                {% else %}
-                    Tablero de Pacientes
-                {% endif %}
-            </h3>
-            
-            <div class="d-flex align-items-center gap-2">
-                {% if isPendingView and (entities|length > 0 or citasProgramadas|length > 0) %}
-                    <button type="button" 
-                            class="btn btn-outline-danger fw-bold shadow-sm"
-                            data-bs-toggle="modal" 
+    <div class="apple-table-card shadow-sm mb-4">
+        {# Cabecera Apple #}
+        <div class="apple-table-header d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3 pb-3 mb-3 border-bottom border-secondary-subtle">
+            <div class="d-flex align-items-center gap-3 min-width-0">
+                <div class="apple-header-icon-badge" aria-hidden="true">
+                    <i class="bi bi-hospital-fill"></i>
+                </div>
+                <div class="min-width-0">
+                    <h2 class="apple-table-title h4 m-0">Consultas Médicas</h2>
+                    <p class="apple-table-subtitle text-muted small m-0">
+                        Tablero unificado de atención en curso, sala de espera, citas de hoy e historial clínico
+                    </p>
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
+                {% if hasContingencyCandidates and currentState in ['jornada', 'pending'] %}
+                    <button type="button"
+                            class="btn btn-outline-danger rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+                            data-controller="apple-spring"
+                            data-bs-toggle="modal"
                             data-bs-target="#modalBatchReassign"
-                            data-total-pacientes="{{ entities|length + citasProgramadas|length }}"
+                            data-total-pacientes="{{ pendingConsultas|length + citasProgramadas|length }}"
                             data-origin-doctor-id="{{ doctorProfile ? doctorProfile.id : '' }}"
-                            data-especialidad-id="{{ doctorProfile and doctorProfile.especialidades.count > 0 ? doctorProfile.especialidades.first.id : (entities|length > 0 and entities|first.especialidad ? entities|first.especialidad.id : (citasProgramadas|length > 0 and citasProgramadas|first.especialidad ? citasProgramadas|first.especialidad.id : '')) }}">
-                        <i class="fa-solid fa-triangle-exclamation me-1"></i> Declarar Contingencia
+                            data-especialidad-id="{{ contingenciaSpecId }}">
+                        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                        <span>Declarar Contingencia</span>
                     </button>
                 {% endif %}
 
-                <div class="btn-group shadow-sm">
-                <button type="button" class="btn btn-success dropdown-toggle fw-bold" data-bs-toggle="dropdown" aria-expanded="false">
-                    <i class="bi bi-plus-circle-fill me-1"></i> Nueva Consulta Extra
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end border-0 shadow">
-                    <li>
-                        <a class="dropdown-item py-2" href="{{ path('app_consulta_new_active') }}">
-                            <i class="fa-solid fa-play text-primary me-2"></i> Iniciar Ahora
-                        </a>
-                    </li>
-                    <li><hr class="dropdown-divider"></li>
-                    <li>
-                        <a class="dropdown-item py-2" href="{{ path('app_consulta_new_pending') }}">
-                            <i class="fa-solid fa-clock text-warning me-2"></i> Poner en Espera
-                        </a>
-                    </li>
-                </ul>
-            </div>
+                <div class="btn-group">
+                    <button type="button"
+                            class="btn btn-primary apple-btn-primary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 dropdown-toggle fw-semibold"
+                            data-controller="apple-spring"
+                            data-bs-toggle="dropdown"
+                            aria-expanded="false">
+                        <i class="bi bi-plus-circle-fill" aria-hidden="true"></i>
+                        <span>Nueva Consulta Extra</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end apple-dropdown-menu shadow border-0">
+                        <li>
+                            <a class="dropdown-item py-2 d-flex align-items-center gap-2" href="{{ path('app_consulta_new_active') }}">
+                                <i class="bi bi-play-circle-fill text-primary" aria-hidden="true"></i>
+                                <span>Iniciar Ahora</span>
+                            </a>
+                        </li>
+                        <li><hr class="dropdown-divider my-1"></li>
+                        <li>
+                            <a class="dropdown-item py-2 d-flex align-items-center gap-2" href="{{ path('app_consulta_new_pending') }}">
+                                <i class="bi bi-hourglass-split text-warning" aria-hidden="true"></i>
+                                <span>Poner en Espera</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
             </div>
         </div>
 
-        <div class="card-body p-0">
-            {% if entities is empty %}
-                {% if isPendingView %}
-                    <div class="text-center py-4 bg-white rounded-4 shadow-sm mb-4">
-                        <div class="text-success mb-2"><i class="fa-regular fa-circle-check fa-3x"></i></div>
-                        <h5 class="text-secondary fw-bold">No hay pacientes esperando en sala</h5>
-                        <p class="text-muted small mb-0">Los pacientes anunciados en recepción aparecerán aquí automáticamente.</p>
+        {# Franja Compacta de 4 KPIs #}
+        <div class="apple-citas-kpis mb-3" aria-label="Resumen de consultas del médico">
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--blue" aria-hidden="true">
+                    <i class="bi bi-activity"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">En Curso</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ counts.active }}</span>
+                        <span class="apple-metric-tile__unit">en atención</span>
                     </div>
-                {% else %}
-                    <div class="text-center py-5 bg-white rounded-4 shadow-sm">
-                        <div class="text-muted mb-3"><i class="fa-regular fa-face-smile-wink fa-4x"></i></div>
-                        <h4 class="text-secondary fw-bold">No hay pacientes en fila</h4>
-                        <p class="text-muted">Parece que estás al día. Tómate un café o inicia una nueva consulta extra.</p>
+                </div>
+            </div>
+
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--amber" aria-hidden="true">
+                    <i class="bi bi-hourglass-split"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Sala de Espera</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ counts.pending }}</span>
+                        <span class="apple-metric-tile__unit">en espera</span>
                     </div>
-                {% endif %}
-            {% else %}
-                <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4 mb-4">
-                    {% for entity in entities %}
-                        <div class="col">
-                            <div class="card h-100 border-0 shadow-sm rounded-4 hover-shadow transition-all bg-white">
-                                <div class="card-body">
-                                    <div class="d-flex align-items-center mb-3 border-bottom pb-3">
-                                        <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 50px; height: 50px;">
-                                            <i class="fa-solid fa-user fa-lg"></i>
-                                        </div>
-                                        <div>
-                                            <h5 class="fw-bold mb-0 text-dark">{{ entity.paciente.nombre }} {{ entity.paciente.apellido }}</h5>
-                                            <small class="text-muted">CI: {{ entity.paciente.cedula|default('N/A') }}</small>
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="mb-3">
-                                        <p class="mb-1 text-muted small fw-bold text-uppercase">Información de Llegada</p>
-                                        <div class="d-flex align-items-center text-dark">
-                                            <i class="fa-regular fa-clock me-2 text-warning"></i>
-                                            <span class="fw-medium">Llegó hace {{ entity.fechaInicio|time_ago }}</span>
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="mb-4">
-                                        {% if entity.estadoConsulta.value == 'pending' %}
-                                            <span class="badge bg-warning text-dark border"><i class="fa-solid fa-hourglass-half"></i> Esperando</span>
-                                        {% elseif entity.estadoConsulta.value == 'active' %}
-                                            <span class="badge bg-success"><i class="fa-solid fa-check-circle"></i> En Curso</span>
-                                        {% else %}
-                                            <span class="badge bg-secondary"><i class="fa-solid fa-check-double"></i> Finalizada</span>
-                                        {% endif %}
-                                        
-                                        <span class="badge bg-light text-dark border ms-1">
-                                            {{ entity.consultaTiposBadgeConfig ? entity.consultaTiposBadgeConfig.label : entity.tipoConsulta.value }}
-                                        </span>
-                                    </div>
-                                    
-                                    {% if entity.observacion %}
-                                        <div class="alert alert-danger py-2 px-3 mb-3 small fw-bold">
-                                            <i class="bi bi-exclamation-triangle-fill me-1"></i> {{ entity.observacion }}
-                                        </div>
-                                    {% endif %}
-                                    
-                                    <div class="d-flex gap-2 mt-auto">
-                                        <a href="{{ path('app_consulta_show', {'id': entity.id}) }}" class="btn btn-primary flex-grow-1 fw-bold">
-                                            {% if entity.estadoConsulta.value == 'pending' %}
-                                                <i class="fa-solid fa-bullhorn"></i> Llamar Paciente
-                                            {% else %}
-                                                <i class="fa-regular fa-folder-open"></i> Abrir Historial
-                                            {% endif %}
-                                        </a>
-                                        
-                                        {% if entity.estadoConsulta.value == 'pending' %}
-                                            <button type="button" 
-                                                    class="btn btn-outline-warning" 
-                                                    title="Derivar a otro médico por emergencia"
-                                                    data-bs-toggle="modal" 
-                                                    data-bs-target="#modalReassignDoctor"
-                                                    data-action-url="{{ path('app_consulta_reassign', {'id': entity.id}) }}"
-                                                    data-paciente-nombre="{{ entity.paciente.nombre }} {{ entity.paciente.apellido }}"
-                                                    data-especialidad-id="{{ entity.especialidad ? entity.especialidad.id : '' }}"
-                                                    data-especialidad-nombre="{{ entity.especialidad ? entity.especialidad.nombre : 'General' }}"
-                                                    data-redirect-route="app_consulta_pendientes_index">
-                                                <i class="fa-solid fa-arrow-right-arrow-left"></i>
-                                            </button>
-                                            <a href="{{ path('app_consulta_cancel', {'id': entity.id}) }}" class="btn btn-outline-danger" title="Cancelar">
-                                                <i class="fa-solid fa-xmark"></i>
-                                            </a>
-                                        {% endif %}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                </div>
+            </div>
+
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--blue" aria-hidden="true">
+                    <i class="bi bi-calendar-event-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Citas Hoy por Llegar</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ citasProgramadas|length }}</span>
+                        <span class="apple-metric-tile__unit">por llegar</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--green" aria-hidden="true">
+                    <i class="bi bi-check-circle-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Finalizadas Hoy</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ counts.finishedToday }}</span>
+                        <span class="apple-metric-tile__unit">completadas hoy</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {# Control Segmentado Unificado de Vistas/Estados #}
+        <div class="mb-3">
+            <nav aria-label="Cambiar vista o estado de consultas" class="apple-segmented-bar-wrapper" data-controller="apple-segmented">
+                <button type="button" class="apple-scroll-btn apple-scroll-btn-left" data-apple-segmented-target="prevBtn" aria-label="Desplazar filtros a la izquierda">
+                    <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                </button>
+
+                <div class="apple-segmented-bar" data-apple-segmented-target="bar">
+                    {% set stateLinks = [
+                        {'key': 'jornada', 'label': 'Jornada Activa', 'count': counts.active + counts.pending, 'icon': 'bi-stars text-primary'},
+                        {'key': 'active', 'label': 'En Curso', 'count': counts.active, 'icon': 'bi-activity text-primary'},
+                        {'key': 'pending', 'label': 'Sala de Espera', 'count': counts.pending, 'icon': 'bi-hourglass-split text-warning'},
+                        {'key': 'finished', 'label': 'Finalizadas', 'count': counts.finished, 'icon': 'bi-check-circle-fill text-success'},
+                        {'key': 'canceled', 'label': 'Canceladas', 'count': counts.canceled, 'icon': 'bi-x-circle-fill text-danger'},
+                        {'key': 'all', 'label': 'Todas', 'count': counts.total, 'icon': 'bi-grid-fill'}
+                    ] %}
+                    {% for item in stateLinks %}
+                        {% set isActiveState = currentState == item.key %}
+                        {% set stateRouteParams = {'state': item.key} %}
+                        {% if item.key in ['finished', 'canceled', 'all'] and isAllRange %}
+                            {% set stateRouteParams = stateRouteParams|merge({'range': 'all'}) %}
+                        {% elseif item.key in ['finished', 'canceled', 'all'] and startDate is not empty and endDate is not empty %}
+                            {% set stateRouteParams = stateRouteParams|merge({'startDate': startDate, 'endDate': endDate}) %}
+                        {% endif %}
+                        <a href="{{ path('app_consulta_index', stateRouteParams) }}"
+                           class="apple-segmented-item {{ isActiveState ? 'active' : '' }}"
+                           {% if isActiveState %}aria-current="page"{% endif %}>
+                            <i class="bi {{ item.icon }}" aria-hidden="true"></i>
+                            <span>{{ item.label }}</span>
+                            <span class="badge rounded-pill text-bg-secondary bg-opacity-25 text-body apple-tabular-nums">{{ item.count }}</span>
+                        </a>
                     {% endfor %}
                 </div>
-            {% endif %}
-        </div>
-    </div>
 
-    {# --- 3. AGENDA DE CITAS DE HOY (Pendientes por Llegar) --- #}
-    {% if isPendingView %}
-        <div class="card border-0 shadow-sm rounded-4 bg-white mb-5">
-            <div class="card-header bg-white border-0 py-3 px-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <div class="d-flex align-items-center gap-3">
-                    <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; min-width: 44px;">
-                        <i class="fa-solid fa-calendar-day fa-lg"></i>
-                    </div>
-                    <div>
-                        <h5 class="fw-bold text-dark mb-0">Citas Programadas para Hoy (Pendientes por Llegar)</h5>
-                        <small class="text-muted">Pacientes agendados para hoy que aún no han hecho check-in en recepción</small>
-                    </div>
+                <button type="button" class="apple-scroll-btn apple-scroll-btn-right" data-apple-segmented-target="nextBtn" aria-label="Desplazar filtros a la derecha">
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+            </nav>
+        </div>
+
+        {# ================================================================= #}
+        {# MODO HISTÓRICO SSP: Finalizadas, Canceladas o Todas               #}
+        {# ================================================================= #}
+        {% if isHistoricalView %}
+            <search class="apple-citas-filter-bar mb-3">
+                <div class="d-flex flex-column flex-xl-row align-items-stretch align-items-xl-end justify-content-between gap-3">
+                    <nav aria-label="Atajos rápidos de período" class="apple-citas-presets">
+                        <span class="apple-citas-presets__label">Período rápido</span>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="{{ path('app_consulta_index', {'state': currentState, 'startDate': presetDates.today, 'endDate': presetDates.today}) }}"
+                               class="apple-citas-preset-chip {{ isTodayActive ? 'is-active' : '' }}"
+                               {% if isTodayActive %}aria-current="page"{% endif %}>
+                                Hoy
+                            </a>
+                            <a href="{{ path('app_consulta_index', {'state': currentState, 'startDate': presetDates.last7Start, 'endDate': presetDates.today}) }}"
+                               class="apple-citas-preset-chip {{ isLast7Active ? 'is-active' : '' }}"
+                               {% if isLast7Active %}aria-current="page"{% endif %}>
+                                Últimos 7 días
+                            </a>
+                            <a href="{{ path('app_consulta_index', {'state': currentState, 'startDate': presetDates.last30Start, 'endDate': presetDates.today}) }}"
+                               class="apple-citas-preset-chip {{ isLast30Active ? 'is-active' : '' }}"
+                               {% if isLast30Active %}aria-current="page"{% endif %}>
+                                Últimos 30 días
+                            </a>
+                            <a href="{{ path('app_consulta_index', {'state': currentState, 'startDate': presetDates.monthStart, 'endDate': presetDates.today}) }}"
+                               class="apple-citas-preset-chip {{ isMonthActive ? 'is-active' : '' }}"
+                               {% if isMonthActive %}aria-current="page"{% endif %}>
+                                Este mes
+                            </a>
+                            <a href="{{ path('app_consulta_index', {'state': currentState, 'range': 'all'}) }}"
+                               class="apple-citas-preset-chip {{ isAllRange ? 'is-active' : '' }}"
+                               {% if isAllRange %}aria-current="page"{% endif %}>
+                                Todo
+                            </a>
+                        </div>
+                    </nav>
+
+                    <form method="get" action="{{ path('app_consulta_index') }}" class="apple-citas-date-form">
+                        <input type="hidden" name="state" value="{{ currentState }}">
+
+                        <div class="apple-citas-date-field">
+                            <label for="consultaStartDate" class="form-label mb-1">Desde</label>
+                            <input type="date"
+                                   id="consultaStartDate"
+                                   name="startDate"
+                                   value="{{ startDate }}"
+                                   class="form-control apple-date-input">
+                        </div>
+
+                        <div class="apple-citas-date-field">
+                            <label for="consultaEndDate" class="form-label mb-1">Hasta</label>
+                            <input type="date"
+                                   id="consultaEndDate"
+                                   name="endDate"
+                                   value="{{ endDate }}"
+                                   class="form-control apple-date-input">
+                        </div>
+
+                        <div class="apple-citas-date-actions">
+                            <button type="submit"
+                                    class="btn btn-primary apple-btn-primary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2"
+                                    data-controller="apple-spring">
+                                <i class="bi bi-funnel-fill" aria-hidden="true"></i>
+                                <span>Aplicar</span>
+                            </button>
+                            <a href="{{ path('app_consulta_index', {'state': currentState}) }}"
+                               class="btn btn-outline-secondary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2"
+                               title="Volver al rango predeterminado de Últimos 30 días">
+                                <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                                <span>Restablecer</span>
+                            </a>
+                        </div>
+                    </form>
                 </div>
-                <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-2 fw-bold fs-6">
-                    <i class="fa-solid fa-calendar-check me-1"></i> {{ citasProgramadas|length }} Citas
-                </span>
-            </div>
-            
-            <div class="card-body p-0">
-                {% if citasProgramadas is empty %}
-                    <div class="text-center py-5 text-muted">
-                        <i class="fa-regular fa-calendar-check fa-3x mb-2 d-block opacity-25"></i>
-                        <h6 class="fw-bold text-secondary">No hay citas programadas pendientes para hoy</h6>
-                        <small class="text-muted">Todas las citas del día han anunciado su llegada o no hay más citas agendadas.</small>
+            </search>
+
+            <div class="dtHereServer table-responsive"
+                 tabindex="0"
+                 role="region"
+                 aria-label="Historial de consultas médicas"
+                 data-page-length="10"
+                 data-dt-config="{{ datatable_settings(datatable)|escape('html_attr') }}">Cargando registros...</div>
+
+        {# ================================================================= #}
+        {# MODO VIVO: Jornada Activa, En Curso o Sala de Espera              #}
+        {# ================================================================= #}
+        {% else %}
+            {# 1. Bloque destacado: Consulta En Curso Ahora #}
+            {% if currentState == 'active' or (currentState == 'jornada' and activeConsultas is not empty) %}
+                <section aria-labelledby="consultasEnCursoHeading" class="mb-4">
+                    <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge rounded-pill text-bg-primary px-3 py-2">
+                                <i class="bi bi-activity me-1" aria-hidden="true"></i> En Consulta Ahora
+                            </span>
+                            <h3 id="consultasEnCursoHeading" class="h5 fw-bold m-0">Atención Médica en Progreso</h3>
+                        </div>
                     </div>
-                {% else %}
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0">
-                            <thead class="table-light">
-                                <tr>
-                                    <th class="ps-4 text-secondary small fw-bold text-uppercase">Horario</th>
-                                    <th class="text-secondary small fw-bold text-uppercase">Paciente</th>
-                                    <th class="text-secondary small fw-bold text-uppercase">Especialidad / Sala</th>
-                                    <th class="text-secondary small fw-bold text-uppercase">Motivo de Consulta</th>
-                                    <th class="pe-4 text-end text-secondary small fw-bold text-uppercase">Acciones</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% set currentHour = "now"|date('H:i:s') %}
-                                {% for cita in citasProgramadas %}
-                                    {% set isLate = (cita.horaInicio|date('H:i:s') < currentHour) %}
-                                    <tr>
-                                        <td class="ps-4">
-                                            <div class="d-flex align-items-center gap-1">
-                                                <strong class="text-dark fs-6">{{ cita.horaInicio|date('h:i A') }}</strong>
-                                                {% if cita.horaFin %}
-                                                    <span class="text-muted small">- {{ cita.horaFin|date('h:i A') }}</span>
+
+                    {% if activeConsultas is empty %}
+                        <div class="apple-consulta-empty-state">
+                            <i class="bi bi-heart-pulse" aria-hidden="true"></i>
+                            <h4 class="h6 fw-bold mb-1">No tienes ninguna consulta en progreso</h4>
+                            <p class="text-secondary small mb-0">
+                                Puedes iniciar una consulta desde Sala de Espera o crear una Nueva Consulta Extra.
+                            </p>
+                        </div>
+                    {% else %}
+                        <div class="d-flex flex-column gap-3" data-controller="auto-animate">
+                            {% for entity in activeConsultas %}
+                                {% set pacNombre = entity.paciente ? (entity.paciente.nombre ~ ' ' ~ entity.paciente.apellido) : 'Paciente' %}
+                                {% set pacIniciales = entity.paciente ? ((entity.paciente.nombre|first|upper) ~ (entity.paciente.apellido|first|upper)) : 'PT' %}
+                                {% set pacCedula = (entity.paciente and entity.paciente.cedula) ? ((entity.paciente.tipoDocumento ? entity.paciente.tipoDocumento|upper ~ '-' : '') ~ entity.paciente.cedula|number_format(0, '', '.')) : 'N/A' %}
+                                {% set tipoConfig = entity.consultaTiposBadgeConfig %}
+                                <article class="apple-consulta-active-banner">
+                                    <div class="d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-3">
+                                        <div class="d-flex align-items-center gap-3 min-width-0">
+                                            <div class="apple-doctor-avatar" aria-hidden="true">
+                                                <span class="apple-doctor-avatar__initials">{{ pacIniciales }}</span>
+                                            </div>
+                                            <div class="min-width-0">
+                                                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                                    <h4 class="h5 fw-bold m-0 text-truncate">{{ pacNombre }}</h4>
+                                                    <span class="badge rounded-pill text-bg-primary">En Progreso</span>
+                                                    <span class="badge rounded-pill {{ tipoConfig.class }}">{{ tipoConfig.label }}</span>
+                                                    {% if entity.especialidad %}
+                                                        {% set specColor = specialty_color(entity.especialidad.nombre) %}
+                                                        <span class="apple-turno-spec-chip"
+                                                              style="--chip-dot: {{ specColor.bg }}; --chip-bg: {{ specColor.softBg }};">
+                                                            <span class="apple-turno-spec-chip__dot" aria-hidden="true"></span>
+                                                            <span>{{ entity.especialidad.nombre }}</span>
+                                                        </span>
+                                                    {% endif %}
+                                                </div>
+                                                <div class="d-flex flex-wrap align-items-center gap-3 small text-secondary apple-tabular-nums">
+                                                    <span><i class="bi bi-person-vcard me-1" aria-hidden="true"></i>{{ pacCedula }}</span>
+                                                    <span><i class="bi bi-clock-history me-1 text-primary" aria-hidden="true"></i>Iniciada {{ entity.fechaInicio|time_ago }} ({{ entity.fechaInicio|date('H:i') }})</span>
+                                                </div>
+                                                {% if entity.observacion %}
+                                                    <div class="small text-danger fw-semibold mt-2">
+                                                        <i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>{{ entity.observacion }}
+                                                    </div>
                                                 {% endif %}
                                             </div>
-                                            {% if isLate %}
-                                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle mt-1 shadow-sm" title="La hora programada de la cita ya transcurrió">
-                                                    <i class="fa-solid fa-triangle-exclamation me-1"></i> Retrasado
-                                                </span>
-                                            {% else %}
-                                                <span class="badge bg-info-subtle text-info border border-info-subtle mt-1 shadow-sm">
-                                                    <i class="fa-regular fa-clock me-1"></i> Por llegar
-                                                </span>
-                                            {% endif %}
-                                        </td>
-                                        <td>
-                                            <div class="d-flex align-items-center">
-                                                <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center me-3 fw-bold" style="width: 42px; height: 42px; min-width: 42px;">
-                                                    {{ cita.paciente.nombre|first|upper }}{{ cita.paciente.apellido|first|upper }}
-                                                </div>
-                                                <div>
-                                                    <a href="{{ path('app_paciente_show', {'id': cita.paciente.id}) }}" class="fw-bold text-dark text-decoration-none hover-primary d-block">
-                                                        {{ cita.paciente.nombre }} {{ cita.paciente.apellido }}
-                                                    </a>
-                                                    <div class="small text-muted d-flex align-items-center gap-2">
-                                                        <span>CI: {{ cita.paciente.cedula|default('N/A') }}</span>
-                                                        {% if cita.paciente.telefono %}
-                                                            <span>•</span>
-                                                            <a href="tel:{{ cita.paciente.telefono }}" class="text-decoration-none text-muted" title="Llamar al paciente">
-                                                                <i class="fa-solid fa-phone text-success small me-1"></i>{{ cita.paciente.telefono }}
-                                                            </a>
-                                                        {% endif %}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td>
-                                            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary-subtle">
-                                                {{ cita.especialidad ? cita.especialidad.nombre : 'General' }}
-                                            </span>
-                                            {% if cita.consultorio %}
-                                                <span class="badge bg-light text-dark border ms-1">
-                                                    <i class="fa-solid fa-door-open me-1"></i>{{ cita.consultorio.nombre }}
-                                                </span>
-                                            {% endif %}
-                                        </td>
-                                        <td>
-                                            <span class="small text-muted text-truncate d-inline-block" style="max-width: 280px;" title="{{ cita.solicitud ? cita.solicitud.motivoConsulta : (cita.observaciones|default('Consulta médica programada')) }}">
-                                                {{ cita.solicitud ? cita.solicitud.motivoConsulta : (cita.observaciones|default('Consulta médica programada')) }}
-                                            </span>
-                                        </td>
-                                        <td class="pe-4 text-end">
-                                            <div class="d-inline-flex gap-2">
-                                                <a href="{{ path('app_citas_show', {'id': cita.id}) }}" class="btn btn-outline-secondary btn-sm" title="Ver detalles de la cita">
-                                                    <i class="fa-regular fa-eye"></i> Detalles
-                                                </a>
-                                                <button type="button" 
-                                                        class="btn btn-outline-warning btn-sm fw-bold"
-                                                        title="Reasignar médico a esta cita"
-                                                        data-bs-toggle="modal"
-                                                        data-bs-target="#modalReassignDoctor"
-                                                        data-action-url="{{ path('app_citas_reassign', {'id': cita.id}) }}"
-                                                        data-paciente-nombre="{{ cita.paciente.nombre }} {{ cita.paciente.apellido }}"
-                                                        data-especialidad-id="{{ cita.especialidad ? cita.especialidad.id : '' }}"
-                                                        data-especialidad-nombre="{{ cita.especialidad ? cita.especialidad.nombre : 'General' }}"
-                                                        data-redirect-route="app_consulta_pendientes_index">
-                                                    <i class="fa-solid fa-arrow-right-arrow-left me-1"></i> Reasignar
+                                        </div>
+
+                                        <div class="apple-consulta-banner-actions">
+                                            <a href="{{ path('app_consulta_show', {'id': entity.id}) }}"
+                                               class="btn btn-primary apple-btn-primary rounded-pill px-4 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+                                               data-controller="apple-spring">
+                                                <i class="bi bi-folder2-open" aria-hidden="true"></i>
+                                                <span>Continuar Atención</span>
+                                            </a>
+                                            <form action="{{ path('app_consulta_finalizar', {'id': entity.id}) }}"
+                                                  method="POST"
+                                                  class="d-inline"
+                                                  data-controller="confirm-finalizar"
+                                                  data-action="submit->confirm-finalizar#confirm"
+                                                  data-confirm-finalizar-title-value="¿Finalizar Consulta?"
+                                                  data-confirm-finalizar-text-value="Se cerrará la consulta de {{ pacNombre }} y pasará a Finalizadas."
+                                                  data-confirm-finalizar-confirm-button-text-value="Sí, Finalizar">
+                                                <button type="submit"
+                                                        class="btn btn-success rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+                                                        data-controller="apple-spring">
+                                                    <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                                                    <span>Finalizar</span>
                                                 </button>
-                                                <form action="{{ path('app_citas_checkin', {'id': cita.id}) }}"
+                                            </form>
+                                        </div>
+                                    </div>
+                                </article>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </section>
+            {% endif %}
+
+            {# 2. Sala de Espera + Citas Programadas Hoy #}
+            {% if currentState in ['jornada', 'pending'] %}
+                <section aria-labelledby="salaEsperaHeading" class="mb-4">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="apple-tile-icon apple-tile-icon--amber" style="width: 34px; height: 34px; font-size: 0.95rem;" aria-hidden="true">
+                                <i class="bi bi-hourglass-split"></i>
+                            </span>
+                            <div>
+                                <h3 id="salaEsperaHeading" class="h5 fw-bold m-0">Sala de Espera</h3>
+                                <p class="text-secondary small m-0">Pacientes anunciados en recepción listos para pasar a consulta</p>
+                            </div>
+                        </div>
+                        <span class="badge rounded-pill text-bg-warning bg-opacity-25 text-body px-3 py-2 fw-semibold apple-tabular-nums">
+                            {{ pendingConsultas|length }} en espera
+                        </span>
+                    </div>
+
+                    {% if pendingConsultas is empty %}
+                        <div class="apple-consulta-empty-state">
+                            <i class="bi bi-check2-circle text-success" aria-hidden="true"></i>
+                            <h4 class="h6 fw-bold mb-1">No hay pacientes esperando en sala</h4>
+                            <p class="text-secondary small mb-0">
+                                Los pacientes anunciados en recepción (o admitidos desde Citas Hoy) aparecerán aquí automáticamente.
+                            </p>
+                        </div>
+                    {% else %}
+                        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3" data-controller="auto-animate">
+                            {% for entity in pendingConsultas %}
+                                {% set pacNombre = entity.paciente ? (entity.paciente.nombre ~ ' ' ~ entity.paciente.apellido) : 'Paciente' %}
+                                {% set pacIniciales = entity.paciente ? ((entity.paciente.nombre|first|upper) ~ (entity.paciente.apellido|first|upper)) : 'PT' %}
+                                {% set pacCedula = (entity.paciente and entity.paciente.cedula) ? ((entity.paciente.tipoDocumento ? entity.paciente.tipoDocumento|upper ~ '-' : '') ~ entity.paciente.cedula|number_format(0, '', '.')) : 'N/A' %}
+                                {% set tipoConfig = entity.consultaTiposBadgeConfig %}
+                                <div class="col">
+                                    <article class="apple-consulta-wait-card h-100">
+                                        <div class="d-flex align-items-center gap-3 pb-3 mb-3 border-bottom border-secondary-subtle">
+                                            <div class="apple-doctor-avatar apple-doctor-avatar--sm" aria-hidden="true">
+                                                <span class="apple-doctor-avatar__initials">{{ pacIniciales }}</span>
+                                            </div>
+                                            <div class="min-width-0 flex-grow-1">
+                                                <h4 class="h6 fw-bold m-0 text-truncate">{{ pacNombre }}</h4>
+                                                <div class="small text-secondary apple-tabular-nums">{{ pacCedula }}</div>
+                                            </div>
+                                        </div>
+
+                                        <div class="d-flex align-items-center gap-2 small mb-3 apple-tabular-nums">
+                                            <i class="bi bi-clock text-warning" aria-hidden="true"></i>
+                                            <span class="fw-medium">Llegó {{ entity.fechaInicio|time_ago }}</span>
+                                            <span class="text-secondary">({{ entity.fechaInicio|date('H:i') }})</span>
+                                        </div>
+
+                                        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                                            <span class="badge rounded-pill text-bg-warning">
+                                                <i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>Esperando
+                                            </span>
+                                            <span class="badge rounded-pill {{ tipoConfig.class }}">{{ tipoConfig.label }}</span>
+                                            {% if entity.especialidad %}
+                                                {% set specColor = specialty_color(entity.especialidad.nombre) %}
+                                                <span class="apple-turno-spec-chip"
+                                                      style="--chip-dot: {{ specColor.bg }}; --chip-bg: {{ specColor.softBg }};">
+                                                    <span class="apple-turno-spec-chip__dot" aria-hidden="true"></span>
+                                                    <span>{{ entity.especialidad.nombre }}</span>
+                                                </span>
+                                            {% endif %}
+                                        </div>
+
+                                        {% if entity.observacion %}
+                                            <div class="apple-alert apple-alert-danger py-2 px-3 mb-3 small">
+                                                <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                                                <div class="text-break">{{ entity.observacion }}</div>
+                                            </div>
+                                        {% endif %}
+
+                                        <div class="apple-consulta-wait-actions mt-auto pt-2">
+                                            <a href="{{ path('app_consulta_show', {'id': entity.id}) }}"
+                                               class="btn btn-primary apple-btn-primary btn-sm rounded-pill px-3 fw-semibold flex-grow-1 d-inline-flex align-items-center justify-content-center gap-1"
+                                               data-controller="apple-spring">
+                                                <i class="bi bi-megaphone-fill" aria-hidden="true"></i>
+                                                <span>Ver / Llamar</span>
+                                            </a>
+
+                                            {% if hasActiveConsulta %}
+                                                <button type="button"
+                                                        class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-semibold d-inline-flex align-items-center gap-1"
+                                                        disabled
+                                                        aria-disabled="true"
+                                                        title="Ya tienes una consulta activa en progreso. Finalízala antes de iniciar otra.">
+                                                    <i class="bi bi-play-fill" aria-hidden="true"></i>
+                                                    <span>Iniciar</span>
+                                                </button>
+                                            {% else %}
+                                                <form action="{{ path('app_consulta_iniciar', {'id': entity.id}) }}"
                                                       method="POST"
+                                                      class="d-inline"
                                                       data-controller="confirm-finalizar"
                                                       data-action="submit->confirm-finalizar#confirm"
-                                                      data-confirm-finalizar-title-value="¿Admitir a Sala de Espera?"
-                                                      data-confirm-finalizar-text-value="¿Confirmas el ingreso de {{ cita.paciente.nombre }} {{ cita.paciente.apellido }}? Se creará su consulta pendiente inmediatamente."
-                                                      data-confirm-finalizar-confirm-button-text-value="Sí, Admitir"
-                                                      class="d-inline">
-                                                    <input type="hidden" name="redirect" value="app_consulta_pendientes_index">
-                                                    <button type="submit" class="btn btn-success btn-sm fw-bold shadow-sm">
-                                                        <i class="fa-solid fa-user-check me-1"></i> Admitir
+                                                      data-confirm-finalizar-title-value="¿Iniciar Consulta?"
+                                                      data-confirm-finalizar-text-value="¿Deseas pasar a {{ pacNombre }} e iniciar su consulta ahora?"
+                                                      data-confirm-finalizar-confirm-button-text-value="Sí, Iniciar">
+                                                    <button type="submit"
+                                                            class="btn btn-outline-success btn-sm rounded-pill px-3 fw-semibold d-inline-flex align-items-center gap-1"
+                                                            data-controller="apple-spring">
+                                                        <i class="bi bi-play-fill" aria-hidden="true"></i>
+                                                        <span>Iniciar</span>
                                                     </button>
                                                 </form>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
+                                            {% endif %}
+
+                                            <button type="button"
+                                                    class="btn btn-outline-warning btn-sm rounded-pill px-2"
+                                                    title="Derivar a otro médico"
+                                                    aria-label="Derivar consulta de {{ pacNombre }}"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#modalReassignDoctor"
+                                                    data-action-url="{{ path('app_consulta_reassign', {'id': entity.id}) }}"
+                                                    data-paciente-nombre="{{ pacNombre }}"
+                                                    data-especialidad-id="{{ entity.especialidad ? entity.especialidad.id : '' }}"
+                                                    data-especialidad-nombre="{{ entity.especialidad ? entity.especialidad.nombre : 'General' }}"
+                                                    data-redirect-route="app_consulta_index">
+                                                <i class="fa-solid fa-arrow-right-arrow-left" aria-hidden="true"></i>
+                                            </button>
+
+                                            <a href="{{ path('app_consulta_cancel', {'id': entity.id}) }}"
+                                               class="btn btn-outline-danger btn-sm rounded-pill px-2"
+                                               title="Cancelar consulta"
+                                               aria-label="Cancelar consulta de {{ pacNombre }}">
+                                                <i class="bi bi-x-lg" aria-hidden="true"></i>
+                                            </a>
+                                        </div>
+                                    </article>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </section>
+
+                {# 3. Agenda de Citas Programadas para Hoy #}
+                <section aria-labelledby="agendaCitasHoyTitle" class="apple-chart-card p-3 p-md-4 rounded-4">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-3 mb-3 border-bottom border-secondary-subtle">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="apple-header-icon-badge" style="width: 40px; height: 40px; font-size: 1.05rem;" aria-hidden="true">
+                                <i class="bi bi-calendar2-day-fill"></i>
+                            </div>
+                            <div>
+                                <h3 id="agendaCitasHoyTitle" class="h5 fw-bold m-0">Citas Programadas para Hoy (Pendientes por Llegar)</h3>
+                                <p class="text-secondary small m-0">Pacientes agendados hoy que aún no han hecho check-in en recepción</p>
+                            </div>
+                        </div>
+                        <span class="badge rounded-pill text-bg-primary bg-opacity-10 text-primary px-3 py-2 fw-semibold apple-tabular-nums">
+                            <i class="bi bi-calendar-check me-1" aria-hidden="true"></i>{{ citasProgramadas|length }} Citas
+                        </span>
                     </div>
-                {% endif %}
-            </div>
-        </div>
-    {% endif %}
-    
-    <style>
-        .hover-shadow:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 .5rem 1rem rgba(0,0,0,.15)!important;
-        }
-        .transition-all {
-            transition: all .3s ease;
-        }
-        .hover-primary:hover {
-            color: var(--bs-primary) !important;
-            text-decoration: underline !important;
-        }
-    </style>
+
+                    {% if citasProgramadas is empty %}
+                        <div class="text-center py-4 text-secondary">
+                            <i class="bi bi-calendar-check fs-2 d-block mb-2 opacity-50" aria-hidden="true"></i>
+                            <div class="fw-semibold">No hay citas programadas pendientes para hoy</div>
+                            <div class="small">Todas las citas del día anunciaron su llegada o no hay más citas agendadas.</div>
+                        </div>
+                    {% else %}
+                        <div class="table-responsive"
+                             tabindex="0"
+                             role="region"
+                             aria-labelledby="agendaCitasHoyTitle">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th scope="col" class="text-secondary small fw-bold text-uppercase">Horario</th>
+                                        <th scope="col" class="text-secondary small fw-bold text-uppercase">Paciente</th>
+                                        <th scope="col" class="text-secondary small fw-bold text-uppercase">Especialidad / Sala</th>
+                                        <th scope="col" class="text-secondary small fw-bold text-uppercase">Motivo</th>
+                                        <th scope="col" class="text-end text-secondary small fw-bold text-uppercase">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% set currentHour = "now"|date('H:i:s') %}
+                                    {% for cita in citasProgramadas %}
+                                        {% set isLate = (cita.horaInicio|date('H:i:s', false) < currentHour) %}
+                                        {% set citaPaciente = cita.paciente %}
+                                        {% set citaPacNombre = citaPaciente ? (citaPaciente.nombre ~ ' ' ~ citaPaciente.apellido) : 'Paciente' %}
+                                        {% set citaIniciales = citaPaciente ? ((citaPaciente.nombre|first|upper) ~ (citaPaciente.apellido|first|upper)) : 'CT' %}
+                                        {% set citaCedula = (citaPaciente and citaPaciente.cedula) ? ((citaPaciente.tipoDocumento ? citaPaciente.tipoDocumento|upper ~ '-' : '') ~ citaPaciente.cedula|number_format(0, '', '.')) : 'N/A' %}
+                                        <tr>
+                                            <td class="text-nowrap">
+                                                <div class="fw-bold apple-tabular-nums">
+                                                    {{ cita.horaInicio|date('H:i', false) }}
+                                                    {% if cita.horaFin %}
+                                                        <span class="text-secondary fw-normal">&ndash; {{ cita.horaFin|date('H:i', false) }}</span>
+                                                    {% endif %}
+                                                </div>
+                                                {% if isLate %}
+                                                    <span class="badge rounded-pill text-bg-danger bg-opacity-75 mt-1">
+                                                        <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>Retrasado
+                                                    </span>
+                                                {% else %}
+                                                    <span class="badge rounded-pill text-bg-info bg-opacity-25 text-body mt-1">
+                                                        <i class="bi bi-clock me-1" aria-hidden="true"></i>Por llegar
+                                                    </span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <div class="apple-doctor-avatar apple-doctor-avatar--sm" aria-hidden="true">
+                                                        <span class="apple-doctor-avatar__initials">{{ citaIniciales }}</span>
+                                                    </div>
+                                                    <div class="min-width-0">
+                                                        {% if citaPaciente %}
+                                                            <a href="{{ path('app_paciente_show', {'id': citaPaciente.id}) }}" class="fw-bold text-body text-decoration-none d-block text-truncate" style="max-width: 210px;">
+                                                                {{ citaPacNombre }}
+                                                            </a>
+                                                        {% else %}
+                                                            <span class="fw-bold">{{ citaPacNombre }}</span>
+                                                        {% endif %}
+                                                        <div class="small text-secondary d-flex flex-wrap align-items-center gap-2 apple-tabular-nums">
+                                                            <span>{{ citaCedula }}</span>
+                                                            {% if citaPaciente and citaPaciente.telefono %}
+                                                                <a href="tel:{{ citaPaciente.telefono }}" class="text-decoration-none text-secondary">
+                                                                    <i class="bi bi-telephone-fill text-success me-1" aria-hidden="true"></i>{{ citaPaciente.telefono }}
+                                                                </a>
+                                                            {% endif %}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <div class="d-flex flex-wrap align-items-center gap-1">
+                                                    {% if cita.especialidad %}
+                                                        {% set cSpecColor = specialty_color(cita.especialidad.nombre) %}
+                                                        <span class="apple-turno-spec-chip"
+                                                              style="--chip-dot: {{ cSpecColor.bg }}; --chip-bg: {{ cSpecColor.softBg }};">
+                                                            <span class="apple-turno-spec-chip__dot" aria-hidden="true"></span>
+                                                            <span>{{ cita.especialidad.nombre }}</span>
+                                                        </span>
+                                                    {% else %}
+                                                        <span class="badge rounded-pill text-bg-secondary bg-opacity-25 text-body">General</span>
+                                                    {% endif %}
+                                                    {% if cita.consultorio %}
+                                                        <span class="badge rounded-pill text-bg-secondary bg-opacity-25 text-body">
+                                                            <i class="bi bi-door-open me-1" aria-hidden="true"></i>{{ cita.consultorio.nombre }}
+                                                        </span>
+                                                    {% endif %}
+                                                </div>
+                                            </td>
+                                            <td>
+                                                {% set motivoText = cita.solicitud ? cita.solicitud.motivoConsulta : (cita.observaciones|default('Consulta médica programada')) %}
+                                                <span class="small text-secondary text-truncate d-inline-block" style="max-width: 240px;" title="{{ motivoText }}">
+                                                    {{ motivoText }}
+                                                </span>
+                                            </td>
+                                            <td class="text-end">
+                                                <div class="apple-citas-row-actions justify-content-end">
+                                                    <a href="{{ path('app_citas_show', {'id': cita.id}) }}"
+                                                       class="btn btn-outline-secondary btn-sm rounded-pill px-3"
+                                                       title="Ver detalles de la cita">
+                                                        Detalles
+                                                    </a>
+                                                    <button type="button"
+                                                            class="btn btn-outline-warning btn-sm rounded-pill px-3 fw-semibold"
+                                                            title="Reasignar médico a esta cita"
+                                                            data-bs-toggle="modal"
+                                                            data-bs-target="#modalReassignDoctor"
+                                                            data-action-url="{{ path('app_citas_reassign', {'id': cita.id}) }}"
+                                                            data-paciente-nombre="{{ citaPacNombre }}"
+                                                            data-especialidad-id="{{ cita.especialidad ? cita.especialidad.id : '' }}"
+                                                            data-especialidad-nombre="{{ cita.especialidad ? cita.especialidad.nombre : 'General' }}"
+                                                            data-redirect-route="app_consulta_index">
+                                                        <i class="fa-solid fa-arrow-right-arrow-left me-1" aria-hidden="true"></i>Reasignar
+                                                    </button>
+                                                    <form action="{{ path('app_citas_checkin', {'id': cita.id}) }}"
+                                                          method="POST"
+                                                          class="d-inline"
+                                                          data-controller="confirm-finalizar"
+                                                          data-action="submit->confirm-finalizar#confirm"
+                                                          data-confirm-finalizar-title-value="¿Admitir a Sala de Espera?"
+                                                          data-confirm-finalizar-text-value="¿Confirmas el ingreso de {{ citaPacNombre }}? Se creará su consulta pendiente inmediatamente."
+                                                          data-confirm-finalizar-confirm-button-text-value="Sí, Admitir">
+                                                        <input type="hidden" name="redirect" value="app_consulta_index">
+                                                        <button type="submit"
+                                                                class="btn btn-success btn-sm rounded-pill px-3 fw-semibold"
+                                                                data-controller="apple-spring">
+                                                            <i class="bi bi-person-check-fill me-1" aria-hidden="true"></i>Admitir
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% endif %}
+                </section>
+            {% endif %}
+        {% endif %}
+    </div>
 
     {% include 'citas/_reassign_reschedule_modals.html.twig' %}
+</div>
 {% endblock %}

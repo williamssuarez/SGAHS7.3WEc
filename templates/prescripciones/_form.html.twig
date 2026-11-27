@@ -1,124 +1,218 @@
-{{ form_start(form, {
-    'attr': {
-        'data-controller': 'submit-once medication-status',
-        'data-action': 'submit->submit-once#disable'
-    }
-}) }}
-{{ include('base/_form_error_messages.html.twig') }}
-<div class="card-body">
-    <h5>Informacion de Prescripcion:</h5>
-    <div class="row">
-        <div class="col-md-6">
-            <div class="mb-3">
-                {{form_label( form.medicamento ) }}
-                {{form_widget( form.medicamento ) }}
-            </div>
+<div class="apple-form-card">
+    <div class="form-header-group d-flex align-items-center gap-3 pb-3 mb-4 border-bottom border-secondary-subtle">
+        <div class="apple-header-icon-badge" aria-hidden="true">
+            <i class="bi bi-capsule-pill"></i>
         </div>
-
-        <div class="col-md-3">
-            <div class="mb-3">
-                {{form_label( form.dosis ) }}
-                {{form_widget( form.dosis ) }}
-            </div>
-        </div>
-
-        <div class="col-md-3">
-            <div class="mb-3">
-                {{form_label( form.frecuencia ) }}
-                {{form_widget( form.frecuencia ) }}
-            </div>
+        <div>
+            <h2 id="prescripcionFormHeading" class="h4 fw-bold m-0">{{ form_title|default('Prescripción Médica') }}</h2>
+            <p class="text-secondary small m-0">{{ form_subtitle|default('Completa los datos terapéuticos y de dispensación.') }}</p>
         </div>
     </div>
 
-    <div class="row">
-        <div class="col-md-12">
-            <div class="mb-3">
-                {{form_label( form.detallesFrecuencia ) }}
-                {{form_widget( form.detallesFrecuencia ) }}
+    {% if consultum is defined and consultum %}
+        {% set pac = consultum.paciente %}
+        {% set pacNombre = pac ? (pac.nombre ~ ' ' ~ pac.apellido)|title : 'Paciente N/D' %}
+        {% set pacCedula = (pac and pac.cedula) ? ((pac.tipoDocumento ? pac.tipoDocumento|upper ~ '-' : '') ~ pac.cedula|number_format(0, '', '.')) : 'Sin documento' %}
+        <div class="apple-detail-surface rounded-4 p-3 mb-4">
+            <div class="row g-2 align-items-center">
+                <div class="col-sm-7">
+                    <span class="apple-consulta-context-label">Paciente</span>
+                    <div class="fw-bold">{{ pacNombre }}</div>
+                    <div class="small text-secondary apple-tabular-nums">{{ pacCedula }}</div>
+                </div>
+                <div class="col-sm-5 text-sm-end">
+                    <span class="apple-consulta-context-label">Contexto Clínico</span>
+                    <span class="apple-role-pill apple-role-badge-info">Consulta #{{ consultum.id }}</span>
+                </div>
             </div>
         </div>
-    </div>
+    {% endif %}
 
-    <div class="row">
-        <div class="col-md-4">
-            <div class="mb-3">
-                {{ form_label(form.estado) }}
-                <div class="row">
-                    <div class="col-sm-12">
-                        <div class="d-flex flex-wrap">
-                            {% for child in form.estado %}
-                                <div class="form-check form-check-inline me-3">
-                                    {{ form_widget(child) }}
-                                    {{ form_label(child) }}
-                                </div>
-                            {% endfor %}
-                        </div>
+    {{ form_start(form, {
+        'attr': {
+            'aria-labelledby': 'prescripcionFormHeading',
+            'data-controller': 'submit-once medication-status',
+            'data-action': 'submit->submit-once#disable'
+        }
+    }) }}
+        {{ include('base/_form_error_messages.html.twig') }}
+
+        <div class="mb-4">
+            <div class="apple-consulta-context-label mb-3">
+                <i class="bi bi-prescription2 text-primary me-1" aria-hidden="true"></i> Posología e Indicación
+            </div>
+
+            <div class="row g-3">
+                <div class="col-12 col-md-6">
+                    <div class="apple-form-group mb-0">
+                        <label for="{{ form.medicamento.vars.id }}" class="apple-field-label">
+                            <i class="bi bi-capsule" aria-hidden="true"></i>
+                            <span>{{ form.medicamento.vars.label|default('Medicamento') }}</span>
+                        </label>
+                        {{ form_widget(form.medicamento) }}
+                        {{ form_errors(form.medicamento) }}
+                    </div>
+                </div>
+
+                <div class="col-12 col-sm-6 col-md-3">
+                    <div class="apple-form-group mb-0">
+                        <label for="{{ form.dosis.vars.id }}" class="apple-field-label">
+                            <i class="bi bi-eyedropper" aria-hidden="true"></i>
+                            <span>{{ form.dosis.vars.label|default('Dosis') }}</span>
+                        </label>
+                        {{ form_widget(form.dosis) }}
+                        {{ form_errors(form.dosis) }}
+                    </div>
+                </div>
+
+                <div class="col-12 col-sm-6 col-md-3">
+                    <div class="apple-form-group mb-0">
+                        <label for="{{ form.frecuencia.vars.id }}" class="apple-field-label">
+                            <i class="bi bi-clock-history" aria-hidden="true"></i>
+                            <span>{{ form.frecuencia.vars.label|default('Frecuencia') }}</span>
+                        </label>
+                        {{ form_widget(form.frecuencia) }}
+                        {{ form_errors(form.frecuencia) }}
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <div class="apple-form-group mb-0">
+                        <label for="{{ form.detallesFrecuencia.vars.id }}" class="apple-field-label">
+                            <i class="bi bi-card-text" aria-hidden="true"></i>
+                            <span>{{ form.detallesFrecuencia.vars.label|default('Detalles de la frecuencia') }}</span>
+                        </label>
+                        {{ form_widget(form.detallesFrecuencia, {'attr': {'rows': 2}}) }}
+                        {{ form_errors(form.detallesFrecuencia) }}
                     </div>
                 </div>
             </div>
         </div>
-        <div class="col-md-4">
-            <div class="mb-3">
-                {{form_label( form.fechaInicio ) }}
-                {{form_widget( form.fechaInicio ) }}
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="mb-3">
-                {{form_label( form.fechaFin ) }}
-                {{form_widget( form.fechaFin ) }}
-            </div>
-        </div>
-    </div>
-    <div class="row">
-        <div class="col-md-12">
-            <div data-medication-status-target="reasonContainer" class="d-none mb-3">
-                {{form_label( form.observaciones ) }}
-                {{form_widget( form.observaciones ) }}
-            </div>
-        </div>
-    </div>
 
-    <h5>Informacion de Dispensacion:</h5>
-    <div class="row">
-        <div class="col-md-4">
-            <div class="mb-3">
-                {{form_label( form.cantidadDispensar ) }}
-                {{form_widget( form.cantidadDispensar ) }}
+        <div class="pt-3 border-top border-secondary-subtle mb-4">
+            <div class="apple-consulta-context-label mb-3">
+                <i class="bi bi-calendar2-week text-primary me-1" aria-hidden="true"></i> Estado y Vigencia
             </div>
-        </div>
 
-        <div class="col-md-4">
-            <div class="mb-3">
-                {{form_label( form.tipoDispensa ) }}
-                {{form_widget( form.tipoDispensa ) }}
+            <div class="apple-form-group">
+                <span class="apple-field-label">
+                    <i class="bi bi-activity" aria-hidden="true"></i>
+                    <span>{{ form.estado.vars.label|default('Estado de la Prescripción') }}</span>
+                </span>
+                <div class="apple-severity-selector" role="radiogroup" aria-label="Estado de la prescripción">
+                    {% for child in form.estado %}
+                        {% set stVal = child.vars.value %}
+                        {% set sevClass = stVal == 'active' ? 'apple-severity-min' : (stVal == 'suspended' ? 'apple-severity-sev' : 'apple-severity-mod') %}
+                        <div class="apple-severity-option {{ sevClass }}">
+                            {{ form_widget(child, {'attr': {'class': 'apple-severity-input'}}) }}
+                            <label for="{{ child.vars.id }}" class="apple-severity-label" data-controller="apple-spring">
+                                <span class="apple-severity-indicator">
+                                    {% if stVal == 'active' %}
+                                        <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                                    {% elseif stVal == 'suspended' %}
+                                        <i class="bi bi-pause-circle-fill" aria-hidden="true"></i>
+                                    {% else %}
+                                        <i class="bi bi-flag-fill" aria-hidden="true"></i>
+                                    {% endif %}
+                                </span>
+                                <span class="apple-severity-text">{{ child.vars.label }}</span>
+                            </label>
+                        </div>
+                    {% endfor %}
+                </div>
+                {{ form_errors(form.estado) }}
             </div>
-        </div>
 
-        <div class="col-md-4">
-            <div class="mb-3">
-                {{form_label( form.recarga ) }}
-                {{form_widget( form.recarga ) }}
+            <div data-medication-status-target="reasonContainer" class="apple-form-group d-none">
+                <label for="{{ form.observaciones.vars.id }}" class="apple-field-label">
+                    <i class="bi bi-exclamation-diamond-fill text-danger" aria-hidden="true"></i>
+                    <span>{{ form.observaciones.vars.label|default('Razón de la suspensión') }}</span>
+                </label>
+                {{ form_widget(form.observaciones, {'attr': {'rows': 2}}) }}
+                {{ form_errors(form.observaciones) }}
             </div>
-        </div>
-    </div>
-</div>
 
-<div class="card-footer">
-    <div class="row">
-        <div class="col-md-12">
-            <div class="d-flex justify-content-between">
-                {#<a class="btn btn-primary" href="{{ path('app_paciente_show', {'id': paciente.id}) }}">
-                    <i class="bi bi-arrow-left"></i> Volver
-                </a>#}
+            <div class="row g-3">
+                <div class="col-12 col-sm-6">
+                    <div class="apple-form-group mb-0">
+                        <label for="{{ form.fechaInicio.vars.id }}" class="apple-field-label">
+                            <i class="bi bi-calendar-check" aria-hidden="true"></i>
+                            <span>{{ form.fechaInicio.vars.label|default('Fecha de Inicio') }}</span>
+                        </label>
+                        {{ form_widget(form.fechaInicio) }}
+                        {{ form_errors(form.fechaInicio) }}
+                    </div>
+                </div>
 
-                <div class="d-flex">
-                    <button type="submit" class="btn btn-success" data-submit-once-target="submitButton">
-                        {{ button_label|default('Guardar') }}
-                    </button>
+                <div class="col-12 col-sm-6">
+                    <div class="apple-form-group mb-0">
+                        <label for="{{ form.fechaFin.vars.id }}" class="apple-field-label">
+                            <i class="bi bi-calendar-x" aria-hidden="true"></i>
+                            <span>{{ form.fechaFin.vars.label|default('Fecha de Finalización') }}</span>
+                        </label>
+                        {{ form_widget(form.fechaFin) }}
+                        {{ form_errors(form.fechaFin) }}
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
+
+        <div class="pt-3 border-top border-secondary-subtle mb-2">
+            <div class="apple-consulta-context-label mb-3">
+                <i class="bi bi-box-seam text-primary me-1" aria-hidden="true"></i> Información de Dispensación
+            </div>
+
+            <div class="row g-3">
+                <div class="col-12 col-md-4">
+                    <div class="apple-form-group mb-0">
+                        <label for="{{ form.cantidadDispensar.vars.id }}" class="apple-field-label">
+                            <i class="bi bi-hash" aria-hidden="true"></i>
+                            <span>{{ form.cantidadDispensar.vars.label|default('Cantidad a Dispensar') }}</span>
+                        </label>
+                        {{ form_widget(form.cantidadDispensar) }}
+                        {{ form_errors(form.cantidadDispensar) }}
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-4">
+                    <div class="apple-form-group mb-0">
+                        <label for="{{ form.tipoDispensa.vars.id }}" class="apple-field-label">
+                            <i class="bi bi-archive" aria-hidden="true"></i>
+                            <span>{{ form.tipoDispensa.vars.label|default('Tipo de Dispensa') }}</span>
+                        </label>
+                        {{ form_widget(form.tipoDispensa) }}
+                        {{ form_errors(form.tipoDispensa) }}
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-4">
+                    <div class="apple-form-group mb-0">
+                        <label for="{{ form.recarga.vars.id }}" class="apple-field-label">
+                            <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+                            <span>{{ form.recarga.vars.label|default('Recargas Permitidas') }}</span>
+                        </label>
+                        {{ form_widget(form.recarga) }}
+                        {{ form_errors(form.recarga) }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="apple-form-actions d-flex flex-column-reverse flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-2 pt-3 border-top border-secondary-subtle mt-4">
+            <a class="btn btn-secondary apple-btn-secondary rounded-pill px-4 py-2 d-inline-flex align-items-center justify-content-center gap-2"
+               href="{{ back_url|default(path('app_consulta_show', {'id': consultum.id})) }}"
+               data-controller="apple-spring">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                <span>Volver</span>
+            </a>
+
+            <button type="submit"
+                    class="btn btn-primary apple-btn-primary rounded-pill px-4 py-2 d-inline-flex align-items-center justify-content-center gap-2 fw-semibold"
+                    data-controller="apple-spring"
+                    data-submit-once-target="submitButton">
+                <i class="bi bi-check2-circle" aria-hidden="true"></i>
+                <span>{{ button_label|default('Guardar Prescripción') }}</span>
+            </button>
+        </div>
+    {{ form_end(form) }}
 </div>
-{{ form_end(form) }}

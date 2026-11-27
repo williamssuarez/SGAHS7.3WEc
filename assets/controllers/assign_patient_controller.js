@@ -2,6 +2,7 @@ import { Controller } from '@hotwired/stimulus';
 import Swal from 'sweetalert2';
 import $ from 'jquery';
 import 'select2';
+import { generateCsrfToken, generateCsrfHeaders, removeCsrfToken } from './csrf_protection_controller';
 
 export default class extends Controller {
     static values = { url: String }
@@ -58,6 +59,7 @@ export default class extends Controller {
                 },
                 preConfirm: async () => {
                     const form = document.getElementById('associate-patient-form');
+                    generateCsrfToken(form);
                     const formData = new FormData(form);
 
                     try {
@@ -65,7 +67,10 @@ export default class extends Controller {
                             method: 'POST',
                             body: formData,
                             credentials: 'same-origin',
-                            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                            headers: {
+                                'X-Requested-With': 'XMLHttpRequest',
+                                ...generateCsrfHeaders(form)
+                            }
                         });
 
                         const result = await postResponse.json();
@@ -76,6 +81,8 @@ export default class extends Controller {
                         return result;
                     } catch (error) {
                         Swal.showValidationMessage(error.message);
+                    } finally {
+                        removeCsrfToken(form);
                     }
                 }
             }).then((result) => {
@@ -104,6 +111,7 @@ export default class extends Controller {
                                     class="btn btn-outline-danger"
                                     data-controller="unlink-patient"
                                     data-unlink-patient-url-value="${result.value.unlink_url}"
+                                    data-unlink-patient-token-value="${result.value.unlink_token}"
                                     data-action="click->unlink-patient#unlink"
                                     title="Desvincular paciente por error">
                                 <i class="bi bi-person-x-fill"></i>

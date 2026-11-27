@@ -3,19 +3,26 @@
 {% block title %}Editar Enfermedad para {{ consultum.paciente.nombre|title }}{% endblock %}
 
 {% block titlewrap %}
-    Editar Enfermedad para {{ consultum.paciente.nombre|title }}
+    Editar Enfermedad
 {% endblock %}
 
 {% block breadcrumb %}
     <li class="breadcrumb-item"><a href="{{ path('app_consulta_index') }}">Consultas</a></li>
-    <li class="breadcrumb-item"><a href="{{ path('app_consulta_show', {'id': consultum.id}) }}">Detalles Consulta</a></li>
+    <li class="breadcrumb-item"><a href="{{ path('app_consulta_show', {'id': consultum.id}) }}">Consulta #{{ consultum.id }}</a></li>
     <li class="breadcrumb-item active" aria-current="page">Editar Enfermedad</li>
 {% endblock %}
 
 {% block body %}
-    <div class="col-md-12">
-        <div class="card card-primary card-outline mb-4">
-            {{ include('paciente_enfermedades/_form.html.twig') }}
+<div class="apple-portal-container">
+    <div class="row justify-content-center">
+        <div class="col-12 col-lg-8 col-xl-7">
+            {{ include('paciente_enfermedades/_form.html.twig', {
+                'form_title': 'Editar Diagnóstico / Enfermedad',
+                'form_subtitle': 'Actualiza el diagnóstico, cronicidad o notas clínicas asociadas.',
+                'button_label': 'Guardar Cambios',
+                'back_url': path('app_consulta_show', {'id': consultum.id})
+            }) }}
         </div>
     </div>
+</div>
 {% endblock %}

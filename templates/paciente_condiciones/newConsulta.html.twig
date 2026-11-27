@@ -1,21 +1,28 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Nueva Condicion para {{ consultum.paciente.nombre|title }}{% endblock %}
+{% block title %}Nueva Condición para {{ consultum.paciente.nombre|title }}{% endblock %}
 
 {% block titlewrap %}
-    Nueva Condicion para {{ consultum.paciente.nombre|title }}
+    Nueva Condición Médica
 {% endblock %}
 
 {% block breadcrumb %}
     <li class="breadcrumb-item"><a href="{{ path('app_consulta_index') }}">Consultas</a></li>
-        <li class="breadcrumb-item"><a href="{{ path('app_consulta_show', {'id': consultum.id}) }}">Detalles Consulta</a></li>
-    <li class="breadcrumb-item active" aria-current="page">Nueva Condicion</li>
+    <li class="breadcrumb-item"><a href="{{ path('app_consulta_show', {'id': consultum.id}) }}">Consulta #{{ consultum.id }}</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Nueva Condición</li>
 {% endblock %}
 
 {% block body %}
-    <div class="col-md-12">
-        <div class="card card-primary card-outline mb-4">
-            {{ include('paciente_condiciones/_form.html.twig') }}
+<div class="apple-portal-container">
+    <div class="row justify-content-center">
+        <div class="col-12 col-lg-8 col-xl-7">
+            {{ include('paciente_condiciones/_form.html.twig', {
+                'form_title': 'Registrar Condición Médica',
+                'form_subtitle': 'Documenta condiciones de base, fecha de aparición y estado evolutivo del paciente.',
+                'button_label': 'Guardar Condición',
+                'back_url': path('app_consulta_show', {'id': consultum.id})
+            }) }}
         </div>
     </div>
+</div>
 {% endblock %}

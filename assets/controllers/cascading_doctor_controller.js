@@ -1,16 +1,29 @@
 import { Controller } from '@hotwired/stimulus';
 import $ from 'jquery';
+import { initDoctorSelect2, destroyDoctorSelect2 } from '../utils/doctor_select2';
 
 export default class extends Controller {
     static targets = ['especialidad', 'doctor'];
 
     connect() {
         // Trigger the cascade when the specialty changes via Select2
-        $(this.especialidadTarget).on('select2:select', () => this.updateForm(this.especialidadTarget, this.doctorTarget, 'Cargando doctores...'));
+        $(this.especialidadTarget).on('select2:select.cascadingDoctor', () => {
+            this.updateForm(this.especialidadTarget, this.doctorTarget, 'Cargando doctores...');
+        });
 
         // Handle initial load state (for new records)
         if (!this.especialidadTarget.value) {
             this.disableAndReset(this.doctorTarget, 'Seleccione una Especialidad primero');
+        } else {
+            const placeholder = this.doctorTarget.querySelector('option[value=""]')?.textContent?.trim() || 'Seleccione un Doctor';
+            initDoctorSelect2(this.doctorTarget, { placeholder });
+        }
+    }
+
+    disconnect() {
+        $(this.especialidadTarget).off('select2:select.cascadingDoctor');
+        if (this.hasDoctorTarget) {
+            destroyDoctorSelect2(this.doctorTarget);
         }
     }
 
@@ -43,6 +56,8 @@ export default class extends Controller {
             if (newSelect) {
                 nextTarget.innerHTML = newSelect.innerHTML;
                 nextTarget.disabled = false;
+                const placeholder = newSelect.querySelector('option[value=""]')?.textContent?.trim() || 'Seleccione un Doctor';
+                initDoctorSelect2(nextTarget, { placeholder });
                 $(nextTarget).trigger('change');
             }
         } catch (error) {
@@ -54,6 +69,7 @@ export default class extends Controller {
         selectElement.innerHTML = '';
         selectElement.add(new Option(placeholder, '', true, true));
         selectElement.disabled = true;
+        initDoctorSelect2(selectElement, { placeholder });
         $(selectElement).trigger('change');
     }
 }

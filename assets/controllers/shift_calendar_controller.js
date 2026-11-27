@@ -4,6 +4,7 @@ import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
 import esLocale from '@fullcalendar/core/locales/es';
 import Swal from 'sweetalert2';
+import { initDoctorSelect2, destroyDoctorSelect2 } from '../utils/doctor_select2';
 
 export default class extends Controller {
     static targets = ['calendar', 'specialtyFilter', 'doctorFilter', 'inactiveToggle', 'visibleCount'];
@@ -90,11 +91,20 @@ export default class extends Controller {
         if (this.hasCalendarTarget) {
             this.calendarTarget.removeEventListener('keydown', this.onCalendarKeyDown);
         }
-        for (const $el of this.filterSelects || []) {
-            $el.off('.shiftCalendar');
-            if ($el.data('select2')) {
-                $el.select2('destroy');
+        if (this.hasSpecialtyFilterTarget) {
+            const $ = window.jQuery;
+            if ($) {
+                const $spec = $(this.specialtyFilterTarget);
+                $spec.off('.shiftCalendar');
+                if ($spec.data('select2')) {
+                    $spec.select2('destroy');
+                }
             }
+        }
+        if (this.hasDoctorFilterTarget) {
+            const $ = window.jQuery;
+            if ($) $(this.doctorFilterTarget).off('.shiftCalendar');
+            destroyDoctorSelect2(this.doctorFilterTarget);
         }
         for (const { selectEl, onNativeChange } of this.nativeFilterSelects || []) {
             selectEl.removeEventListener('change', onNativeChange);
@@ -106,30 +116,38 @@ export default class extends Controller {
     }
 
     initFilterSelects() {
-        const targets = [];
-        if (this.hasSpecialtyFilterTarget) targets.push(this.specialtyFilterTarget);
-        if (this.hasDoctorFilterTarget) targets.push(this.doctorFilterTarget);
-
         const $ = window.jQuery;
         const hasSelect2 = Boolean($ && $.fn && $.fn.select2);
 
-        for (const selectEl of targets) {
+        if (this.hasSpecialtyFilterTarget) {
             if (hasSelect2) {
-                const $el = $(selectEl);
-                if (!$el.data('select2')) {
-                    $el.select2({
+                const $spec = $(this.specialtyFilterTarget);
+                if (!$spec.data('select2')) {
+                    $spec.select2({
                         theme: 'bootstrap-5',
                         width: '100%',
                         language: 'es',
                         minimumResultsForSearch: 6
                     });
                 }
-                $el.off('.shiftCalendar').on('change.shiftCalendar', () => this.applyFilters());
-                this.filterSelects.push($el);
+                $spec.off('.shiftCalendar').on('change.shiftCalendar', () => this.applyFilters());
+                this.filterSelects.push($spec);
             } else {
                 const onNativeChange = () => this.applyFilters();
-                selectEl.addEventListener('change', onNativeChange);
-                this.nativeFilterSelects.push({ selectEl, onNativeChange });
+                this.specialtyFilterTarget.addEventListener('change', onNativeChange);
+                this.nativeFilterSelects.push({ selectEl: this.specialtyFilterTarget, onNativeChange });
+            }
+        }
+
+        if (this.hasDoctorFilterTarget) {
+            const $doc = initDoctorSelect2(this.doctorFilterTarget);
+            if ($doc) {
+                $doc.off('.shiftCalendar').on('change.shiftCalendar', () => this.applyFilters());
+                this.filterSelects.push($doc);
+            } else {
+                const onNativeChange = () => this.applyFilters();
+                this.doctorFilterTarget.addEventListener('change', onNativeChange);
+                this.nativeFilterSelects.push({ selectEl: this.doctorFilterTarget, onNativeChange });
             }
         }
     }
@@ -175,8 +193,26 @@ export default class extends Controller {
             const doctors = new Map();
             for (const ev of this.allEvents) {
                 const props = ev.extendedProps || {};
-                if (props.doctorId && props.doctorName) {
-                    doctors.set(String(props.doctorId), props.doctorName);
+                if (!props.doctorId || !props.doctorName) continue;
+
+                const docKey = String(props.doctorId);
+                let entry = doctors.get(docKey);
+                if (!entry) {
+                    entry = {
+                        label: props.doctorName,
+                        doc: props.doctorDocument || '',
+                        initials: props.doctorInitials || '',
+                        avatar: this.avatarsValue[`d_${docKey}`] || '',
+                        specs: new Set()
+                    };
+                    doctors.set(docKey, entry);
+                }
+
+                const specList = Array.isArray(props.doctorSpecialties) && props.doctorSpecialties.length > 0
+                    ? props.doctorSpecialties
+                    : (props.especialidadName ? [props.especialidadName] : []);
+                for (const sp of specList) {
+                    if (sp) entry.specs.add(sp);
                 }
             }
             this.rebuildSelectOptions(this.doctorFilterTarget, 'Todos los médicos', doctors, selectedDoc);
@@ -190,11 +226,22 @@ export default class extends Controller {
         defaultOpt.textContent = defaultLabel;
         selectEl.appendChild(defaultOpt);
 
-        const sorted = Array.from(itemsMap.entries()).sort((a, b) => a[1].localeCompare(b[1], 'es'));
-        for (const [id, label] of sorted) {
+        const getLabel = (item) => (typeof item === 'string' ? item : item.label);
+        const sorted = Array.from(itemsMap.entries()).sort((a, b) => getLabel(a[1]).localeCompare(getLabel(b[1]), 'es'));
+        for (const [id, item] of sorted) {
+            const label = getLabel(item);
             const opt = document.createElement('option');
             opt.value = id;
             opt.textContent = label;
+            if (item && typeof item === 'object') {
+                opt.dataset.name = label;
+                if (item.doc) opt.dataset.doc = item.doc;
+                if (item.initials) opt.dataset.initials = item.initials;
+                if (item.avatar) opt.dataset.avatar = item.avatar;
+                if (item.specs && item.specs.size > 0) {
+                    opt.dataset.specs = Array.from(item.specs).join(', ');
+                }
+            }
             if (id === previousValue) {
                 opt.selected = true;
             }

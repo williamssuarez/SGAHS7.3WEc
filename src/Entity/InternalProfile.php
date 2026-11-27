@@ -113,6 +113,35 @@ class InternalProfile
         return $this->nombre . ' ' . $this->apellido;
     }
 
+    public function getDocumentoFormateado(): string
+    {
+        $tipo = trim((string) $this->tipoDocumento);
+        $nro = trim((string) $this->nroDocumento);
+
+        if ($tipo !== '') {
+            return $tipo . '-' . ($nro !== '' ? $nro : 'S/N');
+        }
+
+        return $nro !== '' ? $nro : 'Sin documento';
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getNombresEspecialidadesActivas(): array
+    {
+        $names = [];
+        foreach ($this->especialidades as $especialidad) {
+            $status = $especialidad->getStatus();
+            $nombre = trim((string) $especialidad->getNombre());
+            if ($status && $status->getCodigo() === 'ACTRECORD' && $nombre !== '') {
+                $names[$nombre] = $nombre;
+            }
+        }
+
+        return array_values($names);
+    }
+
     public function getTelefono(): ?string
     {
         return $this->telefono;

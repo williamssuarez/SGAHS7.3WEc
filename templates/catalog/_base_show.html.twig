@@ -20,7 +20,7 @@
                         <i class="bi {{ catalog_icon|default('bi-info-circle') }}"></i>
                     </div>
                     <div>
-                        <h3 class="apple-table-title m-0">{{ entity.nombre|default('Detalles del Registro') }}</h3>
+                        <h3 class="apple-table-title m-0">{{ show_title is defined ? show_title : entity.nombre|default('Detalles del Registro') }}</h3>
                         <p class="apple-table-subtitle text-muted small m-0">
                             Ficha informativa de {{ catalog_singular|default(catalog_title)|lower }}
                         </p>
@@ -32,7 +32,7 @@
                 </div>
 
                 <div class="d-flex flex-column-reverse flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-2 pt-3 mt-3 border-top border-secondary-subtle">
-                    <a class="btn btn-secondary apple-btn-secondary rounded-pill px-3 py-2 d-inline-flex align-items-center justify-content-center gap-2" href="{{ path(index_route) }}" data-controller="apple-spring">
+                    <a class="btn btn-secondary apple-btn-secondary rounded-pill px-3 py-2 d-inline-flex align-items-center justify-content-center gap-2" href="{{ path(index_route, index_params|default({})) }}" data-controller="apple-spring">
                         <i class="bi bi-arrow-left"></i>
                         <span>Volver</span>
                     </a>
@@ -43,12 +43,14 @@
                             <span>Editar</span>
                         </a>
 
-                        <button type="button" class="btn btn-outline-danger apple-btn-danger rounded-pill px-3 py-2 d-inline-flex align-items-center justify-content-center flex-fill flex-sm-grow-0 gap-2"
-                                onclick="softDeleteRecord('{{ path(delete_route, {'id': entity.id}) }}', '{{ csrf_token('delete' ~ entity.id) }}')"
-                                data-controller="apple-spring">
-                            <i class="bi bi-trash3"></i>
-                            <span>Eliminar</span>
-                        </button>
+                        {% if allow_delete is not defined or allow_delete %}
+                            <button type="button" class="btn btn-outline-danger apple-btn-danger rounded-pill px-3 py-2 d-inline-flex align-items-center justify-content-center flex-fill flex-sm-grow-0 gap-2"
+                                    onclick="softDeleteRecord('{{ path(delete_route, {'id': entity.id}) }}', '{{ csrf_token('delete' ~ entity.id) }}')"
+                                    data-controller="apple-spring">
+                                <i class="bi bi-trash3"></i>
+                                <span>Eliminar</span>
+                            </button>
+                        {% endif %}
                     </div>
                 </div>
             </div>

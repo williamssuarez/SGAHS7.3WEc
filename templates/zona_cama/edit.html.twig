@@ -1,20 +1,12 @@
-{% extends 'base.html.twig' %}
+{% extends 'catalog/_base_form.html.twig' %}
 
-{% block title %}Editar Zona{% endblock %}
+{% set nombre_actual = entity.nombre|default('')|trim %}
+{% set catalog_title = 'Zonas de Emergencia' %}
+{% set form_title = 'Editar Zona' %}
+{% set form_subtitle = nombre_actual ? 'Actualiza la configuración de «' ~ nombre_actual ~ '»' : 'Actualiza los datos de la zona seleccionada' %}
+{% set catalog_icon = 'bi-pencil-square' %}
+{% set index_route = 'app_zona_cama_index' %}
 
-{% block titlewrap %}
-    Editar Zona
-{% endblock %}
-
-{% block breadcrumb %}
-    <li class="breadcrumb-item"><a href="{{ path('app_zona_cama_index') }}">Zonas</a></li>
-    <li class="breadcrumb-item active" aria-current="page">Editar Zona</li>
-{% endblock %}
-
-{% block body %}
-    <div class="col-md-6">
-        <div class="card card-primary card-outline mb-4">
-            {{ include('zona_cama/_form.html.twig', {'button_label': 'Actualizar'}) }}
-        </div>
-    </div>
+{% block form_content %}
+    {{ include('zona_cama/_form.html.twig', {'button_label': 'Actualizar'}) }}
 {% endblock %}

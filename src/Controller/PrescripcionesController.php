@@ -7,6 +7,7 @@ use App\Entity\MainConfiguration;
 use App\Entity\Prescripciones;
 use App\Entity\User;
 use App\Enum\AuditTipos;
+use App\Enum\ConsultaEstados;
 use App\Enum\PrescripcionesEstados;
 use App\Form\PrescripcionesType;
 use App\Repository\PrescripcionesRepository;
@@ -33,6 +34,11 @@ final class PrescripcionesController extends AbstractController
     #[Route('/{id}/new-consulta', name: 'app_prescripciones_new_consulta', methods: ['GET', 'POST'])]
     public function newConsulta(Request $request, EntityManagerInterface $entityManager, Consulta $consulta, AuditService $auditService): Response
     {
+        if ($consulta->getEstadoConsulta() !== ConsultaEstados::ACTIVE) {
+            $this->addFlash('warning', 'Solo es posible agregar prescripciones cuando la consulta está activa.');
+            return $this->redirectToRoute('app_consulta_show', ['id' => $consulta->getId()], Response::HTTP_SEE_OTHER);
+        }
+
         $prescripcione = new Prescripciones();
         $form = $this->createForm(PrescripcionesType::class, $prescripcione);
         $form->handleRequest($request);
@@ -47,6 +53,7 @@ final class PrescripcionesController extends AbstractController
                 AuditTipos::CONSULT_MEDICATION_NEW,
                 "Nueva prescripción de $medName con estado: $estadoText",
                 $consulta->getPaciente(),
+                $consulta
             );
 
             $entityManager->flush();
@@ -73,6 +80,11 @@ final class PrescripcionesController extends AbstractController
     #[Route('/{id}/edit-consulta/{consulta}', name: 'app_prescripciones_edit_consulta', methods: ['GET', 'POST'])]
     public function edit(Request $request, Prescripciones $prescripcione, EntityManagerInterface $entityManager, Consulta $consulta, AuditService $auditService): Response
     {
+        if ($consulta->getEstadoConsulta() !== ConsultaEstados::ACTIVE) {
+            $this->addFlash('warning', 'Solo es posible editar prescripciones cuando la consulta está activa.');
+            return $this->redirectToRoute('app_consulta_show', ['id' => $consulta->getId()], Response::HTTP_SEE_OTHER);
+        }
+
         $form = $this->createForm(PrescripcionesType::class, $prescripcione);
         $form->handleRequest($request);
 

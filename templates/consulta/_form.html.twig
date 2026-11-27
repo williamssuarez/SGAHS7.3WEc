@@ -1,42 +1,60 @@
+<div class="form-header-group d-flex align-items-center gap-3 pb-3 mb-4 border-bottom border-secondary-subtle">
+    <div class="apple-header-icon-badge" aria-hidden="true">
+        <i class="bi {{ formIcon|default('bi-hospital-fill') }}"></i>
+    </div>
+    <div>
+        <h2 id="consultaFormHeading" class="h4 fw-bold m-0">{{ formHeading|default('Datos de la Consulta') }}</h2>
+        <p class="text-secondary small m-0">{{ formSubtitle|default('Completa los datos requeridos de la atención clínica.') }}</p>
+    </div>
+</div>
+
 {{ form_start(form, {
     'attr': {
+        'aria-labelledby': 'consultaFormHeading',
         'data-controller': 'submit-once',
         'data-action': 'submit->submit-once#disable'
     }
 }) }}
-{{ include('base/_form_error_messages.html.twig') }}
-<div class="card-body">
+    {{ include('base/_form_error_messages.html.twig') }}
+
     <div class="mb-3">
-        {{form_label( form.tipoConsulta ) }}
-        {{form_widget( form.tipoConsulta ) }}
+        {{ form_label(form.tipoConsulta, null, {'label_attr': {'class': 'apple-input-label'}}) }}
+        {{ form_widget(form.tipoConsulta) }}
     </div>
+
     {% if form.fechaInicio is defined %}
-    <div class="mb-3">
-        {{form_label( form.fechaInicio ) }}
-        {{form_widget( form.fechaInicio ) }}
-    </div>
-    {% endif %}
-    <div class="mb-3">
-        {{form_label( form.paciente ) }}
-        {{form_widget( form.paciente ) }}
-    </div>
-</div>
-
-<div class="card-footer">
-    <div class="row">
-        <div class="col-md-12">
-            <div class="d-flex justify-content-between">
-                <a class="btn btn-primary" href="{{ path('app_consulta_index') }}">
-                    <i class="bi bi-arrow-left"></i> Volver
-                </a>
-
-                <div class="d-flex">
-                    <button class="btn btn-success" data-submit-once-target="submitButton">
-                        {{ button_label|default('Guardar') }}
-                    </button>
-                </div>
+        <div class="mb-3">
+            {{ form_label(form.fechaInicio, null, {'label_attr': {'class': 'apple-input-label'}}) }}
+            {{ form_widget(form.fechaInicio, {
+                'attr': {
+                    'aria-describedby': 'consultaFechaInicioHelp'
+                }
+            }) }}
+            <div id="consultaFechaInicioHelp" class="form-text small">
+                Formato: dd/mm/aaaa HH:mm (hora local Venezuela).
             </div>
         </div>
+    {% endif %}
+
+    <div class="mb-4">
+        {{ form_label(form.paciente, null, {'label_attr': {'class': 'apple-input-label'}}) }}
+        {{ form_widget(form.paciente) }}
     </div>
-</div>
+
+    <div class="apple-form-actions d-flex flex-column-reverse flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-2 pt-3 border-top border-secondary-subtle">
+        <a class="btn btn-secondary apple-btn-secondary rounded-pill px-4 py-2 d-inline-flex align-items-center justify-content-center gap-2"
+           href="{{ cancelRoute|default(path('app_consulta_index')) }}"
+           data-controller="apple-spring">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i>
+            <span>Volver</span>
+        </a>
+
+        <button type="submit"
+                class="btn btn-primary apple-btn-primary rounded-pill px-4 py-2 d-inline-flex align-items-center justify-content-center gap-2 fw-semibold"
+                data-controller="apple-spring"
+                data-submit-once-target="submitButton">
+            <i class="bi bi-check2-circle" aria-hidden="true"></i>
+            <span>{{ button_label|default('Guardar Consulta') }}</span>
+        </button>
+    </div>
 {{ form_end(form) }}

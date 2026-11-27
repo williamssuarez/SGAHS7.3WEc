@@ -12,9 +12,22 @@
 {% endblock %}
 
 {% block body %}
-    <div class="col-md-6">
-        <div class="card card-primary card-outline mb-4">
-            {{ include('consulta/_form.html.twig') }}
+{% set isActiva = consultaLabel == 'Nueva Consulta Activa' %}
+<div class="apple-portal-container">
+    <div class="row justify-content-center">
+        <div class="col-12 col-lg-8 col-xl-7">
+            <div class="apple-form-card">
+                {{ include('consulta/_form.html.twig', {
+                    'formHeading': consultaLabel,
+                    'formSubtitle': isActiva
+                        ? 'Registra e inicia inmediatamente la atención médica del paciente.'
+                        : 'Programa o ingresa al paciente en tu Sala de Espera.',
+                    'formIcon': isActiva ? 'bi-play-circle-fill' : 'bi-hourglass-split',
+                    'cancelRoute': path('app_consulta_index'),
+                    'button_label': isActiva ? 'Crear e Iniciar Consulta' : 'Guardar Consulta Pendiente'
+                }) }}
+            </div>
         </div>
     </div>
+</div>
 {% endblock %}

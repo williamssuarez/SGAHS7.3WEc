@@ -69,9 +69,12 @@
                                         {% endif %}
                                     </td>
                                     <td>
-                                        {# Stripping out the prefix we added in the ER controller #}
                                         <span class="badge bg-info text-dark fs-6">
-                                            {{ hospitalizacion.diagnosticoIngreso|replace({'Servicio Solicitado: ': ''})|default('Por clasificar') }}
+                                            {% if hospitalizacion.emergencia and hospitalizacion.emergencia.altaMedica and hospitalizacion.emergencia.altaMedica.areaHospitalizacion %}
+                                                {{ hospitalizacion.emergencia.altaMedica.areaHospitalizacion.nombre }}
+                                            {% else %}
+                                                {{ hospitalizacion.diagnosticoIngreso|replace({'Servicio Solicitado: ': ''})|default('Por clasificar') }}
+                                            {% endif %}
                                         </span>
                                     </td>
                                     <td>

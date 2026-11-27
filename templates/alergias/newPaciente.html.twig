@@ -3,19 +3,27 @@
 {% block title %}Nueva Alergia para {{ paciente.nombre|title }}{% endblock %}
 
 {% block titlewrap %}
-    Nueva Alergia para {{ paciente.nombre|title }}
+    Nueva Alergia
 {% endblock %}
 
 {% block breadcrumb %}
     <li class="breadcrumb-item"><a href="{{ path('app_paciente_index') }}">Pacientes</a></li>
-    <li class="breadcrumb-item"><a href="{{ path('app_paciente_show', {'id': paciente.id}) }}">Detalles</a></li>
+    <li class="breadcrumb-item"><a href="{{ path('app_paciente_show', {'id': paciente.id}) }}">{{ paciente.nombre|title }}</a></li>
     <li class="breadcrumb-item active" aria-current="page">Nueva Alergia</li>
 {% endblock %}
 
 {% block body %}
-    <div class="col-md-12">
-        <div class="card card-primary card-outline mb-4">
-            {{ include('alergias/_form.html.twig') }}
+<div class="apple-portal-container">
+    <div class="row justify-content-center">
+        <div class="col-12 col-lg-8 col-xl-7">
+            {{ include('alergias/_form.html.twig', {
+                'form_title': 'Registrar Alergia',
+                'form_subtitle': 'Documenta alergenos, manifestaciones clínicas y su nivel de severidad.',
+                'button_label': 'Guardar Alergia',
+                'context_patient': paciente,
+                'back_url': path('app_paciente_show', {'id': paciente.id})
+            }) }}
         </div>
     </div>
+</div>
 {% endblock %}

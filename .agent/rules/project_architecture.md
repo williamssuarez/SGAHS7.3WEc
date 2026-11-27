@@ -11,6 +11,7 @@ Este documento define las directrices técnicas para el desarrollo en **SGAHS**.
 - **Entorno de Ejecución (100% Local):**
   - Servidor web local: `http://127.0.0.1:8000` / `https://127.0.0.1:8000` (`symfony server:start`).
   - Logs de desarrollo: archivo local `var/log/dev.log`.
+  - **CLI en Windows:** Ejecutar comandos `php bin/console` (y `validate_local.ps1`) de forma **secuencial**, nunca en paralelo, para evitar bloqueos de archivos al regenerar `var/cache/dev/`.
   - **Seguridad:** Prohibido hardcodear contraseñas o credenciales de prueba en archivos del repositorio, reglas o scripts. El formulario `/login` cuenta con Google reCAPTCHA y `login_throttling` (máx. 4 intentos).
 
 ---
@@ -48,6 +49,8 @@ El proyecto separa estrictamente la experiencia visual según el tipo de usuario
 
 ## 4. Filosofía de Código y Validación Local
 1. **Modo Ponytail (YAGNI):** Resolver cada tarea con el cambio más pequeño y completo posible, reutilizando los servicios, controladores Stimulus y componentes ya presentes en el repositorio.
+   - Si solo se necesita pasar contexto a una acción existente (p. ej. `consulta_id` hacia un endpoint compartido), preferir un parámetro en `path(...)` desde Twig antes que modificar helpers compartidos en `assets/app.js` (en `dev`, Encore no versiona nombres de archivo y las sesiones activas pueden conservar caché del JS anterior).
+   - Si el cambio resuelve limitaciones documentadas en guías de arquitectura raíz (`CONSULTAS.md`, `EMERGENCIAS.md`, `CITAS_PROCESO.md`), actualizar en el mismo ciclo las secciones, diagramas y matrices afectadas junto con la sección de limitaciones.
 2. **Validación Local Determinista (`.ai/scripts/validate_local.ps1`):**
    - Valida sintaxis de plantillas modificadas (`php bin/console lint:twig`), configuración (`php bin/console lint:yaml`), contenedor DI (`php bin/console lint:container`) y compila Webpack Encore (`npm run dev`) únicamente si se modificaron archivos en `assets/`.
    - Si hay cambios de esquema en entidades Doctrine, aplica `php bin/console doctrine:schema:update --force` (o migraciones) en la base de datos local.

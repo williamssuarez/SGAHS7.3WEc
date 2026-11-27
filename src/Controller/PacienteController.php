@@ -257,9 +257,27 @@ final class PacienteController extends AbstractController
     #[Route('/{id}/generate-link-code', name: 'app_paciente_generate_link_code', methods: ['POST'])]
     public function generateLinkCode(Request $request, Paciente $paciente, EntityManagerInterface $entityManager, \App\Service\AuditService $auditService): Response
     {
+        $consultaId = $request->request->getInt('_consulta_id');
+        $targetConsulta = null;
+        if ($consultaId > 0) {
+            $candidate = $entityManager->getRepository(Consulta::class)->find($consultaId);
+            if ($candidate && $candidate->getPaciente()?->getId() === $paciente->getId()) {
+                $targetConsulta = $candidate;
+            }
+        }
+
+        $redirectToOrigin = fn(array $extraParams = []): Response => $targetConsulta
+            ? $this->redirectToRoute('app_consulta_show', ['id' => $targetConsulta->getId(), ...$extraParams], Response::HTTP_SEE_OTHER)
+            : $this->redirectToRoute('app_paciente_show', ['id' => $paciente->getId(), ...$extraParams], Response::HTTP_SEE_OTHER);
+
         if ($paciente->getExternalProfile() !== null) {
             $this->addFlash('error', 'El paciente ya se encuentra vinculado a una cuenta web.');
-            return $this->redirectToRoute('app_paciente_show', ['id' => $paciente->getId()]);
+            return $redirectToOrigin();
+        }
+
+        if ($paciente->isFallecido()) {
+            $this->addFlash('error', 'No es posible generar códigos de acceso web para un paciente fallecido.');
+            return $redirectToOrigin();
         }
 
         $submittedToken = $request->request->get('_token');
@@ -272,15 +290,17 @@ final class PacienteController extends AbstractController
                 tipo: \App\Enum\AuditTipos::PATIENT_LINK_CODE_GENERATED,
                 mensaje: 'Se generó un código de vinculación web (validez 48h).',
                 paciente: $paciente,
+                consulta: $targetConsulta,
             );
 
             $entityManager->flush();
             $this->addFlash('success', 'Codigo de vinculacion generado: ' . $codigo);
-        } else {
-            $this->addFlash('error', 'Token invalido.');
+
+            return $redirectToOrigin(['web_access' => 1]);
         }
 
-        return $this->redirectToRoute('app_paciente_show', ['id' => $paciente->getId()]);
+        $this->addFlash('error', 'Token invalido.');
+        return $redirectToOrigin();
     }
 }
 

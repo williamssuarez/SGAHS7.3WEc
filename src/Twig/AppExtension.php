@@ -3,6 +3,7 @@
 
 namespace App\Twig;
 
+use App\Controller\TurnoDoctorController;
 use App\Entity\StatusRecord;
 use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
@@ -45,7 +46,13 @@ class AppExtension extends AbstractExtension
         return [
             new TwigFunction('is_active', $this->isActive(...)),
             new TwigFunction('is_tree_active', $this->isTreeActive(...)),
+            new TwigFunction('specialty_color', $this->getSpecialtyColor(...)),
         ];
+    }
+
+    public function getSpecialtyColor(string $specialtyName): array
+    {
+        return TurnoDoctorController::resolveSpecialtyColor($specialtyName);
     }
 
     /**

@@ -147,13 +147,23 @@
                                     </div>
                                 {% endif %}
 
-                                {% if entity.altaMedica.servicioIngreso %}
+                                {% if entity.altaMedica.areaHospitalizacion or entity.altaMedica.servicioIngreso %}
                                     <div class="col-12 mb-3">
                                         <h6 class="fw-bold text-muted border-bottom pb-1">Ingresado a Hospitalización (Servicio):</h6>
-                                        <p class="mb-0">{{ entity.altaMedica.servicioIngreso }}</p>
+                                        <p class="mb-0">{{ entity.altaMedica.areaHospitalizacion ? entity.altaMedica.areaHospitalizacion.nombre : entity.altaMedica.servicioIngreso }}</p>
                                     </div>
                                 {% endif %}
                             </div>
+                        </div>
+                    </div>
+                {% elseif entity.estado.value == 'derived_consultation' %}
+                    <div class="card shadow-sm mb-4 border-dark border-2">
+                        <div class="card-header bg-dark text-white py-2 d-flex justify-content-between">
+                            <h5 class="card-title mb-0"><i class="bi bi-arrow-right-circle"></i> Derivado a Consulta Externa</h5>
+                            <span class="badge bg-light text-dark fs-6">En Triaje</span>
+                        </div>
+                        <div class="card-body">
+                            <p class="mb-0">El paciente fue evaluado en triaje como baja prioridad y derivado a consulta externa sin asignación de cama en Emergencias.</p>
                         </div>
                     </div>
                 {% endif %}

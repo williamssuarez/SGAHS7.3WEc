@@ -2,6 +2,7 @@ import { Controller } from '@hotwired/stimulus';
 import Swal from 'sweetalert2';
 import $ from 'jquery';
 import 'select2';
+import { generateCsrfToken, generateCsrfHeaders, removeCsrfToken } from './csrf_protection_controller';
 
 export default class extends Controller {
     static values = { 
@@ -40,6 +41,7 @@ export default class extends Controller {
                 },
                 preConfirm: async () => {
                     const form = document.getElementById('assign-bed-form');
+                    generateCsrfToken(form);
                     const formData = new FormData(form);
 
                     try {
@@ -47,7 +49,10 @@ export default class extends Controller {
                             method: 'POST',
                             body: formData,
                             credentials: 'same-origin',
-                            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                            headers: {
+                                'X-Requested-With': 'XMLHttpRequest',
+                                ...generateCsrfHeaders(form)
+                            }
                         });
 
                         const result = await postResponse.json();
@@ -58,6 +63,8 @@ export default class extends Controller {
                         return result;
                     } catch (error) {
                         Swal.showValidationMessage(error.message);
+                    } finally {
+                        removeCsrfToken(form);
                     }
                 }
             }).then((result) => {

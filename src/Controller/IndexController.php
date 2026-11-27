@@ -416,8 +416,9 @@ class IndexController extends AbstractController
         $tomorrow = new \DateTime('tomorrow');
         $altasHoy = $em->getRepository(Emergencia::class)->createQueryBuilder('e')
             ->select('COUNT(e.id)')
+            ->innerJoin('e.altaMedica', 'a')
             ->where('e.estado = :estado')
-            ->andWhere('e.fechaIngreso >= :today AND e.fechaIngreso < :tomorrow')
+            ->andWhere('a.fechaEgreso >= :today AND a.fechaEgreso < :tomorrow')
             ->setParameter('estado', \App\Enum\EmergenciasEstados::DISCHARGED)
             ->setParameter('today', $today)
             ->setParameter('tomorrow', $tomorrow)

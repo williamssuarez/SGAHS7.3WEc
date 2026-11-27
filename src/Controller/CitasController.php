@@ -56,23 +56,28 @@ final class CitasController extends AbstractController
     public function index(Request $request, \Doctrine\ORM\EntityManagerInterface $entityManager, \Omines\DataTablesBundle\DataTableFactory $dataTableFactory): Response
     {
         // Default values: today and 'expected' state
-        $today = new \DateTime('now');
+        $today = new \DateTimeImmutable('today');
 
-        $startDate = $request->query->get('startDate')
-            ? new \DateTime($request->query->get('startDate'))
-            : clone $today->setTime(0, 0, 0);
+        $startDate = $this->parseQueryDate($request->query->get('startDate'), $today, false);
+        $endDate = $this->parseQueryDate($request->query->get('endDate'), $today, true);
+        if ($startDate > $endDate) {
+            [$startDate, $endDate] = [
+                (clone $endDate)->setTime(0, 0, 0),
+                (clone $startDate)->setTime(23, 59, 59),
+            ];
+        }
 
-        $endDate = $request->query->get('endDate')
-            ? new \DateTime($request->query->get('endDate'))
-            : clone $today->setTime(23, 59, 59);
-
-        $state = $request->query->get('state', \App\Enum\CitasEstados::EXPECTED->value);
+        $allowedStates = array_merge(CitasEstados::values(), ['all']);
+        $state = $request->query->get('state', CitasEstados::EXPECTED->value);
+        if (!in_array($state, $allowedStates, true)) {
+            $state = CitasEstados::EXPECTED->value;
+        }
 
         $table = $dataTableFactory->createFromType(\App\DataTable\Type\CitasTableType::class, [
             'startDate' => $startDate,
             'endDate' => $endDate,
             'state' => $state,
-        ], ['pageLength' => 5])->handleRequest($request);
+        ], ['pageLength' => 10])->handleRequest($request);
 
         if ($table->isCallback()) {
             return $table->getResponse();
@@ -82,54 +87,58 @@ final class CitasController extends AbstractController
             return $this->generatePdfReport($request, $entityManager, $startDate, $endDate, $state);
         }
 
+        $summaryCounts = $entityManager->getRepository(Citas::class)->getSummaryCountsByState($startDate, $endDate);
+
         return $this->render('citas/index.html.twig', [
             'datatable' => $table,
             'currentState' => $state,
             'startDate' => $startDate->format('Y-m-d'),
             'endDate' => $endDate->format('Y-m-d'),
+            'summaryCounts' => $summaryCounts,
+            'presetDates' => [
+                'today' => $today->format('Y-m-d'),
+                'tomorrow' => $today->modify('+1 day')->format('Y-m-d'),
+                'next7End' => $today->modify('+6 days')->format('Y-m-d'),
+            ],
             'consultorios' => $entityManager->getRepository(Consultorios::class)->getActivesforSelect()->getQuery()->getResult(),
         ]);
     }
 
     #[Route('/{id}/show', name: 'app_citas_show', methods: ['GET'])]
-    public function show(Citas $cita, EntityManagerInterface $entityManager): Response
+    public function show(Request $request, Citas $cita, EntityManagerInterface $entityManager): Response
     {
-        if ($cita->getStatus() != $entityManager->getRepository(StatusRecord::class)->getActive()){
-            $this->addFlash('danger', 'No se pudo encontrar la inforamcion.');
-            return $this->redirectToRoute('app_citas_index_list');
+        $filterParams = $this->extractFilterParams($request);
+        if ($cita->getStatus() != $entityManager->getRepository(StatusRecord::class)->getActive()) {
+            $this->addFlash('danger', 'No se pudo encontrar la información.');
+            return $this->redirectToRoute('app_citas_index_list', $filterParams);
         }
 
         return $this->render('citas/show.html.twig', [
             'cita' => $cita,
             'paciente' => $cita->getPaciente(),
+            'returnFilterParams' => $filterParams,
             'consultorios' => $entityManager->getRepository(Consultorios::class)->getActivesforSelect()->getQuery()->getResult(),
         ]);
     }
 
     #[Route('/{id}/check-in', name: 'app_citas_checkin', methods: ['POST'])]
-    public function checkIn(Citas $cita, EntityManagerInterface $em, AuditService $auditService): Response {
-
-        $now = new \DateTime('now');
-
-        /*if ($cita->getFecha()->format('Y-m-d') != $now->format('Y-m-d')) {
-            $this->addFlash('error', 'No puede anunciar la llegada debido a que este paciente no esta programado para hoy.');
-            return $this->redirectToRoute('app_citas_index_list');
-        }*/
+    public function checkIn(Request $request, Citas $cita, EntityManagerInterface $em, AuditService $auditService): Response
+    {
+        $allowedRedirects = ['app_citas_index_list', 'app_citas_show', 'app_consulta_pendientes_index', 'app_consulta_index'];
 
         // 1. Prevent double check-ins
         if ($cita->getConsulta() !== null) {
             $this->addFlash('warning', 'Este paciente ya fue ingresado a la sala de espera.');
-            return $this->redirectToRoute('app_citas_index_list');
+            return $this->redirectAfterAction($request, $cita, $allowedRedirects);
         }
 
         // 2. Change the Appointment Status
-        // Assuming you have a CitasEstados Enum.
         $cita->setEstadoCita(CitasEstados::CHECKED_IN);
 
         // 3. Create the Consultation
         $consulta = new Consulta();
         $consulta->setPaciente($cita->getPaciente());
-        $consulta->setFechaInicio(new \DateTime('now'));
+        $consulta->setFechaInicio(new \DateTime('now', new \DateTimeZone('UTC')));
         $consulta->setTipoConsulta(ConsultaTipos::CT_GENERAL);
         $consulta->setEstadoConsulta(ConsultaEstados::PENDING);
         $consulta->setEspecialidad($cita->getEspecialidad());
@@ -150,25 +159,26 @@ final class CitasController extends AbstractController
         $em->flush();
 
         $this->addFlash('success', 'Paciente ingresado a la sala de espera exitosamente.');
-        return $this->redirectToRoute('app_citas_index_list');
+        return $this->redirectAfterAction($request, $cita, $allowedRedirects);
     }
 
     #[Route('/{id}/canceled', name: 'app_citas_canceled', methods: ['POST'])]
     public function cancel(Request $request, Citas $cita, EntityManagerInterface $em, AuditService $auditService): Response
     {
+        $allowedRedirects = ['app_citas_index_list', 'app_citas_show'];
+
         // 1. Retrieve the reason sent by the Stimulus controller
         $motivo = $request->request->get('motivo_cancelacion');
 
         if (!$motivo) {
             $this->addFlash('error', 'El motivo de cancelación es obligatorio.');
-            return $this->redirectToRoute('app_citas_index_list');
+            return $this->redirectAfterAction($request, $cita, $allowedRedirects);
         }
 
         // 2. Update the Cita entity
-        $cita->setEstadoCita(CitasEstados::CANCELED); // Using your state naming
+        $cita->setEstadoCita(CitasEstados::CANCELED);
         $cita->setObservaciones($motivo);
 
-        // Optional but highly recommended: Add an Audit log here!
         $message = 'Cita cancelada por motivo: ' . $motivo;
         $auditService->persistAudit(
             AuditTipos::RECEPTION_CANCELED,
@@ -180,8 +190,7 @@ final class CitasController extends AbstractController
         $em->flush();
         $this->addFlash('success', 'La cita ha sido cancelada exitosamente.');
 
-        // Redirect back to the pending list
-        return $this->redirectToRoute('app_citas_index_list');
+        return $this->redirectAfterAction($request, $cita, $allowedRedirects);
     }
 
     #[Route('/api/doctores-disponibles/{id}', name: 'app_citas_api_doctores_disponibles', methods: ['GET'])]
@@ -202,21 +211,17 @@ final class CitasController extends AbstractController
     ): Response {
         $doctorId = $request->request->get('doctor_id');
         $motivo = trim($request->request->get('motivo_reasignacion', ''));
-        $redirectRoute = $request->request->get('redirect', 'app_citas_index_list');
-        $allowedRedirects = ['app_citas_index_list', 'app_citas_show', 'app_consulta_pendientes_index'];
-        if (!in_array($redirectRoute, $allowedRedirects, true)) {
-            $redirectRoute = 'app_citas_index_list';
-        }
+        $allowedRedirects = ['app_citas_index_list', 'app_citas_show', 'app_consulta_pendientes_index', 'app_consulta_index'];
 
         if (!$doctorId || empty($motivo)) {
             $this->addFlash('error', 'Debe seleccionar un médico de destino y suministrar el motivo de reasignación.');
-            return $this->redirectToRoute($redirectRoute, $redirectRoute === 'app_citas_show' ? ['id' => $cita->getId()] : []);
+            return $this->redirectAfterAction($request, $cita, $allowedRedirects);
         }
 
         $newDoctor = $em->getRepository(InternalProfile::class)->find($doctorId);
         if (!$newDoctor) {
             $this->addFlash('error', 'El médico seleccionado no es válido.');
-            return $this->redirectToRoute($redirectRoute, $redirectRoute === 'app_citas_show' ? ['id' => $cita->getId()] : []);
+            return $this->redirectAfterAction($request, $cita, $allowedRedirects);
         }
 
         try {
@@ -227,7 +232,7 @@ final class CitasController extends AbstractController
             $this->addFlash('error', 'Error al reasignar cita: ' . $e->getMessage());
         }
 
-        return $this->redirectToRoute($redirectRoute, $redirectRoute === 'app_citas_show' ? ['id' => $cita->getId()] : []);
+        return $this->redirectAfterAction($request, $cita, $allowedRedirects);
     }
 
     #[Route('/{id}/reschedule-manual', name: 'app_citas_reschedule_manual', methods: ['POST'])]
@@ -243,15 +248,11 @@ final class CitasController extends AbstractController
         $newDoctorId = $request->request->get('doctor_id');
         $newConsultorioId = $request->request->get('consultorio_id');
         $motivo = trim($request->request->get('motivo_reprogramacion', ''));
-        $redirectRoute = $request->request->get('redirect', 'app_citas_index_list');
         $allowedRedirects = ['app_citas_index_list', 'app_citas_show'];
-        if (!in_array($redirectRoute, $allowedRedirects, true)) {
-            $redirectRoute = 'app_citas_index_list';
-        }
 
         if (!$newDateStr || !$newStartStr || empty($motivo)) {
             $this->addFlash('error', 'La fecha, hora de inicio y motivo son obligatorios para reprogramar.');
-            return $this->redirectToRoute($redirectRoute, $redirectRoute === 'app_citas_show' ? ['id' => $cita->getId()] : []);
+            return $this->redirectAfterAction($request, $cita, $allowedRedirects);
         }
 
         try {
@@ -279,7 +280,7 @@ final class CitasController extends AbstractController
             $this->addFlash('error', 'Error al reprogramar la cita: ' . $e->getMessage());
         }
 
-        return $this->redirectToRoute($redirectRoute, $redirectRoute === 'app_citas_show' ? ['id' => $cita->getId()] : []);
+        return $this->redirectAfterAction($request, $cita, $allowedRedirects);
     }
 
     #[Route('/{id}/reschedule-queue', name: 'app_citas_reschedule_queue', methods: ['POST'])]
@@ -290,15 +291,11 @@ final class CitasController extends AbstractController
         EntityManagerInterface $em
     ): Response {
         $motivo = trim($request->request->get('motivo_reprogramacion', ''));
-        $redirectRoute = $request->request->get('redirect', 'app_citas_index_list');
         $allowedRedirects = ['app_citas_index_list', 'app_citas_show'];
-        if (!in_array($redirectRoute, $allowedRedirects, true)) {
-            $redirectRoute = 'app_citas_index_list';
-        }
 
         if (empty($motivo)) {
             $this->addFlash('error', 'El motivo de reprogramación es obligatorio.');
-            return $this->redirectToRoute($redirectRoute, $redirectRoute === 'app_citas_show' ? ['id' => $cita->getId()] : []);
+            return $this->redirectAfterAction($request, $cita, $allowedRedirects);
         }
 
         try {
@@ -309,7 +306,68 @@ final class CitasController extends AbstractController
             $this->addFlash('error', 'Error al reenviar solicitud a la cola: ' . $e->getMessage());
         }
 
-        return $this->redirectToRoute($redirectRoute, $redirectRoute === 'app_citas_show' ? ['id' => $cita->getId()] : []);
+        return $this->redirectAfterAction($request, $cita, $allowedRedirects);
+    }
+
+    private function parseQueryDate(?string $rawDate, \DateTimeImmutable $fallback, bool $endOfDay): \DateTime
+    {
+        if (is_string($rawDate) && $rawDate !== '') {
+            $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', trim($rawDate));
+            $errors = \DateTimeImmutable::getLastErrors();
+            if ($parsed instanceof \DateTimeImmutable && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0))) {
+                return \DateTime::createFromImmutable($endOfDay ? $parsed->setTime(23, 59, 59) : $parsed->setTime(0, 0, 0));
+            }
+        }
+
+        return \DateTime::createFromImmutable($endOfDay ? $fallback->setTime(23, 59, 59) : $fallback->setTime(0, 0, 0));
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function extractFilterParams(Request $request): array
+    {
+        $params = [];
+        $allowedStates = array_merge(CitasEstados::values(), ['all']);
+        $state = $request->request->get('filter_state') ?? $request->query->get('state');
+        if (is_string($state) && in_array($state, $allowedStates, true)) {
+            $params['state'] = $state;
+        }
+
+        foreach (['startDate' => 'filter_start_date', 'endDate' => 'filter_end_date'] as $queryKey => $postKey) {
+            $raw = $request->request->get($postKey) ?? $request->query->get($queryKey);
+            if (is_string($raw) && $raw !== '') {
+                $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', trim($raw));
+                $errors = \DateTimeImmutable::getLastErrors();
+                if ($parsed instanceof \DateTimeImmutable && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0))) {
+                    $params[$queryKey] = $parsed->format('Y-m-d');
+                }
+            }
+        }
+
+        return $params;
+    }
+
+    /**
+     * @param array<int, string> $allowedRedirects
+     */
+    private function redirectAfterAction(Request $request, Citas $cita, array $allowedRedirects): Response
+    {
+        $redirectRoute = $request->request->get('redirect', 'app_citas_index_list');
+        if (!in_array($redirectRoute, $allowedRedirects, true)) {
+            $redirectRoute = 'app_citas_index_list';
+        }
+
+        $filterParams = $this->extractFilterParams($request);
+        if ($redirectRoute === 'app_citas_show') {
+            return $this->redirectToRoute('app_citas_show', array_merge($filterParams, ['id' => $cita->getId()]));
+        }
+
+        if ($redirectRoute === 'app_citas_index_list') {
+            return $this->redirectToRoute('app_citas_index_list', $filterParams);
+        }
+
+        return $this->redirectToRoute($redirectRoute);
     }
 
     private function generatePdfReport(Request $request, \Doctrine\ORM\EntityManagerInterface $entityManager, \DateTime $startDate, \DateTime $endDate, string $state): Response
@@ -359,6 +417,3 @@ final class CitasController extends AbstractController
         );
     }
 }
-
-
-

@@ -1,0 +1,87 @@
+{# templates/consulta/_columns.html.twig #}
+{% if column.name == 'paciente' %}
+    {% if row.paciente %}
+        <div class="fw-semibold text-truncate" style="max-width: 220px;">
+            {{ row.paciente.nombre }} {{ row.paciente.apellido }}
+        </div>
+        {% if row.paciente.cedula %}
+            <div class="small text-secondary apple-tabular-nums">
+                {{ row.paciente.tipoDocumento ? row.paciente.tipoDocumento|upper ~ '-' : '' }}{{ row.paciente.cedula|number_format(0, '', '.') }}
+            </div>
+        {% endif %}
+    {% else %}
+        <span class="text-secondary small">N/D</span>
+    {% endif %}
+
+{% elseif column.name == 'especialidad' %}
+    {% if row.especialidad %}
+        {% set specColor = specialty_color(row.especialidad.nombre) %}
+        <span class="apple-turno-spec-chip"
+              style="--chip-dot: {{ specColor.bg }}; --chip-bg: {{ specColor.softBg }};">
+            <span class="apple-turno-spec-chip__dot" aria-hidden="true"></span>
+            <span>{{ row.especialidad.nombre }}</span>
+        </span>
+    {% else %}
+        <span class="text-secondary small">General</span>
+    {% endif %}
+
+{% elseif column.name == 'tipo' %}
+    {% set tipoConfig = row.consultaTiposBadgeConfig %}
+    <span class="badge rounded-pill {{ tipoConfig.class }}">
+        {{ tipoConfig.label }}
+    </span>
+
+{% elseif column.name == 'fechaInicio' %}
+    <div class="apple-tabular-nums text-nowrap">
+        <span class="fw-medium">{{ row.fechaInicio|date('d/m/Y H:i') }}</span>
+        {% if row.fechaFin %}
+            <div class="small text-secondary">Fin {{ row.fechaFin|date('d/m/Y H:i') }}</div>
+        {% endif %}
+    </div>
+
+{% elseif column.name == 'estado' %}
+    {% set estadoConfig = row.consultaEstadosBadgeConfig %}
+    <span class="badge rounded-pill {{ estadoConfig.class }}">
+        {{ estadoConfig.label }}
+    </span>
+
+{% elseif column.name == 'observacion' %}
+    {% if row.observacion %}
+        <span class="small text-secondary d-inline-block text-truncate"
+              style="max-width: 220px;"
+              title="{{ row.observacion }}">
+            {{ row.observacion }}
+        </span>
+    {% else %}
+        <span class="text-secondary small">&mdash;</span>
+    {% endif %}
+
+{% elseif column.name == 'acciones' %}
+    {% set patientFullName = row.paciente ? (row.paciente.nombre ~ ' ' ~ row.paciente.apellido) : 'Paciente' %}
+    <div class="apple-citas-row-actions justify-content-end">
+        <a href="{{ path('app_consulta_show', {'id': row.id}) }}"
+           class="btn btn-sm btn-outline-primary rounded-pill px-3 d-inline-flex align-items-center gap-1 text-nowrap"
+           data-controller="apple-spring"
+           aria-label="Abrir ficha de {{ patientFullName }}">
+            <i class="bi bi-folder2-open" aria-hidden="true"></i>
+            <span>Abrir Ficha</span>
+        </a>
+        {% if row.estadoConsulta.value == 'pending' %}
+            <button type="button"
+                    class="btn btn-sm btn-outline-warning rounded-pill px-2"
+                    title="Derivar a otro médico"
+                    aria-label="Derivar consulta de {{ patientFullName }}"
+                    data-bs-toggle="modal"
+                    data-bs-target="#modalReassignDoctor"
+                    data-action-url="{{ path('app_consulta_reassign', {'id': row.id}) }}"
+                    data-paciente-nombre="{{ patientFullName }}"
+                    data-especialidad-id="{{ row.especialidad ? row.especialidad.id : '' }}"
+                    data-especialidad-nombre="{{ row.especialidad ? row.especialidad.nombre : 'General' }}"
+                    data-redirect-route="app_consulta_index">
+                <i class="fa-solid fa-arrow-right-arrow-left" aria-hidden="true"></i>
+            </button>
+        {% endif %}
+    </div>
+{% else %}
+    {{ value }}
+{% endif %}

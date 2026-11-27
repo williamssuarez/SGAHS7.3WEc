@@ -1,0 +1,92 @@
+{% set hasActiveCode = paciente.codigoVinculacion and paciente.codigoVinculacionExpiresAt and paciente.codigoVinculacionExpiresAt > date() %}
+{% set isOpen = app.request.query.get('web_access') == '1' %}
+{% set docIdentidad = paciente.cedula ? ((paciente.tipoDocumento ? paciente.tipoDocumento|upper ~ '-' : '') ~ paciente.cedula|number_format(0, '', '.')) : 'su documento de identidad registrado' %}
+
+<div class="accordion-item">
+    <h3 class="accordion-header">
+        <button class="accordion-button {{ isOpen ? '' : 'collapsed' }}"
+                type="button"
+                data-bs-toggle="collapse"
+                data-bs-target="#collapseWebAccess"
+                aria-expanded="{{ isOpen ? 'true' : 'false' }}"
+                aria-controls="collapseWebAccess">
+            <i class="bi bi-globe text-primary me-2" aria-hidden="true"></i>
+            <span>Acceso Web Externo</span>
+        </button>
+    </h3>
+    <div id="collapseWebAccess"
+         class="accordion-collapse collapse {{ isOpen ? 'show' : '' }}"
+         data-bs-parent="#{{ accordionParentId }}">
+        <div class="accordion-body">
+            {% if paciente.externalProfile %}
+                <div class="d-flex align-items-center gap-2 text-success fw-medium">
+                    <i class="bi bi-person-check-fill fs-5" aria-hidden="true"></i>
+                    <span>Este registro clínico ya se encuentra vinculado a la cuenta web de <strong>{{ paciente.externalProfile.nombre }} {{ paciente.externalProfile.apellido }}</strong>.</span>
+                </div>
+            {% else %}
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                    <div>
+                        {% if hasActiveCode %}
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                <span class="text-secondary small">Código activo:</span>
+                                <span class="apple-role-pill text-bg-primary fw-bold apple-tabular-nums" style="letter-spacing: 2px; font-size: 0.95rem;">
+                                    {{ paciente.codigoVinculacion }}
+                                </span>
+                                <button type="button"
+                                        class="btn btn-outline-secondary btn-sm rounded-pill px-2 py-1 d-inline-flex align-items-center gap-1"
+                                        data-controller="copy-code apple-spring"
+                                        data-copy-code-code-value="{{ paciente.codigoVinculacion }}"
+                                        data-action="click->copy-code#copy"
+                                        aria-label="Copiar código de vinculación {{ paciente.codigoVinculacion }}">
+                                    <i class="bi bi-clipboard" data-copy-code-target="icon" aria-hidden="true"></i>
+                                    <span data-copy-code-target="label">Copiar</span>
+                                </button>
+                            </div>
+                            <div class="text-secondary small apple-tabular-nums">
+                                <i class="bi bi-clock-history me-1" aria-hidden="true"></i> Expira: {{ paciente.codigoVinculacionExpiresAt|date('d/m/Y H:i') }}
+                            </div>
+                        {% else %}
+                            <div class="text-secondary small">No hay un código de vinculación activo para este paciente.</div>
+                        {% endif %}
+                    </div>
+
+                    {% if not paciente.fallecido %}
+                        <form method="post"
+                              action="{{ path('app_paciente_generate_link_code', {'id': paciente.id}) }}"
+                              class="m-0"
+                              data-controller="submit-once"
+                              data-action="submit->submit-once#disable">
+                            <input type="hidden" name="_token" value="{{ csrf_token('generate_code' ~ paciente.id) }}">
+                            {% if consulta_id is defined and consulta_id %}
+                                <input type="hidden" name="_consulta_id" value="{{ consulta_id }}">
+                            {% endif %}
+                            <button type="submit"
+                                    class="btn btn-outline-primary btn-sm rounded-pill px-3 py-1 d-inline-flex align-items-center gap-2"
+                                    data-controller="apple-spring"
+                                    data-submit-once-target="submitButton">
+                                <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+                                <span>{{ hasActiveCode ? 'Regenerar Código' : 'Generar Código de Vinculación' }}</span>
+                            </button>
+                        </form>
+                    {% else %}
+                        <span class="apple-role-pill text-bg-dark">Paciente fallecido</span>
+                    {% endif %}
+                </div>
+
+                {% if not paciente.fallecido %}
+                    <div class="apple-detail-surface rounded-4 p-3 small">
+                        <div class="fw-semibold mb-2">
+                            <i class="bi bi-compass text-primary me-1" aria-hidden="true"></i>
+                            Guía rápida para orientar al paciente en su portal web:
+                        </div>
+                        <ol class="mb-0 ps-3 text-secondary d-flex flex-column gap-1">
+                            <li>Debe iniciar sesión en su cuenta externa (<strong>Mi Perfil</strong>) y pulsar el botón <strong>&ldquo;Vincular Ahora&rdquo;</strong>.</li>
+                            <li>En <strong>&ldquo;Vincular Registro Físico&rdquo;</strong>, ingresar su documento (<span class="fw-semibold text-body apple-tabular-nums">{{ docIdentidad }}</span>) y el <strong>Código de Vinculación Web</strong> de 6 caracteres.</li>
+                            <li>Pulsar <strong>&ldquo;Vincular Historial&rdquo;</strong> antes de que venza el plazo de 48 horas.</li>
+                        </ol>
+                    </div>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+</div>

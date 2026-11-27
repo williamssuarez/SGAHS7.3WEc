@@ -1,43 +1,59 @@
-<h4>
-    Enfermedades Registradas
-    {% if consultum.estadoConsulta.value == 'active' %}
-        <a class="btn btn-primary btn-sm" href="{{ path('app_paciente_enfermedades_new_consulta', {'id': consultum.id}) }}"><i class="bi bi-plus-circle"></i> Agregar</a>
-    {% endif %}
-</h4>
-<table class="table table-striped dtHere">
-    <thead>
-    <tr>
-        <th>Enfermedad</th>
-        <th>Diagnostico</th>
-        <th>Tipo</th>
-        <th>Cronica</th>
-        <th>Notas</th>
+<div class="apple-section">
+    <div class="apple-section-header">
+        <h5 class="text-body mb-0">
+            <i class="fa-solid fa-head-side-cough text-secondary me-2" aria-hidden="true"></i> Enfermedades Registradas
+        </h5>
         {% if consultum.estadoConsulta.value == 'active' %}
-            <th>Acciones</th>
+            <a class="btn btn-primary apple-btn-primary btn-sm rounded-pill px-3 shadow-xs d-inline-flex align-items-center gap-1"
+               href="{{ path('app_paciente_enfermedades_new_consulta', {'id': consultum.id}) }}"
+               data-controller="apple-spring">
+                <i class="bi bi-plus-circle" aria-hidden="true"></i>
+                <span>Agregar Enfermedad</span>
+            </a>
         {% endif %}
-    </tr>
-    </thead>
-    <tbody>
-    {% for entity in enfermedades %}
-        <tr class="align-middle">
-            <td>{{ entity.enfermedad.nombre }}</td>
-            <td>{{ entity.fechaDiagnostico|date('d/m/Y', false) }}</td>
-            <td>
-                {% set badge = entity.pacienteEnfermedadesTiposBadgeConfig %}
-                <span class="badge rounded-pill {{ badge.class }}">
-                    {{ badge.label }}
-                </span>
-            </td>
-            <td>{{ entity.cronica ? 'Si':'No' }}</td>
-            <td>{{ entity.notas }}</td>
-            {% if consultum.estadoConsulta.value == 'active' %}
-                <td>
-                    <a class="btn btn-success" href="{{ path('app_paciente_enfermedades_edit_consulta', {'id': entity.id, 'consulta': consultum.id}) }}">
-                        <i class="bi bi-pencil-square"></i>
-                    </a>
-                </td>
-            {% endif %}
-        </tr>
-    {% endfor %}
-    </tbody>
-</table>
+    </div>
+
+    <div class="table-responsive" tabindex="0" role="region" aria-label="Enfermedades registradas">
+        <table class="table table-hover align-middle dtHere">
+            <thead>
+                <tr class="text-secondary small text-uppercase">
+                    <th>Enfermedad</th>
+                    <th>Diagnóstico</th>
+                    <th>Tipo</th>
+                    <th>Crónica</th>
+                    <th>Notas</th>
+                    {% if consultum.estadoConsulta.value == 'active' %}
+                        <th>Acciones</th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+            {% for entity in enfermedades %}
+                <tr>
+                    <td class="fw-semibold">{{ entity.enfermedad.nombre }}</td>
+                    <td class="text-nowrap apple-tabular-nums">{{ entity.fechaDiagnostico|date('d/m/Y', false) }}</td>
+                    <td>
+                        {% set badge = entity.pacienteEnfermedadesTiposBadgeConfig %}
+                        <span class="apple-role-pill {{ badge.class }}">{{ badge.label }}</span>
+                    </td>
+                    <td>
+                        <span class="apple-role-pill {{ entity.cronica ? 'text-bg-warning' : '' }}">{{ entity.cronica ? 'Sí' : 'No' }}</span>
+                    </td>
+                    <td class="small text-secondary">{{ entity.notas ? entity.notas : '--' }}</td>
+                    {% if consultum.estadoConsulta.value == 'active' %}
+                        <td>
+                            <a class="btn btn-outline-primary btn-sm rounded-circle shadow-xs"
+                               href="{{ path('app_paciente_enfermedades_edit_consulta', {'id': entity.id, 'consulta': consultum.id}) }}"
+                               title="Editar enfermedad"
+                               aria-label="Editar enfermedad {{ entity.enfermedad.nombre }}"
+                               data-controller="apple-spring">
+                                <i class="bi bi-pencil" aria-hidden="true"></i>
+                            </a>
+                        </td>
+                    {% endif %}
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>

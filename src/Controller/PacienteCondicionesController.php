@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\Consulta;
 use App\Entity\PacienteCondiciones;
 use App\Enum\AuditTipos;
+use App\Enum\ConsultaEstados;
 use App\Form\PacienteCondicionesType;
 use App\Repository\PacienteCondicionesRepository;
 use App\Service\AuditService;
@@ -28,6 +29,11 @@ final class PacienteCondicionesController extends AbstractController
     #[Route('/{id}/new/consulta', name: 'app_paciente_condiciones_new_consulta', methods: ['GET', 'POST'])]
     public function newConsulta(Request $request, EntityManagerInterface $entityManager, Consulta $consulta, AuditService $auditService): Response
     {
+        if ($consulta->getEstadoConsulta() !== ConsultaEstados::ACTIVE) {
+            $this->addFlash('warning', 'Solo es posible registrar condiciones médicas cuando la consulta está activa.');
+            return $this->redirectToRoute('app_consulta_show', ['id' => $consulta->getId()], Response::HTTP_SEE_OTHER);
+        }
+
         $pacienteCondicione = new PacienteCondiciones();
         $form = $this->createForm(PacienteCondicionesType::class, $pacienteCondicione);
         $form->handleRequest($request);
@@ -70,6 +76,11 @@ final class PacienteCondicionesController extends AbstractController
     #[Route('/{id}/edit/{consulta}', name: 'app_paciente_condiciones_edit_consulta', methods: ['GET', 'POST'])]
     public function editConsulta(Request $request, PacienteCondiciones $pacienteCondicione, EntityManagerInterface $entityManager, Consulta $consulta, AuditService $auditService): Response
     {
+        if ($consulta->getEstadoConsulta() !== ConsultaEstados::ACTIVE) {
+            $this->addFlash('warning', 'Solo es posible editar condiciones médicas cuando la consulta está activa.');
+            return $this->redirectToRoute('app_consulta_show', ['id' => $consulta->getId()], Response::HTTP_SEE_OTHER);
+        }
+
         $form = $this->createForm(PacienteCondicionesType::class, $pacienteCondicione);
         $form->handleRequest($request);
 

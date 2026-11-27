@@ -1,40 +1,144 @@
-{{ form_start(form, {
-    'attr': {
-        'data-controller': 'submit-once',
-        'data-action': 'submit->submit-once#disable'
-    }
-}) }}
-{{ include('base/_form_error_messages.html.twig') }}
-<div class="card-body">
-    <div class="mb-3">
-        <div class="input-group mb-3">
-            {{form_widget( form.file ) }}
-            {{form_label( form.file ) }}
+<div class="apple-form-card" data-controller="apple-upload-dropzone">
+    <div class="form-header-group d-flex align-items-center gap-3 pb-3 mb-4 border-bottom border-secondary-subtle">
+        <div class="apple-header-icon-badge" aria-hidden="true">
+            <i class="bi bi-cloud-arrow-up-fill"></i>
         </div>
-        <small>Archivos <strong>JPG, PNG y PDF</strong>, tamaño máximo <strong>2mb</strong></small>
-        <small class="text-danger" style="font-weight: bold">&nbsp;(Requerido)</small>
-        <p class="text-justify" style="font-size: 10pt; font-style: italic;">Seleccione el archivo que desea subir, puede ser una cedula, una partida de nacimiento o cualquier otro archivo que usted crea relevante subir para este paciente</p>
+        <div>
+            <h2 id="attachmentFormHeading" class="h4 fw-bold m-0">{{ form_title|default('Subir Documento o Archivo') }}</h2>
+            <p class="text-secondary small m-0">{{ form_subtitle|default('Adjunta documentos médicos, resultados de exámenes o soportes para el expediente digital.') }}</p>
+        </div>
     </div>
-    <br>
-    <div class="mb-3">
-        {{form_label( form.nombre ) }}
-        {{form_widget( form.nombre ) }}
-        <p class="text-justify" style="font-size: 10pt; font-style: italic;">Escriba el nombre con el que desea guardar el archivo, Si no escribe nada se tomara por defecto el nombre actual del archivo (Opcional)</p>
-    </div>
-</div>
 
-<div class="card-footer">
-    <div class="row">
-        <div class="col-md-12">
-            <div class="d-flex justify-content-between">
-
-                <div class="d-flex">
-                    <button type="submit" class="btn btn-success" data-submit-once-target="submitButton">
-                        {{ button_label|default('Guardar') }}
-                    </button>
+    {% if context_patient is defined and context_patient %}
+        {% set pacNombre = (context_patient.nombre ~ ' ' ~ context_patient.apellido)|title %}
+        {% set pacCedula = context_patient.cedula ? ((context_patient.tipoDocumento ? context_patient.tipoDocumento|upper ~ '-' : '') ~ context_patient.cedula|number_format(0, '', '.')) : 'Sin documento' %}
+        <div class="apple-detail-surface rounded-4 p-3 mb-4">
+            <div class="row g-2 align-items-center">
+                <div class="col-sm-7">
+                    <span class="apple-consulta-context-label">Paciente</span>
+                    <div class="fw-bold">{{ pacNombre }}</div>
+                    <div class="small text-secondary apple-tabular-nums">{{ pacCedula }}</div>
                 </div>
+                {% if context_consulta is defined and context_consulta %}
+                    <div class="col-sm-5 text-sm-end">
+                        <span class="apple-consulta-context-label">Contexto Clínico</span>
+                        <span class="apple-role-pill apple-role-badge-info">Consulta #{{ context_consulta.id }}</span>
+                    </div>
+                {% endif %}
             </div>
         </div>
-    </div>
+    {% endif %}
+
+    {{ form_start(form, {
+        'attr': {
+            'aria-labelledby': 'attachmentFormHeading',
+            'data-controller': 'submit-once',
+            'data-action': 'submit->submit-once#disable'
+        }
+    }) }}
+        {{ include('base/_form_error_messages.html.twig') }}
+
+        <div class="apple-form-group">
+            <span class="apple-field-label">
+                <i class="bi bi-paperclip" aria-hidden="true"></i>
+                <span>Documento a Adjuntar</span>
+            </span>
+
+            <div class="apple-upload-dropzone"
+                 tabindex="0"
+                 role="button"
+                 aria-label="Zona para subir archivo"
+                 data-apple-upload-dropzone-target="dropzone"
+                 data-action="click->apple-upload-dropzone#triggerBrowse dragover->apple-upload-dropzone#onDragOver dragenter->apple-upload-dropzone#onDragOver dragleave->apple-upload-dropzone#onDragLeave drop->apple-upload-dropzone#onDrop">
+
+                {{ form_widget(form.file, {
+                    'attr': {
+                        'class': 'apple-dropzone-input',
+                        'data-apple-upload-dropzone-target': 'input',
+                        'data-action': 'change->apple-upload-dropzone#onInputChange'
+                    }
+                }) }}
+
+                <div data-apple-upload-dropzone-target="prompt">
+                    <div class="apple-dropzone-icon">
+                        <i class="bi bi-cloud-arrow-up-fill" aria-hidden="true"></i>
+                    </div>
+                    <h4 class="apple-dropzone-title">Arrastra y suelta tu archivo aquí</h4>
+                    <p class="apple-dropzone-subtitle">o haz clic para explorar tus documentos</p>
+                    <div class="apple-format-chips">
+                        <span class="apple-format-chip">JPG</span>
+                        <span class="apple-format-chip">PNG</span>
+                        <span class="apple-format-chip">PDF</span>
+                        <span class="apple-format-chip">Máx. 2 MB</span>
+                        <span class="apple-format-chip chip-danger">Requerido</span>
+                    </div>
+                </div>
+
+                <div class="d-none" data-apple-upload-dropzone-target="preview">
+                    <div class="apple-file-preview">
+                        <div class="preview-icon">
+                            <i data-apple-upload-dropzone-target="fileIcon" class="bi bi-file-earmark-check-fill text-primary" aria-hidden="true"></i>
+                        </div>
+                        <div class="preview-info">
+                            <div class="preview-name" data-apple-upload-dropzone-target="fileName">documento.pdf</div>
+                            <div class="preview-size" data-apple-upload-dropzone-target="fileSize">0 KB</div>
+                        </div>
+                        <div class="preview-actions">
+                            <button type="button"
+                                    class="btn-clear-file"
+                                    data-action="click->apple-upload-dropzone#clearFile"
+                                    title="Quitar o cambiar archivo">
+                                <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+                                <span>Cambiar</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-text mt-2 text-secondary small">
+                Selecciona un archivo válido (.jpg, .png o .pdf) de hasta 2 megabytes de tamaño.
+            </div>
+            {{ form_errors(form.file) }}
+        </div>
+
+        <div class="apple-form-group mb-2">
+            <label for="{{ form.nombre.vars.id }}" class="apple-field-label">
+                <i class="bi bi-tag-fill" aria-hidden="true"></i>
+                <span>{{ form.nombre.vars.label|default('Nombre del Archivo') }}</span>
+            </label>
+            <div>
+                {{ form_widget(form.nombre, {
+                    'attr': {
+                        'data-apple-upload-dropzone-target': 'nameInput',
+                        'placeholder': 'Ej. Resultado de Laboratorio, Informe Cardiológico...'
+                    }
+                }) }}
+            </div>
+            <div class="form-text mt-1 text-secondary small">
+                Escribe un nombre descriptivo para identificarlo fácilmente. Si lo dejas vacío, se conservará el nombre original.
+            </div>
+            {{ form_errors(form.nombre) }}
+        </div>
+
+        <div class="apple-form-actions d-flex flex-column-reverse flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-2 pt-3 border-top border-secondary-subtle mt-4">
+            {% set fallbackBack = context_consulta is defined and context_consulta
+                ? path('app_consulta_show', {'id': context_consulta.id})
+                : (context_patient is defined and context_patient ? path('app_paciente_show', {'id': context_patient.id}) : path('app_attachment_index')) %}
+            <a class="btn btn-secondary apple-btn-secondary rounded-pill px-4 py-2 d-inline-flex align-items-center justify-content-center gap-2"
+               href="{{ back_url|default(fallbackBack) }}"
+               data-controller="apple-spring">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                <span>Volver</span>
+            </a>
+
+            <button type="submit"
+                    class="btn btn-primary apple-btn-primary rounded-pill px-4 py-2 d-inline-flex align-items-center justify-content-center gap-2 fw-semibold"
+                    data-controller="apple-spring"
+                    data-submit-once-target="submitButton">
+                <i class="bi bi-cloud-arrow-up-fill" aria-hidden="true"></i>
+                <span>{{ button_label|default('Subir Documento') }}</span>
+            </button>
+        </div>
+    {{ form_end(form) }}
 </div>
-{{ form_end(form) }}

@@ -112,7 +112,15 @@
                     {% endif %}
                     {% if paciente.externalProfile is not null %}
                         <span class="apple-chip text-success border-success-subtle bg-success-subtle">
-                            <i class="bi bi-check-circle-fill"></i> Expediente Vinculado
+                            <i class="bi bi-check-circle-fill" aria-hidden="true"></i> Expediente Vinculado
+                        </span>
+                    {% elseif paciente.codigoVinculacion and paciente.codigoVinculacionExpiresAt and paciente.codigoVinculacionExpiresAt > date() %}
+                        <span class="apple-chip chip-primary apple-tabular-nums">
+                            <i class="bi bi-key-fill" aria-hidden="true"></i> Código Web: {{ paciente.codigoVinculacion }}
+                        </span>
+                    {% else %}
+                        <span class="apple-chip text-warning border-warning-subtle bg-warning-subtle">
+                            <i class="bi bi-link-45deg" aria-hidden="true"></i> Portal Web: Sin Vincular
                         </span>
                     {% endif %}
                 </div>
@@ -170,49 +178,10 @@
                         </div>
                     </div>
 
-                    <div class="accordion-item">
-                        <h2 class="accordion-header">
-                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseWebAccess" aria-expanded="false" aria-controls="collapseWebAccess">
-                                <i class="bi bi-globe text-primary me-2"></i> Acceso Web Externo
-                            </button>
-                        </h2>
-                        <div id="collapseWebAccess" class="accordion-collapse collapse" data-bs-parent="#accordionProfileDetails">
-                            <div class="accordion-body">
-                                {% if paciente.externalProfile %}
-                                    <div class="d-flex align-items-center gap-2 text-success fw-medium">
-                                        <i class="bi bi-person-check-fill fs-5"></i>
-                                        <span>Este registro clínico ya se encuentra vinculado a la cuenta web de <strong>{{ paciente.externalProfile.nombre }} {{ paciente.externalProfile.apellido }}</strong>.</span>
-                                    </div>
-                                {% else %}
-                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
-                                        <div>
-                                            {% if paciente.codigoVinculacion and paciente.codigoVinculacionExpiresAt > date() %}
-                                                <div class="mb-1">
-                                                    <span class="text-secondary small me-2">Código activo:</span>
-                                                    <span class="apple-role-pill text-bg-primary fw-bold" style="letter-spacing: 2px; font-size: 0.95rem;">
-                                                        {{ paciente.codigoVinculacion }}
-                                                    </span>
-                                                </div>
-                                                <div class="text-muted small">
-                                                    <i class="bi bi-clock-history me-1"></i> Expira: {{ paciente.codigoVinculacionExpiresAt|date('Y-m-d H:i') }}
-                                                </div>
-                                            {% else %}
-                                                <div class="text-secondary small">No hay un código de vinculación activo para este paciente.</div>
-                                            {% endif %}
-                                        </div>
-
-                                        <form method="post" action="{{ path('app_paciente_generate_link_code', {'id': paciente.id}) }}" class="m-0">
-                                            <input type="hidden" name="_token" value="{{ csrf_token('generate_code' ~ paciente.id) }}">
-                                            <button type="submit" class="btn btn-outline-primary btn-sm rounded-pill px-3 py-1 d-inline-flex align-items-center gap-2" data-controller="apple-spring">
-                                                <i class="bi bi-arrow-repeat"></i>
-                                                <span>Generar Código de Vinculación</span>
-                                            </button>
-                                        </form>
-                                    </div>
-                                {% endif %}
-                            </div>
-                        </div>
-                    </div>
+                    {{ include('paciente/_web_access_accordion.html.twig', {
+                        'paciente': paciente,
+                        'accordionParentId': 'accordionProfileDetails'
+                    }) }}
                 </div>
             </div>
         </div>

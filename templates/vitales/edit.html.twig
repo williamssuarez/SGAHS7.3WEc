@@ -1,13 +1,32 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Edit Vitales{% endblock %}
+{% block title %}Editar Signos Vitales #{{ vitale.id }}{% endblock %}
+
+{% block titlewrap %}
+    Editar Signos Vitales
+{% endblock %}
+
+{% block breadcrumb %}
+    <li class="breadcrumb-item"><a href="{{ path('app_vitales_index') }}">Signos Vitales</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Editar #{{ vitale.id }}</li>
+{% endblock %}
 
 {% block body %}
-    <h1>Edit Vitales</h1>
+<div class="apple-portal-container">
+    <div class="row justify-content-center">
+        <div class="col-12 col-lg-9 col-xl-8">
+            {{ include('vitales/_form.html.twig', {
+                'form_title': 'Editar Signos Vitales #' ~ vitale.id,
+                'form_subtitle': 'Actualiza los parámetros fisiológicos y biométricos registrados.',
+                'button_label': 'Actualizar Vitales',
+                'consultum': vitale.consulta,
+                'back_url': vitale.consulta ? path('app_consulta_show', {'id': vitale.consulta.id}) : path('app_vitales_index')
+            }) }}
 
-    {{ include('vitales/_form.html.twig', {'button_label': 'Update'}) }}
-
-    <a href="{{ path('app_vitales_index') }}">back to list</a>
-
-    {{ include('vitales/_delete_form.html.twig') }}
+            <div class="mt-3 d-flex justify-content-end">
+                {{ include('vitales/_delete_form.html.twig') }}
+            </div>
+        </div>
+    </div>
+</div>
 {% endblock %}

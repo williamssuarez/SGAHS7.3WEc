@@ -9,7 +9,9 @@ use App\Entity\TurnoDoctor;
 use App\Repository\EspecialidadesRepository;
 use App\Repository\InternalProfileRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use Liip\ImagineBundle\Imagine\Cache\CacheManager;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -20,12 +22,17 @@ use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\FormEvents;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Validator\Constraints\NotBlank;
 
 class TurnoDoctorType extends AbstractType
 {
-    public function __construct(private EntityManagerInterface $em)
-    {
+    public function __construct(
+        private EntityManagerInterface $em,
+        private CacheManager $imagineCacheManager,
+        #[Autowire('%app.paciente_photo_path%')]
+        private string $pacientePhotoPath,
+    ) {
     }
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
@@ -117,11 +124,40 @@ class TurnoDoctorType extends AbstractType
                 ],
                 'choice_label' => fn (InternalProfile $p) => $p->getNombre() . ' ' . $p->getApellido(),
                 'choice_value' => 'id',
+                'choice_attr' => function (InternalProfile $p): array {
+                    $initials = mb_strtoupper(
+                        mb_substr(trim((string) $p->getNombre()), 0, 1)
+                        . mb_substr(trim((string) $p->getApellido()), 0, 1)
+                    ) ?: 'DR';
+
+                    $avatarUrl = '';
+                    $webUser = $p->getWebUser();
+                    if ($webUser && $webUser->getAvatarUrl()) {
+                        $raw = $webUser->getAvatarUrl();
+                        $avatarUrl = str_starts_with($raw, 'http')
+                            ? $raw
+                            : $this->imagineCacheManager->getBrowserPath(
+                                $this->pacientePhotoPath . $raw,
+                                'patient_profile',
+                                [],
+                                null,
+                                UrlGeneratorInterface::ABSOLUTE_PATH
+                            );
+                    }
+
+                    return [
+                        'data-name' => trim((string) $p->getNombreCompleto()),
+                        'data-doc' => $p->getDocumentoFormateado(),
+                        'data-specs' => implode(', ', $p->getNombresEspecialidadesActivas()),
+                        'data-initials' => $initials,
+                        'data-avatar' => $avatarUrl,
+                    ];
+                },
                 'placeholder' => $especialidad ? 'Seleccione un Doctor' : 'Seleccione una Especialidad primero',
                 'attr' => [
                     'disabled' => $especialidad === null,
                     'data-cascading-doctor-target' => 'doctor',
-                    'class' => 'srchSelect'
+                    'class' => 'form-select apple-doctor-select'
                 ],
                 'query_builder' => fn (InternalProfileRepository $er) => $er->getDoctorsByEspecialidadQueryBuilder($especialidad)
             ]);

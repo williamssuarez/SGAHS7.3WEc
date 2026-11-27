@@ -74,6 +74,7 @@ class CitasSolicitudesRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('s')
             ->select('e.nombre AS specialtyName', 'COUNT(s.id) AS totalRequests')
             ->join('s.especialidad', 'e')
+            ->where('s.status = :sts')
             ->andWhere('s.created between :start AND :end')
             ->andWhere('s.estadoSolicitud NOT IN (:excluded)')
             ->andWhere('e.status = :sts')

@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import Swal from 'sweetalert2';
 import $ from "jquery";
+import { generateCsrfToken, generateCsrfHeaders, removeCsrfToken } from './csrf_protection_controller';
 
 export default class extends Controller {
     static values = { url: String, redirect: String }
@@ -33,19 +34,26 @@ export default class extends Controller {
                 },
                 preConfirm: async () => {
                     const form = document.getElementById('discharge-form');
+                    generateCsrfToken(form);
                     const formData = new FormData(form);
 
                     try {
                         const postResponse = await fetch(form.action, {
                             method: 'POST',
                             body: formData,
-                            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                            credentials: 'same-origin',
+                            headers: {
+                                'X-Requested-With': 'XMLHttpRequest',
+                                ...generateCsrfHeaders(form)
+                            }
                         });
                         const result = await postResponse.json();
                         if (!result.success) throw new Error(result.error || 'Error al procesar el alta: '+result.message);
                         return result;
                     } catch (error) {
                         Swal.showValidationMessage(error.message);
+                    } finally {
+                        removeCsrfToken(form);
                     }
                 }
             }).then((result) => {

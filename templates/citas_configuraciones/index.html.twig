@@ -11,62 +11,290 @@
 {% endblock %}
 
 {% block body %}
+<div class="apple-portal-container">
+    {# Alertas Flash estilizadas con Apple Alert #}
     {% for label, messages in app.flashes %}
+        {% set alertVariant = label == 'error' ? 'danger' : label %}
+        {% set alertIcon = alertVariant == 'success' ? 'bi-check-circle-fill' : (alertVariant == 'danger' ? 'bi-exclamation-octagon-fill' : (alertVariant == 'warning' ? 'bi-exclamation-triangle-fill' : 'bi-info-circle-fill')) %}
         {% for message in messages %}
-            <div class="alert alert-{{ label }} alert-dismissible fade show" role="alert">
-                <i class="bi bi-info-circle-fill me-2"></i> {{ message }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <div class="apple-alert apple-alert-{{ alertVariant }} alert-dismissible fade show mb-4" role="alert">
+                <i class="bi {{ alertIcon }}" aria-hidden="true"></i>
+                <div>{{ message }}</div>
+                <button type="button" class="btn-close apple-alert-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
             </div>
         {% endfor %}
     {% endfor %}
-    <div class="card card-primary card-outline mb-4">
-        <div class="card-header">
-            <h3 class="card-title">Configuraciones de Citas Registradas</h3>
+
+    <div class="apple-table-card shadow-sm mb-4" data-controller="config-table-filter">
+        {# Cabecera Apple #}
+        <div class="apple-table-header d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3 pb-3 mb-3 border-bottom border-secondary-subtle">
+            <div class="d-flex align-items-center gap-3 min-width-0">
+                <div class="apple-header-icon-badge" aria-hidden="true">
+                    <i class="bi bi-sliders2"></i>
+                </div>
+                <div class="min-width-0">
+                    <h3 class="apple-table-title m-0">Configuraciones de Citas</h3>
+                    <p class="apple-table-subtitle text-muted small m-0">
+                        Reglas de cupo diario, duración, recesos y prioridad etaria respaldadas por turnos activos
+                    </p>
+                </div>
+            </div>
+
+            <a href="{{ path('app_citas_configuraciones_new') }}"
+               class="btn btn-primary apple-btn-primary rounded-pill px-4 py-2 d-inline-flex align-items-center justify-content-center gap-2 flex-shrink-0"
+               data-controller="apple-spring">
+                <i class="bi bi-plus-circle-fill" aria-hidden="true"></i>
+                <span>Nueva Configuración</span>
+            </a>
         </div>
 
-        <div class="card-body">
-            <table class="table table-striped dtHere">
+        {# Franja Compacta de KPIs #}
+        <div class="apple-turno-kpis mb-3" aria-label="Resumen de configuraciones de citas">
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--green" aria-hidden="true">
+                    <i class="bi bi-check-circle-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Reglas Activas</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ kpis.activeCount }}</span>
+                        <span class="apple-metric-tile__unit">de {{ kpis.totalCount }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--blue" aria-hidden="true">
+                    <i class="bi bi-calendar2-check-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Listas para Agendar</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ kpis.readyCount }}</span>
+                        <span class="apple-metric-tile__unit">{{ kpis.readyCount == 1 ? 'con turnos activos' : 'con turnos activos' }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--amber" aria-hidden="true">
+                    <i class="bi bi-pause-circle-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Borradores Inactivos</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ kpis.inactiveCount }}</span>
+                        <span class="apple-metric-tile__unit">en pausa</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {# Filtro Segmentado Apple + Contador Visible #}
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <div class="apple-segmented-bar-wrapper flex-grow-1" data-controller="apple-segmented">
+                <button type="button" class="apple-scroll-btn apple-scroll-btn-left" data-apple-segmented-target="prevBtn" aria-label="Desplazar filtros a la izquierda">
+                    <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                </button>
+
+                <div class="apple-segmented-bar"
+                     data-apple-segmented-target="bar"
+                     role="tablist"
+                     aria-label="Filtrar configuraciones por estado">
+                    <button type="button"
+                            class="apple-segmented-item active"
+                            role="tab"
+                            aria-selected="true"
+                            data-filter="all"
+                            data-config-table-filter-target="button"
+                            data-action="click->config-table-filter#select"
+                            data-controller="apple-spring"
+                            data-apple-spring-scale-value="0.97">
+                        <i class="bi bi-grid-fill" aria-hidden="true"></i>
+                        <span class="apple-tabular-nums">Todas ({{ kpis.totalCount }})</span>
+                    </button>
+
+                    <button type="button"
+                            class="apple-segmented-item"
+                            role="tab"
+                            aria-selected="false"
+                            data-filter="active"
+                            data-config-table-filter-target="button"
+                            data-action="click->config-table-filter#select"
+                            data-controller="apple-spring"
+                            data-apple-spring-scale-value="0.97">
+                        <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                        <span class="apple-tabular-nums">Activas ({{ kpis.activeCount }})</span>
+                    </button>
+
+                    <button type="button"
+                            class="apple-segmented-item"
+                            role="tab"
+                            aria-selected="false"
+                            data-filter="inactive"
+                            data-config-table-filter-target="button"
+                            data-action="click->config-table-filter#select"
+                            data-controller="apple-spring"
+                            data-apple-spring-scale-value="0.97">
+                        <i class="bi bi-pause-circle-fill" aria-hidden="true"></i>
+                        <span class="apple-tabular-nums">Inactivas ({{ kpis.inactiveCount }})</span>
+                    </button>
+                </div>
+
+                <button type="button" class="apple-scroll-btn apple-scroll-btn-right" data-apple-segmented-target="nextBtn" aria-label="Desplazar filtros a la derecha">
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <span class="apple-turno-count-pill apple-tabular-nums flex-shrink-0"
+                  data-config-table-filter-target="visibleCount"
+                  aria-live="polite">
+                {{ kpis.totalCount }} {{ kpis.totalCount == 1 ? 'configuración visible' : 'configuraciones visibles' }}
+            </span>
+        </div>
+
+        {# DataTables .dtHere: SIN fila {% else %} colspan por STACK_VISUAL.md Regla 2 #}
+        <div class="table-responsive" tabindex="0" role="region" aria-label="Listado de configuraciones de citas">
+            <table class="table table-hover align-middle dtHere mb-0" data-config-table-filter-target="table">
                 <thead>
                 <tr>
-                    <th>Especialidad</th>
-                    <th>Descripción</th>
-                    <th>Pacientes Máx.</th>
-                    <th>Duración Cita</th>
-                    <th>Estado</th>
-                    <th>Acciones</th>
+                    <th scope="col" data-priority="1">Especialidad</th>
+                    <th scope="col">Agenda y Tiempos</th>
+                    <th scope="col">Respaldo de Turnos</th>
+                    <th scope="col">Prioridad Etaria</th>
+                    <th scope="col" data-priority="3">Estado</th>
+                    <th scope="col" class="text-end" data-priority="2">Acciones</th>
                 </tr>
                 </thead>
                 <tbody>
                 {% for entity in entities %}
-                    <tr class="align-middle">
-                        <td>{{ entity.especialidad.nombre }}</td>
-                        <td>{{ entity.descripcion|default('--') }}</td>
-                        <td>{{ entity.maxPacientesDia }}</td>
-                        <td>{{ entity.duracionCita }} min</td>
+                    {% set meta = attribute(rowMeta, entity.id)|default({}) %}
+                    {% set cov = meta.coverage|default({'turnosCount': 0, 'doctorsCount': 0, 'coveredDaysCount': 0, 'maxCapacity': 0}) %}
+                    {% set colorInfo = meta.color|default({'bg': '#0071e3', 'softBg': 'rgba(0, 113, 227, 0.13)'}) %}
+
+                    <tr data-config-status="{{ entity.isActive ? 'active' : 'inactive' }}">
                         <td>
-                            {% if entity.isActive %}
-                                <span class="badge text-bg-success">Activo</span>
-                            {% else %}
-                                <span class="badge text-bg-danger">Inactivo</span>
+                            <span class="apple-turno-spec-chip"
+                                  style="--chip-dot: {{ colorInfo.bg }}; --chip-bg: {{ colorInfo.softBg }};">
+                                <span class="apple-turno-spec-chip__dot" aria-hidden="true"></span>
+                                <span>{{ entity.especialidad.nombre }}</span>
+                            </span>
+                            {% if entity.descripcion is not empty %}
+                                <div class="small text-secondary text-truncate mt-1" style="max-width: 240px;" title="{{ entity.descripcion }}">
+                                    {{ entity.descripcion }}
+                                </div>
                             {% endif %}
                         </td>
+
+                        <td data-order="{{ entity.maxPacientesDia }}">
+                            <div class="fw-semibold text-body apple-tabular-nums">
+                                {{ entity.maxPacientesDia }} {{ entity.maxPacientesDia == 1 ? 'paciente/día' : 'pacientes/día' }}
+                            </div>
+                            <div class="d-flex align-items-center flex-wrap gap-1 small text-secondary apple-tabular-nums">
+                                <span>{{ entity.duracionCita }} min/cita</span>
+                                {% if entity.tieneTiempoReceso and entity.tiempoReceso %}
+                                    <span class="apple-turno-duration-tag">+{{ entity.tiempoReceso }} min receso</span>
+                                {% else %}
+                                    <span class="apple-turno-duration-tag">Sin receso</span>
+                                {% endif %}
+                            </div>
+                        </td>
+
+                        <td data-order="{{ cov.maxCapacity }}">
+                            {% if cov.turnosCount > 0 %}
+                                <div class="fw-semibold text-body apple-tabular-nums">
+                                    {{ cov.doctorsCount }} {{ cov.doctorsCount == 1 ? 'médico' : 'médicos' }} · {{ cov.turnosCount }} {{ cov.turnosCount == 1 ? 'turno' : 'turnos' }}
+                                </div>
+                                <div class="small text-secondary apple-tabular-nums">
+                                    Pico {{ cov.maxCapacity }} cupos/día ({{ cov.coveredDaysCount }} {{ cov.coveredDaysCount == 1 ? 'día' : 'días' }})
+                                </div>
+                            {% else %}
+                                <span class="apple-role-pill text-bg-warning">
+                                    <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                                    <span>Sin turnos activos</span>
+                                </span>
+                            {% endif %}
+                        </td>
+
                         <td>
-                            <div class="d-flex gap-2">
-                                <a class="btn btn-sm btn-success" href="{{ path('app_citas_configuraciones_edit', {'id': entity.id}) }}" title="Editar"><i class="bi bi-pencil-fill"></i></a>
-                                
-                                <!-- Toggle Button -->
-                                <form method="post" action="{{ path('app_citas_configuraciones_toggle_active', {'id': entity.id}) }}" data-controller="confirm-submit" data-action="submit->confirm-submit#confirm" data-confirm-submit-title-value="{{ entity.isActive ? '¿Desactivar esta configuración?' : '¿Activar esta configuración?' }}" data-confirm-submit-text-value="{{ entity.isActive ? 'Las nuevas solicitudes de cita no la usarán.' : 'Se verificará que no exista otra configuración activa para la misma especialidad.' }}" data-confirm-submit-icon-value="{{ entity.isActive ? 'warning' : 'question' }}">
+                            {% if entity.tieneEdadPrioridad and entity.edadPrioridad %}
+                                <span class="apple-role-pill text-bg-info apple-tabular-nums">
+                                    <i class="bi bi-person-heart" aria-hidden="true"></i>
+                                    <span>{{ entity.edadPrioridad }}+ años</span>
+                                </span>
+                            {% else %}
+                                <span class="text-secondary small">Estándar</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if entity.isActive %}
+                                <span class="apple-role-pill text-bg-success">
+                                    <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                                    <span>Activa</span>
+                                </span>
+                            {% else %}
+                                <span class="apple-role-pill text-bg-secondary">
+                                    <i class="bi bi-pause-circle-fill" aria-hidden="true"></i>
+                                    <span>Inactiva</span>
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <div class="d-flex align-items-center justify-content-end gap-1">
+                                <a class="btn btn-sm apple-btn-secondary rounded-pill apple-turno-action-btn"
+                                   href="{{ path('app_citas_configuraciones_show', {'id': entity.id}) }}"
+                                   title="Ver detalle"
+                                   aria-label="Ver detalle de configuración de {{ entity.especialidad.nombre }}"
+                                   data-controller="apple-spring">
+                                    <i class="bi bi-eye-fill" aria-hidden="true"></i>
+                                </a>
+
+                                <a class="btn btn-sm btn-primary apple-btn-primary rounded-pill apple-turno-action-btn"
+                                   href="{{ path('app_citas_configuraciones_edit', {'id': entity.id}) }}"
+                                   title="Editar configuración"
+                                   aria-label="Editar configuración de {{ entity.especialidad.nombre }}"
+                                   data-controller="apple-spring">
+                                    <i class="bi bi-pencil-fill" aria-hidden="true"></i>
+                                </a>
+
+                                <form method="post"
+                                      action="{{ path('app_citas_configuraciones_toggle_active', {'id': entity.id}) }}"
+                                      class="d-inline"
+                                      data-controller="confirm-submit"
+                                      data-action="submit->confirm-submit#confirm"
+                                      data-confirm-submit-title-value="{{ entity.isActive ? '¿Desactivar esta configuración?' : '¿Activar esta configuración?' }}"
+                                      data-confirm-submit-text-value="{{ entity.isActive ? 'Las nuevas solicitudes de cita dejarán de usar esta regla.' : 'Se verificará que no exista otra configuración activa para la misma especialidad.' }}"
+                                      data-confirm-submit-icon-value="{{ entity.isActive ? 'warning' : 'question' }}">
                                     <input type="hidden" name="_token" value="{{ csrf_token('toggle' ~ entity.id) }}">
-                                    <button type="submit" class="btn btn-sm btn-{{ entity.isActive ? 'warning' : 'info' }}" title="{{ entity.isActive ? 'Desactivar Configuración' : 'Activar Configuración' }}">
-                                        <i class="bi bi-power"></i>
+                                    <button type="submit"
+                                            class="btn btn-sm rounded-pill apple-turno-action-btn {{ entity.isActive ? 'apple-btn-warning' : 'btn-outline-info' }}"
+                                            title="{{ entity.isActive ? 'Desactivar configuración' : 'Activar configuración' }}"
+                                            aria-label="{{ entity.isActive ? 'Desactivar configuración' : 'Activar configuración' }} de {{ entity.especialidad.nombre }}"
+                                            data-controller="apple-spring">
+                                        <i class="bi bi-power" aria-hidden="true"></i>
                                     </button>
                                 </form>
 
-                                <!-- Delete Button (Only visible if inactive) -->
                                 {% if not entity.isActive %}
-                                    <form method="post" action="{{ path('app_citas_configuraciones_delete', {'id': entity.id}) }}" data-controller="confirm-submit" data-action="submit->confirm-submit#confirm" data-confirm-submit-title-value="¿Eliminar esta configuración?" data-confirm-submit-text-value="Pasará a la papelera permanentemente." data-confirm-submit-icon-value="error" data-confirm-submit-confirm-button-text-value="Sí, Eliminar">
+                                    <form method="post"
+                                          action="{{ path('app_citas_configuraciones_delete', {'id': entity.id}) }}"
+                                          class="d-inline"
+                                          data-controller="confirm-submit"
+                                          data-action="submit->confirm-submit#confirm"
+                                          data-confirm-submit-title-value="¿Eliminar esta configuración?"
+                                          data-confirm-submit-text-value="La configuración pasará a la papelera."
+                                          data-confirm-submit-icon-value="error"
+                                          data-confirm-submit-confirm-button-text-value="Sí, Eliminar">
                                         <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ entity.id) }}">
-                                        <button type="submit" class="btn btn-sm btn-danger" title="Eliminar Configuración"><i class="bi bi-trash-fill"></i></button>
+                                        <button type="submit"
+                                                class="btn btn-sm btn-outline-danger apple-btn-danger rounded-pill apple-turno-action-btn"
+                                                title="Eliminar configuración"
+                                                aria-label="Eliminar configuración de {{ entity.especialidad.nombre }}"
+                                                data-controller="apple-spring">
+                                            <i class="bi bi-trash3-fill" aria-hidden="true"></i>
+                                        </button>
                                     </form>
                                 {% endif %}
                             </div>
@@ -76,9 +304,6 @@
                 </tbody>
             </table>
         </div>
-
-        <div class="card-footer clearfix">
-            <a href="{{ path('app_citas_configuraciones_new') }}" class="btn btn-primary btn-lg"><i class="bi bi-plus-circle-fill"></i> Nuevo</a>
-        </div>
     </div>
+</div>
 {% endblock %}

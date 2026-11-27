@@ -11,165 +11,247 @@
 {% endblock %}
 
 {% block body %}
+{% set counts = cardData|default({'expected': 0, 'checked_in': 0, 'completed': 0, 'canceled': 0}) %}
+{% set totalCount = counts.expected + counts.checked_in + counts.completed + counts.canceled %}
+{% set isTodayActive = startDate == presetDates.today and endDate == presetDates.today %}
+{% set isLast7Active = startDate == presetDates.last7Start and endDate == presetDates.today %}
+{% set isLast30Active = startDate == presetDates.last30Start and endDate == presetDates.today %}
+{% set isMonthActive = startDate == presetDates.monthStart and endDate == presetDates.today %}
+
+<div class="apple-portal-container">
     {% for label, messages in app.flashes %}
+        {% set alertVariant = label == 'error' ? 'danger' : label %}
+        {% set alertIcon = alertVariant == 'success' ? 'bi-check-circle-fill' : (alertVariant == 'danger' ? 'bi-exclamation-octagon-fill' : (alertVariant == 'warning' ? 'bi-exclamation-triangle-fill' : 'bi-info-circle-fill')) %}
         {% for message in messages %}
-            <div class="alert alert-{{ label }} alert-dismissible fade show" role="alert">
-                <i class="bi bi-info-circle-fill me-2"></i> {{ message }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <div class="apple-alert apple-alert-{{ alertVariant }} alert-dismissible fade show mb-4" role="alert">
+                <i class="bi {{ alertIcon }}" aria-hidden="true"></i>
+                <div>{{ message }}</div>
+                <button type="button" class="btn-close apple-alert-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
             </div>
         {% endfor %}
     {% endfor %}
-    <div class="card card-primary card-outline mb-4">
-        <div class="card-body">
-            <form method="get" action="{{ path('app_citas_estadisticas_list') }}" class="row g-3 mb-4">
-                <div class="row">
-                    <div class="col-md-3">
-                        <label>Desde</label>
-                        <input type="date" name="startDate" value="{{ startDate }}" class="form-control">
-                    </div>
-                    <div class="col-md-3">
-                        <label>Hasta</label>
-                        <input type="date" name="endDate" value="{{ endDate }}" class="form-control">
-                    </div>
-                    <div class="col-md-3">
-                        <label>Estado</label>
-                        <select name="state" class="form-control noSrchSelect">
-                            <option value="expected" {{ currentState == 'expected' ? 'selected' }}>Pendientes</option>
-                            <option value="checked_in" {{ currentState == 'checked_in' ? 'selected' }}>En Espera</option>
-                            <option value="completed" {{ currentState == 'completed' ? 'selected' }}>Finalizadas</option>
-                            <option value="canceled" {{ currentState == 'canceled' ? 'selected' }}>Canceladas</option>
-                            <option value="all" {{ currentState == 'all' ? 'selected' }}>Todas las Citas</option>
-                        </select>
-                    </div>
-                    <div class="col-md-3 d-flex align-items-end">
-                        <button type="submit" class="btn btn-primary">Filtrar</button>
-                        <a href="{{ path('app_citas_index_list') }}" class="btn btn-secondary ms-2">Limpiar</a>
-                    </div>
+
+    <div class="apple-table-card shadow-sm mb-4">
+        {# Cabecera Apple con Selector de Vista Estadística #}
+        <div class="apple-table-header d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-3 pb-3 mb-3 border-bottom border-secondary-subtle">
+            <div class="d-flex align-items-center gap-3 min-width-0">
+                <div class="apple-header-icon-badge" aria-hidden="true">
+                    <i class="bi bi-bar-chart-line-fill"></i>
                 </div>
-            </form>
+                <div class="min-width-0">
+                    <h2 class="apple-table-title h4 m-0">Estadísticas de Citas</h2>
+                    <p class="apple-table-subtitle text-muted small m-0 apple-tabular-nums">
+                        {{ totalCount }} {{ totalCount == 1 ? 'cita activa' : 'citas activas' }} del {{ startDate|date('d/m/Y', false) }} al {{ endDate|date('d/m/Y', false) }}
+                    </p>
+                </div>
+            </div>
+
+            <nav aria-label="Cambiar vista de estadísticas" class="apple-citas-view-switch flex-shrink-0">
+                <a href="{{ path('app_citas_estadisticas_list', {'startDate': startDate, 'endDate': endDate, 'state': currentState}) }}"
+                   class="apple-citas-view-switch__item is-active"
+                   aria-current="page">
+                    <i class="bi bi-calendar-range-fill" aria-hidden="true"></i>
+                    <span>Por Estado y Día</span>
+                </a>
+                <a href="{{ path('app_citas_estadisticas_especialidades', {'startDate': startDate, 'endDate': endDate}) }}"
+                   class="apple-citas-view-switch__item">
+                    <i class="bi bi-pie-chart-fill" aria-hidden="true"></i>
+                    <span>Por Especialidad</span>
+                </a>
+            </nav>
         </div>
-    </div>
 
-    {% if chartData %}
-        <div class="container-fluid">
-            <div class="row">
-                <div class="col-12 col-sm-6 col-md-3">
-                    <div class="info-box">
-                        <span class="info-box-icon text-bg-warning shadow-sm">
-                            <i class="bi bi-person-fill-exclamation"></i>
-                        </span>
-
-                        <div class="info-box-content">
-                            <span class="info-box-text">Citas Pendientes</span>
-                            <span class="info-box-number">
-                                    {{ cardData['expected'] }}
-                            </span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-12 col-sm-6 col-md-3">
-                    <div class="info-box">
-                        <span class="info-box-icon text-bg-primary shadow-sm">
-                            <i class="bi bi-person-fill-down"></i>
-                        </span>
-
-                        <div class="info-box-content">
-                            <span class="info-box-text">Citas En Espera</span>
-                            <span class="info-box-number">
-                                {{ cardData['checked_in'] }}
-                            </span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-12 col-sm-6 col-md-3">
-                    <div class="info-box">
-                        <span class="info-box-icon text-bg-success shadow-sm">
-                            <i class="bi bi-person-fill-check"></i>
-                        </span>
-
-                        <div class="info-box-content">
-                            <span class="info-box-text">Citas Finalizadas</span>
-                            <span class="info-box-number">
-                                {{ cardData['completed'] }}
-                            </span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-12 col-sm-6 col-md-3">
-                    <div class="info-box">
-                        <span class="info-box-icon text-bg-danger shadow-sm">
-                            <i class="bi bi-person-fill-x"></i>
-                        </span>
-
-                        <div class="info-box-content">
-                            <span class="info-box-text">Citas Canceladas</span>
-                            <span class="info-box-number">
-                                {{ cardData['canceled'] }}
-                            </span>
-                        </div>
+        {# Franja de 4 KPIs siempre visible en el rango #}
+        <div class="apple-citas-kpis mb-3" aria-label="Resumen de citas por estado en el rango">
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--amber" aria-hidden="true">
+                    <i class="bi bi-hourglass-split"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Pendientes</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ counts.expected }}</span>
+                        <span class="apple-metric-tile__unit">esperadas</span>
                     </div>
                 </div>
             </div>
-            <!--end::Row-->
-        </div>
 
-        <div class="card">
-            <div class="card-body">
-                <div
-                    style="position: relative; height: 300px;"
-                    data-controller="citagroupdaychart"
-                    data-citagroupdaychart-labels-value="{{ chartData.labels|json_encode }}"
-                    data-citagroupdaychart-datasets-value="{{ chartData.datasets|json_encode }}"
-                    data-citagroupdaychart-stacking-value="true"
-                >
-                    <canvas id="appointmentsChart"></canvas>
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--blue" aria-hidden="true">
+                    <i class="bi bi-person-check-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">En Espera / Sala</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ counts.checked_in }}</span>
+                        <span class="apple-metric-tile__unit">atendidas</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--green" aria-hidden="true">
+                    <i class="bi bi-check-circle-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Finalizadas</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ counts.completed }}</span>
+                        <span class="apple-metric-tile__unit">completadas</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--red" aria-hidden="true">
+                    <i class="bi bi-x-circle-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Canceladas</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ counts.canceled }}</span>
+                        <span class="apple-metric-tile__unit">anuladas</span>
+                    </div>
                 </div>
             </div>
         </div>
-    {% endif %}
 
-    <br>
+        {# Barra de Filtros: Estados segmentados + Presets de fecha + Rango Manual #}
+        <search class="apple-citas-filter-bar mb-3">
+            <div class="d-flex flex-column gap-3">
+                <nav aria-label="Filtrar citas estadísticas por estado" class="apple-segmented-bar-wrapper" data-controller="apple-segmented">
+                    <button type="button" class="apple-scroll-btn apple-scroll-btn-left" data-apple-segmented-target="prevBtn" aria-label="Desplazar estados a la izquierda">
+                        <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                    </button>
 
-    <div class="card card-primary card-outline mb-4">
-        <div class="card-header">
-            <h3 class="card-title">Citas</h3>
-        </div>
+                    <div class="apple-segmented-bar" data-apple-segmented-target="bar">
+                        {% set stateLinks = [
+                            {'key': 'all', 'label': 'Todas', 'count': totalCount, 'icon': 'bi-grid-fill'},
+                            {'key': 'expected', 'label': 'Pendientes', 'count': counts.expected, 'icon': 'bi-clock-fill text-warning'},
+                            {'key': 'checked_in', 'label': 'En Espera', 'count': counts.checked_in, 'icon': 'bi-person-check-fill text-primary'},
+                            {'key': 'completed', 'label': 'Finalizadas', 'count': counts.completed, 'icon': 'bi-check-circle-fill text-success'},
+                            {'key': 'canceled', 'label': 'Canceladas', 'count': counts.canceled, 'icon': 'bi-x-circle-fill text-danger'}
+                        ] %}
+                        {% for item in stateLinks %}
+                            {% set isActiveState = currentState == item.key %}
+                            <a href="{{ path('app_citas_estadisticas_list', {'state': item.key, 'startDate': startDate, 'endDate': endDate}) }}"
+                               class="apple-segmented-item {{ isActiveState ? 'active' : '' }}"
+                               {% if isActiveState %}aria-current="page"{% endif %}>
+                                <i class="bi {{ item.icon }}" aria-hidden="true"></i>
+                                <span>{{ item.label }}</span>
+                                <span class="badge rounded-pill text-bg-secondary bg-opacity-25 text-body apple-tabular-nums">{{ item.count }}</span>
+                            </a>
+                        {% endfor %}
+                    </div>
 
-        <div class="card-body">
-            <table class="table table-striped dtHere">
-                <thead>
-                <tr>
-                    <th>Especialidad</th>
-                    <th>Doctor</th>
-                    <th>Consultorio</th>
-                    <th>Paciente</th>
-                    <th>Fecha</th>
-                    <th>Inicio-Fin</th>
-                    <th>Estado</th>
-                </tr>
-                </thead>
-                <tbody>
-                {% for entity in entities %}
-                    <tr class="align-middle">
-                        <td>{{ entity.especialidad.nombre }}</td>
-                        <td>{{ entity.doctor ? 'Dr(a). ' ~ entity.doctor.nombre ~ ' ' ~ entity.doctor.apellido : 'N/A' }}</td>
-                        <td>{{ entity.consultorio.nombre }}</td>
-                        <td>{{ entity.paciente.nombre }} {{ entity.paciente.apellido }}</td>
-                        <td>{{ entity.fecha|date('d/m/Y', false) }}</td>
-                        <td>{{ entity.horaInicio|date('H:i', false) }} - {{ entity.horaFin|date('H:i', false) }}</td>
-                        <td>
-                            {% set badge = entity.citasEstadosBadgeConfig %}
-                            <span class="badge rounded-pill {{ badge.class }}">
-                                    {{ badge.label }}
-                            </span>
-                        </td>
-                    </tr>
-                {% endfor %}
-                </tbody>
-            </table>
-        </div>
+                    <button type="button" class="apple-scroll-btn apple-scroll-btn-right" data-apple-segmented-target="nextBtn" aria-label="Desplazar estados a la derecha">
+                        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                    </button>
+                </nav>
+
+                <div class="d-flex flex-column flex-xl-row align-items-stretch align-items-xl-end justify-content-between gap-3">
+                    <nav aria-label="Atajos rápidos de período" class="apple-citas-presets">
+                        <span class="apple-citas-presets__label">Período rápido</span>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="{{ path('app_citas_estadisticas_list', {'state': currentState, 'startDate': presetDates.today, 'endDate': presetDates.today}) }}"
+                               class="apple-citas-preset-chip {{ isTodayActive ? 'is-active' : '' }}"
+                               {% if isTodayActive %}aria-current="page"{% endif %}>
+                                Hoy
+                            </a>
+                            <a href="{{ path('app_citas_estadisticas_list', {'state': currentState, 'startDate': presetDates.last7Start, 'endDate': presetDates.today}) }}"
+                               class="apple-citas-preset-chip {{ isLast7Active ? 'is-active' : '' }}"
+                               {% if isLast7Active %}aria-current="page"{% endif %}>
+                                Últimos 7 días
+                            </a>
+                            <a href="{{ path('app_citas_estadisticas_list', {'state': currentState, 'startDate': presetDates.last30Start, 'endDate': presetDates.today}) }}"
+                               class="apple-citas-preset-chip {{ isLast30Active ? 'is-active' : '' }}"
+                               {% if isLast30Active %}aria-current="page"{% endif %}>
+                                Últimos 30 días
+                            </a>
+                            <a href="{{ path('app_citas_estadisticas_list', {'state': currentState, 'startDate': presetDates.monthStart, 'endDate': presetDates.today}) }}"
+                               class="apple-citas-preset-chip {{ isMonthActive ? 'is-active' : '' }}"
+                               {% if isMonthActive %}aria-current="page"{% endif %}>
+                                Este mes
+                            </a>
+                        </div>
+                    </nav>
+
+                    <form method="get" action="{{ path('app_citas_estadisticas_list') }}" class="apple-citas-date-form">
+                        <input type="hidden" name="state" value="{{ currentState }}">
+
+                        <div class="apple-citas-date-field">
+                            <label for="statsFilterStartDate" class="form-label mb-1">Desde</label>
+                            <input type="date"
+                                   id="statsFilterStartDate"
+                                   name="startDate"
+                                   value="{{ startDate }}"
+                                   class="form-control apple-date-input">
+                        </div>
+
+                        <div class="apple-citas-date-field">
+                            <label for="statsFilterEndDate" class="form-label mb-1">Hasta</label>
+                            <input type="date"
+                                   id="statsFilterEndDate"
+                                   name="endDate"
+                                   value="{{ endDate }}"
+                                   class="form-control apple-date-input">
+                        </div>
+
+                        <div class="apple-citas-date-actions">
+                            <button type="submit" class="btn btn-primary apple-btn-primary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2">
+                                <i class="bi bi-funnel-fill" aria-hidden="true"></i>
+                                <span>Aplicar</span>
+                            </button>
+                            <a href="{{ path('app_citas_estadisticas_list') }}"
+                               class="btn btn-outline-secondary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2"
+                               title="Volver a Todas y Últimos 7 días">
+                                <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                                <span>Restablecer</span>
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </search>
+
+        {# Gráfico Diario Apilado siempre visible #}
+        <section class="apple-chart-card mb-3" aria-label="Gráfico diario de citas por estado">
+            <div class="apple-chart-header">
+                <div class="apple-chart-title-group">
+                    <div class="apple-chart-icon-badge badge-blue" aria-hidden="true">
+                        <i class="bi bi-bar-chart-steps"></i>
+                    </div>
+                    <div class="min-width-0">
+                        <h3 class="apple-chart-title">Evolución Diaria por Estado</h3>
+                        <p class="apple-chart-subtitle apple-tabular-nums">
+                            Distribución por jornada del {{ startDate|date('d/m/Y', false) }} al {{ endDate|date('d/m/Y', false) }}
+                        </p>
+                    </div>
+                </div>
+                <span class="apple-chart-badge apple-tabular-nums">{{ chartData.labels|length }} {{ chartData.labels|length == 1 ? 'día' : 'días' }}</span>
+            </div>
+
+            <div class="apple-chart-canvas-wrap"
+                 data-controller="citagroupdaychart"
+                 data-citagroupdaychart-labels-value="{{ chartData.labels|json_encode|escape('html_attr') }}"
+                 data-citagroupdaychart-datasets-value="{{ chartData.datasets|json_encode|escape('html_attr') }}"
+                 data-citagroupdaychart-stacking-value="true"
+                 data-citagroupdaychart-horizontal-value="false">
+                <div data-citagroupdaychart-target="empty" class="apple-chart-empty d-none">
+                    <i class="bi bi-calendar-x" aria-hidden="true"></i>
+                    <p class="m-0">No hay citas registradas en el período seleccionado.</p>
+                </div>
+                <canvas data-citagroupdaychart-target="canvas" aria-label="Gráfico de barras apiladas de citas diarias por estado"></canvas>
+            </div>
+        </section>
+
+        {# Tabla DataTables Server-Side (SSP) #}
+        <div class="dtHereServer table-responsive"
+             tabindex="0"
+             role="region"
+             aria-label="Tabla estadística paginada de citas"
+             data-page-length="10"
+             data-dt-config="{{ datatable_settings(datatable)|escape('html_attr') }}">Cargando registros...</div>
     </div>
+</div>
 {% endblock %}

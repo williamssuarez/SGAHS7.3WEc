@@ -1,78 +1,54 @@
-{% extends 'base.html.twig' %}
+{% extends 'catalog/_base_index.html.twig' %}
+{% import 'catalog/_actions.html.twig' as actions %}
 
-{% block title %}Zonas{% endblock %}
+{% set catalog_title = 'Zonas de Emergencia' %}
+{% set catalog_header_title = 'Zonas Registradas' %}
+{% set catalog_subtitle = 'Áreas operativas de emergencia, capacidad instalada y camas activas' %}
+{% set catalog_icon = 'bi-geo-alt-fill' %}
+{% set new_route = 'app_zona_cama_new' %}
 
-{% block titlewrap %}
-    Zonas
+{% block header_actions %}
+    <a href="{{ path('app_cama_index') }}"
+       class="btn btn-outline-primary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+       data-controller="apple-spring">
+        <i class="bi bi-grid-1x2-fill" aria-hidden="true"></i>
+        <span>Ver Mapa de Camas</span>
+    </a>
 {% endblock %}
 
-{% block breadcrumb %}
-    {#<li class="breadcrumb-item"><a href="{{ path('app_dashboard') }}">Home</a></li>#}
-    <li class="breadcrumb-item active" aria-current="page">Zonas</li>
+{% block table_head %}
+    <th>Nombre</th>
+    <th>Camas / Capacidad</th>
+    <th>Descripción</th>
 {% endblock %}
 
-{% block body %}
-    {% for label, messages in app.flashes %}
-        {% for message in messages %}
-            <div class="alert alert-{{ label }} alert-dismissible fade show" role="alert">
-                <i class="bi bi-info-circle-fill me-2"></i> {{ message }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-        {% endfor %}
+{% block table_body %}
+    {% for entity in entities %}
+        {% set stats = bedStats[entity.id]|default({'total': 0, 'available': 0, 'ocupied': 0, 'cleaning': 0, 'maintenance': 0}) %}
+        {% set pct = entity.capacidadMaxima > 0 ? ((stats.ocupied / entity.capacidadMaxima) * 100) : 0 %}
+        {% set pillClass = pct >= 85 ? 'text-bg-danger' : (pct >= 50 ? 'text-bg-warning' : 'text-bg-primary') %}
+        <tr>
+            <td class="fw-semibold text-break">{{ entity.nombre }}</td>
+            <td>
+                <div class="d-flex flex-wrap align-items-center gap-2 apple-tabular-nums">
+                    <span class="apple-role-pill {{ pillClass }}">
+                        <i class="bi bi-hospital" aria-hidden="true"></i>
+                        <span>{{ stats.total }}/{{ entity.capacidadMaxima }} camas</span>
+                    </span>
+                    {% if stats.ocupied > 0 %}
+                        <span class="badge rounded-pill text-bg-secondary">{{ stats.ocupied }} ocupada{{ stats.ocupied == 1 ? '' : 's' }}</span>
+                    {% endif %}
+                </div>
+            </td>
+            <td class="text-muted text-break">{{ entity.descripcion|default('Sin descripción') }}</td>
+            <td>
+                {{ actions.row_actions(
+                    path('app_zona_cama_show', {'id': entity.id}),
+                    path('app_zona_cama_edit', {'id': entity.id}),
+                    path('app_zona_cama_delete', {'id': entity.id}),
+                    entity.id
+                ) }}
+            </td>
+        </tr>
     {% endfor %}
-    <div class="card card-primary card-outline mb-4">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <h3 class="card-title mb-0">Zonas Registradas</h3>
-            <div class="card-tools">
-                <a href="{{ path('app_cama_index') }}" class="btn btn-outline-info btn-sm"><i class="bi bi-map"></i> Ver Mapa de Camas</a>
-            </div>
-        </div>
-
-        <div class="card-body">
-            <table class="table table-striped dtHere">
-                <thead>
-                <tr>
-                    <th>Nombre</th>
-                    <th>Capacidad Maxima</th>
-                    <th>Descripcion</th>
-                    <th>Acciones</th>
-                </tr>
-                </thead>
-                <tbody>
-                {% for entity in entities %}
-                    <tr class="align-middle">
-                        <td>{{ entity.nombre }}</td>
-                        <td>{{ entity.capacidadMaxima }}</td>
-                        <td>{{ entity.descripcion }}</td>
-                        <td>
-                            <a class="btn btn-secondary" href="{{ path('app_zona_cama_show', {'id': entity.id}) }}">
-                                <i class="bi bi-search"></i> Detalles
-                            </a>
-                            <a class="btn btn-success" href="{{ path('app_zona_cama_edit', {'id': entity.id}) }}">
-                                <i class="bi bi-pencil-square"></i> Editar
-                            </a>
-                            <form action="{{ path('app_zona_cama_delete', {'id': entity.id}) }}"
-                                  method="POST"
-                                  data-controller="confirm-finalizar"
-                                  data-action="submit->confirm-finalizar#confirm"
-                                  data-confirm-finalizar-title-value="¿Desea eliminar la zona?"
-                                  data-confirm-finalizar-text-value="Asegurese que no hay camas asignadas a esta zona."
-                                  data-confirm-finalizar-confirm-button-text-value="Sí, eliminar zona"
-                                  class="d-inline">
-
-                                <button type="submit" class="btn btn-danger">
-                                    <i class="bi bi-calendar-x"></i> Eliminar Zona
-                                </button>
-                            </form>
-                        </td>
-                    </tr>
-                {% endfor %}
-                </tbody>
-            </table>
-        </div>
-
-        <div class="card-footer clearfix">
-            <a href="{{ path('app_zona_cama_new') }}" class="btn btn-primary btn-lg"><i class="bi bi-plus-circle-fill"></i> Nuevo</a>
-        </div>
-    </div>
 {% endblock %}

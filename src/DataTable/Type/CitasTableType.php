@@ -22,12 +22,18 @@ class CitasTableType implements DataTableTypeInterface
 
     public function configure(DataTable $dataTable, array $options): void
     {
+        // En Postgres LIKE es sensible a mayúsculas; TwigColumn requiere '%' . $value . '%' en rightExpr custom
+        $lowerLike = static fn (string $value): string => '%' . mb_strtolower(trim($value)) . '%';
+        $mode = ($options['mode'] ?? 'ops') === 'stats' ? 'stats' : 'ops';
+
         $dataTable
             ->add('especialidad', TwigColumn::class, [
                 'label' => 'Especialidad',
                 'template' => 'citas/_columns.html.twig',
                 'className' => 'align-middle',
                 'field' => 'esp.nombre',
+                'leftExpr' => "LOWER(COALESCE(esp.nombre, ''))",
+                'rightExpr' => $lowerLike,
                 'searchable' => true,
                 'globalSearchable' => true,
             ])
@@ -36,6 +42,8 @@ class CitasTableType implements DataTableTypeInterface
                 'template' => 'citas/_columns.html.twig',
                 'className' => 'align-middle',
                 'field' => 'doc.nombre',
+                'leftExpr' => "LOWER(CONCAT(COALESCE(doc.nombre, ''), ' ', COALESCE(doc.apellido, '')))",
+                'rightExpr' => $lowerLike,
                 'searchable' => true,
                 'globalSearchable' => true,
             ])
@@ -44,6 +52,8 @@ class CitasTableType implements DataTableTypeInterface
                 'template' => 'citas/_columns.html.twig',
                 'className' => 'align-middle',
                 'field' => 'con.nombre',
+                'leftExpr' => "LOWER(COALESCE(con.nombre, ''))",
+                'rightExpr' => $lowerLike,
                 'searchable' => true,
                 'globalSearchable' => true,
             ])
@@ -52,6 +62,8 @@ class CitasTableType implements DataTableTypeInterface
                 'template' => 'citas/_columns.html.twig',
                 'className' => 'align-middle',
                 'field' => 'pac.nombre',
+                'leftExpr' => "LOWER(CONCAT(COALESCE(pac.nombre, ''), ' ', COALESCE(pac.apellido, ''), ' ', COALESCE(pac.cedula, '')))",
+                'rightExpr' => $lowerLike,
                 'searchable' => true,
                 'globalSearchable' => true,
             ])
@@ -76,8 +88,8 @@ class CitasTableType implements DataTableTypeInterface
                 'searchable' => false,
                 'orderable' => false,
             ])
-            ->add('acciones', TwigColumn::class, [
-                'label' => 'Acciones',
+            ->add($mode === 'stats' ? 'estadisticas_detalle' : 'acciones', TwigColumn::class, [
+                'label' => $mode === 'stats' ? 'Detalle' : 'Acciones',
                 'template' => 'citas/_columns.html.twig',
                 'className' => 'align-middle',
                 'searchable' => false,
@@ -90,7 +102,7 @@ class CitasTableType implements DataTableTypeInterface
                     $endDate = $options['endDate'];
                     $state = $options['state'] ?? 'all';
 
-                    if ($state == 'all') {
+                    if ($state === 'all') {
                         $this->citasRepository->createDataTablesDateOnlyQueryBuilder($builder, $startDate, $endDate);
                     } else {
                         $this->citasRepository->createDataTablesStateQueryBuilder($builder, $state, $startDate, $endDate);

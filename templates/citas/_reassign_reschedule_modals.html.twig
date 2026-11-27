@@ -5,13 +5,13 @@
 {# ========================================================================= #}
 <div class="modal fade" id="modalReassignDoctor" tabindex="-1" aria-labelledby="modalReassignDoctorLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg rounded-4">
-            <div class="modal-header bg-warning bg-opacity-10 border-0 pb-0">
+        <div class="modal-content apple-modal border-0 shadow-lg rounded-4">
+            <div class="modal-header bg-warning bg-opacity-10 border-0 pb-2">
                 <div class="d-flex align-items-center gap-2">
-                    <div class="bg-warning text-dark rounded-circle d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
+                    <div class="bg-warning text-dark rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 36px; height: 36px;" aria-hidden="true">
                         <i class="fa-solid fa-arrow-right-arrow-left"></i>
                     </div>
-                    <h5 class="modal-title fw-bold text-dark" id="modalReassignDoctorLabel">Reasignar Médico / Derivar</h5>
+                    <h5 class="modal-title fw-bold mb-0" id="modalReassignDoctorLabel">Reasignar Médico / Derivar</h5>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
@@ -19,15 +19,18 @@
             <form id="formReassignDoctor" method="POST" action="">
                 <div class="modal-body p-4">
                     <input type="hidden" name="redirect" id="reassignRedirectInput" value="app_citas_index_list">
+                    <input type="hidden" name="filter_state" id="reassignFilterStateInput" value="">
+                    <input type="hidden" name="filter_start_date" id="reassignFilterStartInput" value="">
+                    <input type="hidden" name="filter_end_date" id="reassignFilterEndInput" value="">
 
-                    <div class="alert alert-light border rounded-3 p-3 mb-3">
+                    <div class="apple-modal-summary rounded-3 p-3 mb-3">
                         <div class="row g-2">
                             <div class="col-sm-6">
-                                <small class="text-muted d-block text-uppercase fw-bold" style="font-size: 0.75rem;">Paciente</small>
-                                <span class="fw-bold text-dark" id="reassignPacienteNombreText">--</span>
+                                <small class="text-secondary d-block text-uppercase fw-bold" style="font-size: 0.72rem;">Paciente</small>
+                                <span class="fw-bold" id="reassignPacienteNombreText">--</span>
                             </div>
                             <div class="col-sm-6">
-                                <small class="text-muted d-block text-uppercase fw-bold" style="font-size: 0.75rem;">Especialidad</small>
+                                <small class="text-secondary d-block text-uppercase fw-bold" style="font-size: 0.72rem;">Especialidad</small>
                                 <span class="badge bg-primary bg-opacity-10 text-primary border" id="reassignEspecialidadText">--</span>
                             </div>
                         </div>
@@ -37,11 +40,11 @@
                         <label for="reassignDoctorSelect" class="form-label fw-bold small text-secondary">
                             Médico Sustituto / Destino <span class="text-danger">*</span>
                         </label>
-                        <select name="doctor_id" id="reassignDoctorSelect" class="form-select form-select-lg" required>
+                        <select name="doctor_id" id="reassignDoctorSelect" class="form-select srchSelect w-100" required>
                             <option value="">Cargando especialistas disponibles...</option>
                         </select>
                         <div class="form-text small">
-                            <i class="bi bi-info-circle text-primary"></i> Los médicos con turno activo hoy aparecen destacados primero.
+                            <i class="bi bi-info-circle text-primary" aria-hidden="true"></i> Los médicos con turno activo hoy aparecen destacados primero.
                         </div>
                     </div>
 
@@ -50,16 +53,16 @@
                             Motivo de la Reasignación / Derivación <span class="text-danger">*</span>
                         </label>
                         <div class="d-flex flex-wrap gap-1 mb-2">
-                            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 quick-motive-btn" data-target="#reassignMotivoTextarea">
+                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill py-0 px-2 quick-motive-btn" data-target="#reassignMotivoTextarea">
                                 Emergencia médica
                             </button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 quick-motive-btn" data-target="#reassignMotivoTextarea">
+                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill py-0 px-2 quick-motive-btn" data-target="#reassignMotivoTextarea">
                                 Retiro imprevisto
                             </button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 quick-motive-btn" data-target="#reassignMotivoTextarea">
+                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill py-0 px-2 quick-motive-btn" data-target="#reassignMotivoTextarea">
                                 Sobrecarga en sala
                             </button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 quick-motive-btn" data-target="#reassignMotivoTextarea">
+                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill py-0 px-2 quick-motive-btn" data-target="#reassignMotivoTextarea">
                                 Solicitud del paciente
                             </button>
                         </div>
@@ -68,9 +71,9 @@
                 </div>
 
                 <div class="modal-footer border-0 pt-0 px-4 pb-4">
-                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn apple-modal-cancel-btn rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
                     <button type="submit" class="btn btn-warning fw-bold rounded-pill px-4 shadow-sm">
-                        <i class="fa-solid fa-check me-1"></i> Confirmar Reasignación
+                        <i class="fa-solid fa-check me-1" aria-hidden="true"></i> Confirmar Reasignación
                     </button>
                 </div>
             </form>
@@ -82,80 +85,83 @@
 {# 2. MODAL REPROGRAMACIÓN DE CITA (MANUAL O COLA DEL SCHEDULER)             #}
 {# ========================================================================= #}
 <div class="modal fade" id="modalRescheduleCita" tabindex="-1" aria-labelledby="modalRescheduleCitaLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content border-0 shadow-lg rounded-4">
-            <div class="modal-header bg-primary bg-opacity-10 border-0 pb-0">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+        <div class="modal-content apple-modal border-0 shadow-lg rounded-4">
+            <div class="modal-header bg-primary bg-opacity-10 border-0 pb-2">
                 <div class="d-flex align-items-center gap-2">
-                    <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
+                    <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 36px; height: 36px;" aria-hidden="true">
                         <i class="fa-solid fa-calendar-alt"></i>
                     </div>
-                    <h5 class="modal-title fw-bold text-dark" id="modalRescheduleCitaLabel">Reprogramar Cita Médica</h5>
+                    <h5 class="modal-title fw-bold mb-0" id="modalRescheduleCitaLabel">Reprogramar Cita Médica</h5>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
 
             <div class="modal-body p-4">
-                <div class="alert alert-light border rounded-3 p-3 mb-4">
+                <div class="apple-modal-summary rounded-3 p-3 mb-4">
                     <div class="row g-2">
                         <div class="col-sm-4">
-                            <small class="text-muted d-block text-uppercase fw-bold" style="font-size: 0.75rem;">Paciente</small>
-                            <span class="fw-bold text-dark" id="reschedulePacienteNombreText">--</span>
+                            <small class="text-secondary d-block text-uppercase fw-bold" style="font-size: 0.72rem;">Paciente</small>
+                            <span class="fw-bold" id="reschedulePacienteNombreText">--</span>
                         </div>
                         <div class="col-sm-4">
-                            <small class="text-muted d-block text-uppercase fw-bold" style="font-size: 0.75rem;">Especialidad</small>
+                            <small class="text-secondary d-block text-uppercase fw-bold" style="font-size: 0.72rem;">Especialidad</small>
                             <span class="badge bg-primary bg-opacity-10 text-primary border" id="rescheduleEspecialidadText">--</span>
                         </div>
                         <div class="col-sm-4">
-                            <small class="text-muted d-block text-uppercase fw-bold" style="font-size: 0.75rem;">Fecha Original</small>
-                            <span class="text-muted fw-bold" id="rescheduleFechaOriginalText">--</span>
+                            <small class="text-secondary d-block text-uppercase fw-bold" style="font-size: 0.72rem;">Fecha Original</small>
+                            <span class="text-secondary fw-bold apple-tabular-nums" id="rescheduleFechaOriginalText">--</span>
                         </div>
                     </div>
                 </div>
 
-                <ul class="nav nav-pills nav-fill mb-4 p-1 bg-light rounded-pill" id="rescheduleTabs" role="tablist">
+                <ul class="nav nav-pills nav-fill apple-modal-tabs mb-4 p-1 rounded-pill" id="rescheduleTabs" role="tablist">
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link active rounded-pill fw-bold" id="reschedule-manual-tab" data-bs-toggle="pill" data-bs-target="#tabRescheduleManual" type="button" role="tab">
-                            <i class="fa-solid fa-pen-to-square me-1"></i> 1. Reprogramación Manual
+                        <button class="nav-link active rounded-pill fw-bold" id="reschedule-manual-tab" data-bs-toggle="pill" data-bs-target="#tabRescheduleManual" type="button" role="tab" aria-controls="tabRescheduleManual" aria-selected="true">
+                            <i class="fa-solid fa-pen-to-square me-1" aria-hidden="true"></i> 1. Reprogramación Manual
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link rounded-pill fw-bold" id="reschedule-queue-tab" data-bs-toggle="pill" data-bs-target="#tabRescheduleQueue" type="button" role="tab">
-                            <i class="fa-solid fa-rotate me-1"></i> 2. Devolver a Cola Automática
+                        <button class="nav-link rounded-pill fw-bold" id="reschedule-queue-tab" data-bs-toggle="pill" data-bs-target="#tabRescheduleQueue" type="button" role="tab" aria-controls="tabRescheduleQueue" aria-selected="false">
+                            <i class="fa-solid fa-rotate me-1" aria-hidden="true"></i> 2. Devolver a Cola Automática
                         </button>
                     </li>
                 </ul>
 
                 <div class="tab-content" id="rescheduleTabsContent">
                     {# Pestaña 1: Manual #}
-                    <div class="tab-pane fade show active" id="tabRescheduleManual" role="tabpanel">
+                    <div class="tab-pane fade show active" id="tabRescheduleManual" role="tabpanel" aria-labelledby="reschedule-manual-tab">
                         <form id="formRescheduleManual" method="POST" action="">
                             <input type="hidden" name="redirect" id="rescheduleManualRedirectInput" value="app_citas_index_list">
+                            <input type="hidden" name="filter_state" id="rescheduleManualFilterStateInput" value="">
+                            <input type="hidden" name="filter_start_date" id="rescheduleManualFilterStartInput" value="">
+                            <input type="hidden" name="filter_end_date" id="rescheduleManualFilterEndInput" value="">
 
                             <div class="row g-3 mb-3">
                                 <div class="col-md-4">
-                                    <label class="form-label fw-bold small text-secondary">Nueva Fecha <span class="text-danger">*</span></label>
-                                    <input type="date" name="nueva_fecha" class="form-control" min="{{ "now"|date('Y-m-d') }}" required>
+                                    <label for="rescheduleManualDate" class="form-label fw-bold small text-secondary">Nueva Fecha <span class="text-danger">*</span></label>
+                                    <input type="date" id="rescheduleManualDate" name="nueva_fecha" class="form-control apple-date-input" min="{{ 'now'|date('Y-m-d') }}" required>
                                 </div>
                                 <div class="col-md-4">
-                                    <label class="form-label fw-bold small text-secondary">Hora Inicio <span class="text-danger">*</span></label>
-                                    <input type="time" name="nueva_hora_inicio" class="form-control" required>
+                                    <label for="rescheduleManualStart" class="form-label fw-bold small text-secondary">Hora Inicio <span class="text-danger">*</span></label>
+                                    <input type="time" id="rescheduleManualStart" name="nueva_hora_inicio" class="form-control apple-date-input" required>
                                 </div>
                                 <div class="col-md-4">
-                                    <label class="form-label fw-bold small text-secondary">Hora Fin</label>
-                                    <input type="time" name="nueva_hora_fin" class="form-control" placeholder="Automático (+30 min)">
+                                    <label for="rescheduleManualEnd" class="form-label fw-bold small text-secondary">Hora Fin</label>
+                                    <input type="time" id="rescheduleManualEnd" name="nueva_hora_fin" class="form-control apple-date-input" placeholder="Automático (+30 min)">
                                 </div>
                             </div>
 
                             <div class="row g-3 mb-3">
                                 <div class="col-md-6">
-                                    <label class="form-label fw-bold small text-secondary">Médico Asignado</label>
-                                    <select name="doctor_id" id="rescheduleDoctorSelect" class="form-select">
+                                    <label for="rescheduleDoctorSelect" class="form-label fw-bold small text-secondary">Médico Asignado</label>
+                                    <select name="doctor_id" id="rescheduleDoctorSelect" class="form-select srchSelect w-100">
                                         <option value="">Mantener actual o cargar especialistas...</option>
                                     </select>
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label fw-bold small text-secondary">Consultorio</label>
-                                    <select name="consultorio_id" class="form-select">
+                                    <label for="rescheduleConsultorioSelect" class="form-label fw-bold small text-secondary">Consultorio</label>
+                                    <select name="consultorio_id" id="rescheduleConsultorioSelect" class="form-select noSrchSelect w-100">
                                         <option value="">Mantener consultorio actual</option>
                                         {% if consultorios is defined %}
                                             {% for c in consultorios %}
@@ -167,15 +173,15 @@
                             </div>
 
                             <div class="mb-4">
-                                <label class="form-label fw-bold small text-secondary">Motivo de Reprogramación <span class="text-danger">*</span></label>
+                                <label for="rescheduleManualMotivo" class="form-label fw-bold small text-secondary">Motivo de Reprogramación <span class="text-danger">*</span></label>
                                 <div class="d-flex flex-wrap gap-1 mb-2">
-                                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 quick-motive-btn" data-target="#rescheduleManualMotivo">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill py-0 px-2 quick-motive-btn" data-target="#rescheduleManualMotivo">
                                         Solicitud del paciente
                                     </button>
-                                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 quick-motive-btn" data-target="#rescheduleManualMotivo">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill py-0 px-2 quick-motive-btn" data-target="#rescheduleManualMotivo">
                                         Médico no disponible
                                     </button>
-                                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 quick-motive-btn" data-target="#rescheduleManualMotivo">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill py-0 px-2 quick-motive-btn" data-target="#rescheduleManualMotivo">
                                         Mantenimiento de consultorio
                                     </button>
                                 </div>
@@ -183,22 +189,25 @@
                             </div>
 
                             <div class="d-flex justify-content-end gap-2">
-                                <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
-                                <button type="submit" class="btn btn-primary fw-bold rounded-pill px-4 shadow-sm">
-                                    <i class="fa-solid fa-calendar-check me-1"></i> Guardar Nueva Fecha
+                                <button type="button" class="btn apple-modal-cancel-btn rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                                <button type="submit" class="btn btn-primary apple-btn-primary fw-bold rounded-pill px-4 shadow-sm">
+                                    <i class="fa-solid fa-calendar-check me-1" aria-hidden="true"></i> Guardar Nueva Fecha
                                 </button>
                             </div>
                         </form>
                     </div>
 
                     {# Pestaña 2: Cola del Scheduler #}
-                    <div class="tab-pane fade" id="tabRescheduleQueue" role="tabpanel">
+                    <div class="tab-pane fade" id="tabRescheduleQueue" role="tabpanel" aria-labelledby="reschedule-queue-tab">
                         <form id="formRescheduleQueue" method="POST" action="">
                             <input type="hidden" name="redirect" id="rescheduleQueueRedirectInput" value="app_citas_index_list">
+                            <input type="hidden" name="filter_state" id="rescheduleQueueFilterStateInput" value="">
+                            <input type="hidden" name="filter_start_date" id="rescheduleQueueFilterStartInput" value="">
+                            <input type="hidden" name="filter_end_date" id="rescheduleQueueFilterEndInput" value="">
 
                             <div class="alert alert-info border-info-subtle rounded-3 p-3 mb-4">
                                 <div class="d-flex gap-3">
-                                    <i class="fa-solid fa-circle-info fa-2x text-info"></i>
+                                    <i class="fa-solid fa-circle-info fa-2x text-info" aria-hidden="true"></i>
                                     <div>
                                         <h6 class="fw-bold mb-1">Reencolado con Máxima Prioridad</h6>
                                         <p class="small mb-0 text-secondary">
@@ -211,12 +220,12 @@
                             </div>
 
                             <div class="mb-4">
-                                <label class="form-label fw-bold small text-secondary">Motivo de Envío a Cola <span class="text-danger">*</span></label>
+                                <label for="rescheduleQueueMotivo" class="form-label fw-bold small text-secondary">Motivo de Envío a Cola <span class="text-danger">*</span></label>
                                 <div class="d-flex flex-wrap gap-1 mb-2">
-                                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 quick-motive-btn" data-target="#rescheduleQueueMotivo">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill py-0 px-2 quick-motive-btn" data-target="#rescheduleQueueMotivo">
                                         Paciente no puede asistir hoy
                                     </button>
-                                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 quick-motive-btn" data-target="#rescheduleQueueMotivo">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill py-0 px-2 quick-motive-btn" data-target="#rescheduleQueueMotivo">
                                         Reprogramación por contingencia médica
                                     </button>
                                 </div>
@@ -224,9 +233,9 @@
                             </div>
 
                             <div class="d-flex justify-content-end gap-2">
-                                <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                                <button type="button" class="btn apple-modal-cancel-btn rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
                                 <button type="submit" class="btn btn-success fw-bold rounded-pill px-4 shadow-sm">
-                                    <i class="fa-solid fa-rotate me-1"></i> Enviar a Cola Prioritaria
+                                    <i class="fa-solid fa-rotate me-1" aria-hidden="true"></i> Enviar a Cola Prioritaria
                                 </button>
                             </div>
                         </form>
@@ -242,13 +251,13 @@
 {# ========================================================================= #}
 <div class="modal fade" id="modalBatchReassign" tabindex="-1" aria-labelledby="modalBatchReassignLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg rounded-4">
-            <div class="modal-header bg-danger bg-opacity-10 border-0 pb-0">
+        <div class="modal-content apple-modal border-0 shadow-lg rounded-4">
+            <div class="modal-header bg-danger bg-opacity-10 border-0 pb-2">
                 <div class="d-flex align-items-center gap-2">
-                    <div class="bg-danger text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
+                    <div class="bg-danger text-white rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 36px; height: 36px;" aria-hidden="true">
                         <i class="fa-solid fa-triangle-exclamation"></i>
                     </div>
-                    <h5 class="modal-title fw-bold text-dark" id="modalBatchReassignLabel">Declarar Contingencia de Jornada</h5>
+                    <h5 class="modal-title fw-bold mb-0" id="modalBatchReassignLabel">Declarar Contingencia de Jornada</h5>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
@@ -259,7 +268,7 @@
 
                     <div class="alert alert-danger bg-danger bg-opacity-10 border-danger-subtle rounded-3 p-3 mb-3">
                         <div class="d-flex gap-2">
-                            <i class="fa-solid fa-triangle-exclamation text-danger mt-1"></i>
+                            <i class="fa-solid fa-triangle-exclamation text-danger mt-1" aria-hidden="true"></i>
                             <div>
                                 <strong class="d-block text-danger">Transferencia Masiva Inmediata</strong>
                                 <span class="small text-secondary">
@@ -274,11 +283,11 @@
                         <label for="batchTargetDoctorSelect" class="form-label fw-bold small text-secondary">
                             Médico Sustituto que asume la guardia <span class="text-danger">*</span>
                         </label>
-                        <select name="target_doctor_id" id="batchTargetDoctorSelect" class="form-select form-select-lg" required>
+                        <select name="target_doctor_id" id="batchTargetDoctorSelect" class="form-select srchSelect w-100" required>
                             <option value="">Seleccione médico de destino...</option>
                         </select>
                         <div class="form-text small">
-                            <i class="bi bi-info-circle text-primary"></i> Se priorizan médicos de la misma especialidad con turno activo hoy.
+                            <i class="bi bi-info-circle text-primary" aria-hidden="true"></i> Se priorizan médicos de la misma especialidad con turno activo hoy.
                         </div>
                     </div>
 
@@ -287,13 +296,13 @@
                             Motivo Institucional de la Contingencia <span class="text-danger">*</span>
                         </label>
                         <div class="d-flex flex-wrap gap-1 mb-2">
-                            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 quick-motive-btn" data-target="#batchMotivoTextarea">
+                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill py-0 px-2 quick-motive-btn" data-target="#batchMotivoTextarea">
                                 Retiro imprevisto por emergencia
                             </button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 quick-motive-btn" data-target="#batchMotivoTextarea">
+                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill py-0 px-2 quick-motive-btn" data-target="#batchMotivoTextarea">
                                 Médico asignado a pabellón de urgencia
                             </button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 quick-motive-btn" data-target="#batchMotivoTextarea">
+                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill py-0 px-2 quick-motive-btn" data-target="#batchMotivoTextarea">
                                 Permiso médico de salud sobrevenido
                             </button>
                         </div>
@@ -302,9 +311,9 @@
                 </div>
 
                 <div class="modal-footer border-0 pt-0 px-4 pb-4">
-                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn apple-modal-cancel-btn rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
                     <button type="submit" class="btn btn-danger fw-bold rounded-pill px-4 shadow-sm">
-                        <i class="fa-solid fa-users-viewfinder me-1"></i> Transferir Pacientes Ahora
+                        <i class="fa-solid fa-users-viewfinder me-1" aria-hidden="true"></i> Transferir Pacientes Ahora
                     </button>
                 </div>
             </form>
@@ -315,8 +324,58 @@
 {# ========================================================================= #}
 {# 4. JAVASCRIPT CONTROLADOR DE MODALES                                      #}
 {# ========================================================================= #}
+<style>
+.modal .select2-container,
+.select2-container--bootstrap-5.select2-container--open,
+.select2-dropdown {
+    z-index: 1065 !important;
+}
+</style>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    const doctorsCache = new Map();
+    let activeDoctorAbortController = null;
+
+    // Helper DOM seguro: reemplaza opciones sin innerHTML y sincroniza Select2 si está activo
+    function replaceSelectOptions(selectElement, optionsList) {
+        if (!selectElement) return;
+        const fragment = document.createDocumentFragment();
+        optionsList.forEach(function(item) {
+            const opt = document.createElement('option');
+            opt.value = item.value;
+            opt.textContent = item.label;
+            fragment.appendChild(opt);
+        });
+        selectElement.replaceChildren(fragment);
+
+        if (window.jQuery && window.jQuery(selectElement).data('select2')) {
+            const $modal = window.jQuery(selectElement).closest('.modal');
+            if ($modal.length) {
+                window.jQuery(selectElement).select2({
+                    theme: "bootstrap-5",
+                    width: "100%",
+                    dropdownParent: $modal
+                });
+            }
+            window.jQuery(selectElement).trigger('change.select2');
+        }
+    }
+
+    function applyFilterInputs(button, ids) {
+        const stateInput = document.getElementById(ids.state);
+        const startInput = document.getElementById(ids.start);
+        const endInput = document.getElementById(ids.end);
+        const urlParams = new URLSearchParams(window.location.search);
+
+        const stateVal = button.getAttribute('data-filter-state') || urlParams.get('state') || '';
+        const startVal = button.getAttribute('data-filter-start-date') || urlParams.get('startDate') || '';
+        const endVal = button.getAttribute('data-filter-end-date') || urlParams.get('endDate') || '';
+
+        if (stateInput) stateInput.value = stateVal;
+        if (startInput) startInput.value = startVal;
+        if (endInput) endInput.value = endVal;
+    }
+
     // Helper para botones de motivos rápidos
     document.querySelectorAll('.quick-motive-btn').forEach(function(btn) {
         btn.addEventListener('click', function(e) {
@@ -330,43 +389,60 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // Helper para poblar selects de médicos vía AJAX
-    function loadDoctorsIntoSelect(especialidadId, selectElement, defaultText) {
-        if (!selectElement) return;
-        selectElement.innerHTML = '<option value="">Cargando especialistas...</option>';
-
-        if (!especialidadId) {
-            selectElement.innerHTML = '<option value="">-- No hay especialidad asociada --</option>';
+    function populateOptions(doctors, selectElement, defaultText) {
+        if (!doctors || doctors.length === 0) {
+            replaceSelectOptions(selectElement, [{ value: '', label: 'No hay otros médicos activos para esta especialidad' }]);
             return;
         }
 
-        fetch('/citas/api/doctores-disponibles/' + encodeURIComponent(especialidadId))
+        const items = [{ value: '', label: defaultText || '-- Seleccione médico --' }];
+        doctors.forEach(function(doc) {
+            const prefix = doc.hasShiftToday
+                ? '🟢 [DE TURNO HOY' + (doc.shiftDetails ? ': ' + doc.shiftDetails : '') + '] '
+                : '⚪ [Disponible] ';
+            items.push({
+                value: String(doc.id),
+                label: prefix + (doc.nombre || '')
+            });
+        });
+        replaceSelectOptions(selectElement, items);
+    }
+
+    // Helper para poblar selects de médicos vía AJAX sin innerHTML ni duplicados
+    function loadDoctorsIntoSelect(especialidadId, selectElement, defaultText) {
+        if (!selectElement) return;
+
+        if (!especialidadId) {
+            replaceSelectOptions(selectElement, [{ value: '', label: '-- No hay especialidad asociada --' }]);
+            return;
+        }
+
+        if (doctorsCache.has(especialidadId)) {
+            populateOptions(doctorsCache.get(especialidadId), selectElement, defaultText);
+            return;
+        }
+
+        replaceSelectOptions(selectElement, [{ value: '', label: 'Cargando especialistas...' }]);
+
+        if (activeDoctorAbortController) {
+            activeDoctorAbortController.abort();
+        }
+        activeDoctorAbortController = new AbortController();
+
+        fetch('/citas/api/doctores-disponibles/' + encodeURIComponent(especialidadId), {
+            signal: activeDoctorAbortController.signal
+        })
             .then(function(res) {
                 if (!res.ok) throw new Error('Error al consultar doctores disponibles.');
                 return res.json();
             })
             .then(function(doctors) {
-                selectElement.innerHTML = '';
-                if (!doctors || doctors.length === 0) {
-                    selectElement.innerHTML = '<option value="">No hay otros médicos activos para esta especialidad</option>';
-                    return;
-                }
-
-                const defaultOpt = document.createElement('option');
-                defaultOpt.value = '';
-                defaultOpt.textContent = defaultText || '-- Seleccione médico --';
-                selectElement.appendChild(defaultOpt);
-
-                doctors.forEach(function(doc) {
-                    const opt = document.createElement('option');
-                    opt.value = doc.id;
-                    const shiftBadge = doc.hasShiftToday ? '🟢 [DE TURNO HOY' + (doc.shiftDetails ? ': ' + doc.shiftDetails : '') + '] ' : '⚪ ';
-                    opt.textContent = shiftBadge + doc.nombre;
-                    selectElement.appendChild(opt);
-                });
+                doctorsCache.set(especialidadId, doctors || []);
+                populateOptions(doctors, selectElement, defaultText);
             })
             .catch(function(err) {
-                selectElement.innerHTML = '<option value="">Error cargando médicos</option>';
+                if (err && err.name === 'AbortError') return;
+                replaceSelectOptions(selectElement, [{ value: '', label: 'Error cargando médicos' }]);
             });
     }
 
@@ -390,6 +466,11 @@ document.addEventListener('DOMContentLoaded', function () {
             document.getElementById('reassignEspecialidadText').textContent = especialidadNombre;
             document.getElementById('reassignRedirectInput').value = redirectRoute;
             document.getElementById('reassignMotivoTextarea').value = '';
+            applyFilterInputs(button, {
+                state: 'reassignFilterStateInput',
+                start: 'reassignFilterStartInput',
+                end: 'reassignFilterEndInput'
+            });
 
             const select = document.getElementById('reassignDoctorSelect');
             loadDoctorsIntoSelect(especialidadId, select, '-- Seleccionar médico de destino --');
@@ -416,14 +497,30 @@ document.addEventListener('DOMContentLoaded', function () {
 
             const formManual = document.getElementById('formRescheduleManual');
             if (formManual && citaId) {
-                formManual.action = '/citas/' + citaId + '/reschedule-manual';
+                formManual.reset();
+                const consultorioSel = document.getElementById('rescheduleConsultorioSelect');
+                if (consultorioSel && window.jQuery && window.jQuery(consultorioSel).data('select2')) {
+                    window.jQuery(consultorioSel).trigger('change.select2');
+                }
+                formManual.action = '/citas/' + encodeURIComponent(citaId) + '/reschedule-manual';
                 document.getElementById('rescheduleManualRedirectInput').value = redirectRoute;
+                applyFilterInputs(button, {
+                    state: 'rescheduleManualFilterStateInput',
+                    start: 'rescheduleManualFilterStartInput',
+                    end: 'rescheduleManualFilterEndInput'
+                });
             }
 
             const formQueue = document.getElementById('formRescheduleQueue');
             if (formQueue && citaId) {
-                formQueue.action = '/citas/' + citaId + '/reschedule-queue';
+                formQueue.reset();
+                formQueue.action = '/citas/' + encodeURIComponent(citaId) + '/reschedule-queue';
                 document.getElementById('rescheduleQueueRedirectInput').value = redirectRoute;
+                applyFilterInputs(button, {
+                    state: 'rescheduleQueueFilterStateInput',
+                    start: 'rescheduleQueueFilterStartInput',
+                    end: 'rescheduleQueueFilterEndInput'
+                });
             }
 
             const selectDoc = document.getElementById('rescheduleDoctorSelect');

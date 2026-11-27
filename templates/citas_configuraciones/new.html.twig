@@ -1,20 +1,36 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Nueva Configuracion de Cita{% endblock %}
+{% block title %}Nueva Configuración de Citas{% endblock %}
 
 {% block titlewrap %}
-    Nueva Configuracion de Cita
+    Nueva Configuración de Citas
 {% endblock %}
 
 {% block breadcrumb %}
-    <li class="breadcrumb-item"><a href="{{ path('app_citas_configuraciones_index') }}">Configuraciones de Cita</a></li>
-    <li class="breadcrumb-item active" aria-current="page">Nueva Configuracion de Cita</li>
+    <li class="breadcrumb-item"><a href="{{ path('app_citas_configuraciones_index') }}">Configuraciones de Citas</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Nueva Configuración</li>
 {% endblock %}
 
 {% block body %}
-    <div class="col-md-12">
-        <div class="card card-primary card-outline mb-4">
-            {{ include('citas_configuraciones/_form.html.twig') }}
+<div class="apple-portal-container">
+    <div class="row justify-content-center">
+        <div class="col-12 col-lg-8 col-xl-7">
+            <div class="apple-table-card apple-form-card shadow-sm mb-4">
+                <div class="apple-table-header d-flex flex-wrap align-items-center gap-3 pb-3 mb-4 border-bottom border-secondary-subtle">
+                    <div class="apple-header-icon-badge" aria-hidden="true">
+                        <i class="bi bi-sliders2"></i>
+                    </div>
+                    <div class="min-width-0">
+                        <h3 class="apple-table-title m-0">Nueva Configuración de Citas</h3>
+                        <p class="apple-table-subtitle text-muted small m-0">
+                            Define cupos diarios, duración de consulta, recesos y prioridad por especialidad
+                        </p>
+                    </div>
+                </div>
+
+                {{ include('citas_configuraciones/_form.html.twig', {'button_label': 'Guardar Configuración'}) }}
+            </div>
         </div>
     </div>
+</div>
 {% endblock %}

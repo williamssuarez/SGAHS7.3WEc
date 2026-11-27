@@ -1,167 +1,184 @@
-<h4>
-    Vitales Registradas
-    {% if consultum.estadoConsulta.value == 'active' %}
-        <a class="btn btn-primary btn-sm" href="{{ path('app_vitales_new_consulta', {'id': consultum    .id}) }}"><i class="bi bi-plus-circle"></i> Agregar</a>
-    {% endif %}
-</h4>
-{% if currentVitals %}
-    <div class="container-fluid">
-        <div class="row">
-            <div class="col-sm-3 col-6">
-                <!-- small box -->
-                <div class="small-box text-bg-{{ currentVitals.statusColorCard('temp') }}">
-                    <div class="inner">
-                        <h3>
-                            {{ currentVitals.temperatura|number_format(1) }} °C
-                        </h3>
+<div class="apple-vitales-section">
+    {% if currentVitals %}
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <div>
+                <h5 class="fw-bold mb-0 text-body">
+                    <i class="bi bi-heart-pulse text-danger me-1" aria-hidden="true"></i> Resumen de Signos Vitales
+                </h5>
+                <small class="text-secondary">Última toma registrada el {{ currentVitals.created|date('d/m/Y H:i') }} ({{ currentVitals.created|time_ago }})</small>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="apple-role-pill d-none d-sm-inline-flex apple-tabular-nums">
+                    {{ vitales|length }} mediciones
+                </span>
+                {% if consultum.estadoConsulta.value == 'active' %}
+                    <a class="btn btn-primary apple-btn-primary btn-sm rounded-pill px-3 shadow-xs d-inline-flex align-items-center gap-1"
+                       href="{{ path('app_vitales_new_consulta', {'id': consultum.id}) }}"
+                       data-controller="apple-spring">
+                        <i class="bi bi-plus-circle" aria-hidden="true"></i>
+                        <span>Registrar Vitales</span>
+                    </a>
+                {% endif %}
+            </div>
+        </div>
 
-                        <p>Temperatura</p>
+        <div class="apple-metrics-grid">
+            <div class="apple-metric-card" data-controller="apple-spring">
+                <div class="metric-header">
+                    <span class="metric-label">Presión Arterial</span>
+                    <div class="metric-icon-bubble icon-rose" aria-hidden="true">
+                        <i class="fa-solid fa-heart-pulse"></i>
                     </div>
+                </div>
+                <div class="metric-value-wrap apple-tabular-nums">
+                    <span class="metric-value">{{ currentVitals.paSistolica }}/{{ currentVitals.paDiastolica }}</span>
+                    <span class="metric-unit">mmHg</span>
+                </div>
+                <div class="metric-footer">
+                    {% if currentVitals.paSistolica >= 140 or currentVitals.paDiastolica >= 90 %}
+                        <span class="text-danger fw-semibold"><i class="bi bi-exclamation-circle-fill me-1" aria-hidden="true"></i> Elevada</span>
+                    {% else %}
+                        <span class="text-success fw-semibold"><i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i> Óptima</span>
+                    {% endif %}
+                    <span>Sist/Diast</span>
                 </div>
             </div>
 
-            <div class="col-sm-3 col-6">
-                <!-- small box -->
-                <div class="small-box text-bg-{{ (currentVitals.paSistolica >= 140 or currentVitals.paDiastolica >= 90) ? 'danger' : 'secondary' }}">
-                    <div class="inner">
-                        <h3>
-                            {{ currentVitals.paSistolica }}/{{ currentVitals.paDiastolica }}
-                        </h3>
-
-                        <p>P. Arterial</p>
+            <div class="apple-metric-card" data-controller="apple-spring">
+                <div class="metric-header">
+                    <span class="metric-label">Pulso Cardíaco</span>
+                    <div class="metric-icon-bubble icon-red" aria-hidden="true">
+                        <i class="bi bi-activity"></i>
                     </div>
+                </div>
+                <div class="metric-value-wrap apple-tabular-nums">
+                    <span class="metric-value">{{ currentVitals.frecuenciaCardiaca }}</span>
+                    <span class="metric-unit">lpm</span>
+                </div>
+                <div class="metric-footer">
+                    <span class="text-secondary">Frec. Respiratoria</span>
+                    <span class="fw-medium apple-tabular-nums">{{ currentVitals.frecuenciaRespiratoria }} rpm</span>
                 </div>
             </div>
 
-            <div class="col-sm-3 col-6">
-                <!-- small box -->
-                <div class="small-box text-bg-{{ currentVitals.statusColorCard('fc') }}">
-                    <div class="inner">
-                        <h3>
-                            {{ currentVitals.frecuenciaCardiaca }} lpm
-                        </h3>
-
-                        <p>F. Cardíaca</p>
+            <div class="apple-metric-card" data-controller="apple-spring">
+                <div class="metric-header">
+                    <span class="metric-label">Saturación SpO2</span>
+                    <div class="metric-icon-bubble icon-cyan" aria-hidden="true">
+                        <i class="bi bi-lungs-fill"></i>
                     </div>
+                </div>
+                <div class="metric-value-wrap apple-tabular-nums">
+                    <span class="metric-value">{{ currentVitals.spo2 }}</span>
+                    <span class="metric-unit">%</span>
+                </div>
+                <div class="metric-footer">
+                    {% if currentVitals.spo2 >= 95 %}
+                        <span class="text-success fw-semibold"><i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i> Normal</span>
+                    {% else %}
+                        <span class="text-warning fw-semibold"><i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i> Atención</span>
+                    {% endif %}
+                    <span>Oxígeno</span>
                 </div>
             </div>
 
-            <div class="col-sm-3 col-6">
-                <!-- small box -->
-                <div class="small-box text-bg-{{ currentVitals.statusColorCard('fr') }}">
-                    <div class="inner">
-                        <h3>
-                            {{ currentVitals.frecuenciaRespiratoria }} rpm
-                        </h3>
-
-                        <p>F. Respiratoria</p>
+            <div class="apple-metric-card" data-controller="apple-spring">
+                <div class="metric-header">
+                    <span class="metric-label">Temperatura</span>
+                    <div class="metric-icon-bubble icon-amber" aria-hidden="true">
+                        <i class="bi bi-thermometer-half"></i>
                     </div>
+                </div>
+                <div class="metric-value-wrap apple-tabular-nums">
+                    <span class="metric-value">{{ currentVitals.temperatura|number_format(1) }}</span>
+                    <span class="metric-unit">°C</span>
+                </div>
+                <div class="metric-footer">
+                    {% if currentVitals.temperatura >= 38.0 %}
+                        <span class="text-danger fw-semibold">Fiebre</span>
+                    {% elseif currentVitals.temperatura >= 37.5 %}
+                        <span class="text-warning fw-semibold">Febrícula</span>
+                    {% else %}
+                        <span class="text-success fw-semibold">Normal</span>
+                    {% endif %}
+                    <span>Axilar</span>
                 </div>
             </div>
 
-            <div class="col-sm-3">
-                <!-- small box -->
-                <div class="small-box text-bg-{{ currentVitals.statusColorCard('spo2') }}">
-                    <div class="inner">
-                        <h3>
-                            {{ currentVitals.spo2 }} %
-                        </h3>
-
-                        <p>SpO2</p>
+            <div class="apple-metric-card" data-controller="apple-spring">
+                <div class="metric-header">
+                    <span class="metric-label">Índice Masa (IMC)</span>
+                    <div class="metric-icon-bubble icon-purple" aria-hidden="true">
+                        <i class="bi bi-speedometer2"></i>
                     </div>
                 </div>
-            </div>
-
-            <div class="col-sm-3">
-                <!-- small box -->
-                <div class="small-box text-bg-secondary">
-                    <div class="inner">
-                        <h3>
-                            {{ currentVitals.peso }}kg/{{ currentVitals.altura }}cm
-                        </h3>
-
-                        <p>Peso/Altura</p>
-                    </div>
+                <div class="metric-value-wrap apple-tabular-nums">
+                    <span class="metric-value">{{ currentVitals.imc }}</span>
+                    <span class="metric-unit">kg/m²</span>
                 </div>
-            </div>
-
-            <div class="col-sm-3">
-                <!-- small box -->
-                <div class="small-box text-bg-secondary">
-                    <div class="inner">
-                        <h3>
-                            {{ currentVitals.cmb }}cm
-                        </h3>
-
-                        <p>CMB</p>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-sm-3">
-                <!-- small box -->
-                <div class="small-box text-bg-{{ currentVitals.statusColorCard('imc') }}">
-                    <div class="inner">
-                        <h3>
-                            {{ currentVitals.frecuenciaRespiratoria }}
-                        </h3>
-
-                        <p>IMC</p>
-                    </div>
+                <div class="metric-footer apple-tabular-nums">
+                    <span>{{ currentVitals.peso }} kg &middot; {{ currentVitals.altura }} cm</span>
+                    <span class="text-secondary">{{ currentVitals.cmb ? 'CMB ' ~ currentVitals.cmb ~ 'cm' : 'Estatura' }}</span>
                 </div>
             </div>
         </div>
+    {% endif %}
+
+    <div class="apple-section">
+        <div class="apple-section-header">
+            <h5 class="text-body mb-0">
+                <i class="bi bi-clock-history me-1 text-primary" aria-hidden="true"></i> Historial de Signos Vitales
+            </h5>
+            {% if not currentVitals and consultum.estadoConsulta.value == 'active' %}
+                <a class="btn btn-primary apple-btn-primary btn-sm rounded-pill px-3 shadow-xs d-inline-flex align-items-center gap-1"
+                   href="{{ path('app_vitales_new_consulta', {'id': consultum.id}) }}"
+                   data-controller="apple-spring">
+                    <i class="bi bi-plus-circle" aria-hidden="true"></i>
+                    <span>Registrar Vitales</span>
+                </a>
+            {% else %}
+                <small class="text-secondary">Tomas de esta consulta resaltadas en verde</small>
+            {% endif %}
+        </div>
+
+        <div class="table-responsive" tabindex="0" role="region" aria-label="Historial completo de signos vitales">
+            <table class="table table-hover align-middle dtHere">
+                <thead>
+                    <tr class="text-secondary small text-uppercase">
+                        <th>#</th>
+                        <th>Fecha</th>
+                        <th>Temperatura</th>
+                        <th>P. Arterial</th>
+                        <th>F. Cardíaca</th>
+                        <th>F. Resp</th>
+                        <th>SpO2</th>
+                        <th>Peso / Altura</th>
+                        <th>CMB</th>
+                        <th>IMC</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for entity in vitales %}
+                    <tr class="{{ entity.consulta and entity.consulta.id == consultum.id ? 'table-success' : '' }}">
+                        <td class="text-muted small">{{ loop.index }}</td>
+                        <td class="fw-medium text-nowrap apple-tabular-nums">
+                            {{ entity.created|date('d/m/Y H:i') }}
+                            <div class="text-secondary small">({{ entity.created|time_ago }})</div>
+                        </td>
+                        <td class="{{ entity.statusColor('temp') }} apple-tabular-nums">{{ entity.temperatura|number_format(1) }} °C</td>
+                        <td class="{{ (entity.paSistolica >= 140 or entity.paDiastolica >= 90) ? 'table-danger fw-bold' : '' }} apple-tabular-nums">
+                            {{ entity.paSistolica }}/{{ entity.paDiastolica }} <small class="text-muted">mmHg</small>
+                        </td>
+                        <td class="{{ entity.statusColor('fc') }} apple-tabular-nums">{{ entity.frecuenciaCardiaca }} <small class="text-muted">lpm</small></td>
+                        <td class="{{ entity.statusColor('fr') }} apple-tabular-nums">{{ entity.frecuenciaRespiratoria }} <small class="text-muted">rpm</small></td>
+                        <td class="{{ entity.statusColor('spo2') }} apple-tabular-nums">{{ entity.spo2 }}%</td>
+                        <td class="apple-tabular-nums">{{ entity.peso }}kg / {{ entity.altura }}cm</td>
+                        <td class="apple-tabular-nums">{{ entity.cmb ? entity.cmb ~ 'cm' : '--' }}</td>
+                        <td class="{{ entity.statusColor('imc') }} apple-tabular-nums"><strong>{{ entity.imc }}</strong></td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
     </div>
-{% endif %}
-<table class="table table-striped dtHere">
-    <thead>
-    <tr>
-        <th>#</th>
-        <th>Temperatura</th>
-        <th>P. Arterial</th>
-        <th>F. Cardíaca</th>
-        <th>F. Respiratoria</th>
-        <th>SpO2</th>
-        <th>Peso / Altura</th>
-        <th>CMB</th>
-        <th>IMC</th>
-        <th>Fecha</th>
-    </tr>
-    </thead>
-    <tbody>
-    {% for entity in vitales %}
-        <tr class="{{ entity.consulta and entity.consulta.id == consultum.id ? 'table-success' : '' }}">
-            <td>
-                {{ loop.index }}
-            </td>
-            <td class="{{ entity.statusColor('temp') }}">
-                {{ entity.temperatura|number_format(1) }} °C
-            </td>
-            <td class="{{ (entity.paSistolica >= 140 or entity.paDiastolica >= 90) ? 'table-danger' : '' }}">
-                {{ entity.paSistolica }}/{{ entity.paDiastolica }}
-            </td>
-            <td class="{{ entity.statusColor('fc') }}">
-                {{ entity.frecuenciaCardiaca }} <small>lpm</small>
-            </td>
-            <td class="{{ entity.statusColor('fr') }}">
-                {{ entity.frecuenciaRespiratoria }} <small>rpm</small>
-            </td>
-            <td class="{{ entity.statusColor('spo2') }}">
-                {{ entity.spo2 }}%
-            </td>
-            <td>
-                {{ entity.peso }}kg / {{ entity.altura }}cm
-            </td>
-            <td>
-                {{ entity.cmb ? entity.cmb ~ 'cm' : ' ' }}
-            </td>
-            <td class="{{ entity.statusColor('imc') }}">
-                <strong>{{ entity.imc }}</strong>
-            </td>
-            <td>
-                {{ entity.created|date('d/m/Y H:i') }} <i>({{ entity.created|time_ago }})</i>
-            </td>
-        </tr>
-    {% endfor %}
-    </tbody>
-</table>
+</div>

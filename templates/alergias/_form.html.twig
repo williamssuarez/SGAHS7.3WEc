@@ -1,55 +1,139 @@
-{{ form_start(form, {
-    'attr': {
-        'data-controller': 'submit-once',
-        'data-action': 'submit->submit-once#disable'
-    }
-}) }}
-{{ include('base/_form_error_messages.html.twig') }}
-<div class="card-body">
-    <div class="mb-3">
-        {{form_label( form.alergeno ) }}
-        {{form_widget( form.alergeno ) }}
-    </div>
-    <div class="mb-3">
-        {{form_label( form.reacciones ) }}
-        {{form_widget( form.reacciones ) }}
-    </div>
-    <div class="mb-3">
-        {{ form_label(form.severidad) }}
-        <div class="row">
-            <div class="col-sm-12">
-                <div class="d-flex flex-wrap"> {# Use flex for easy alignment #}
-                    {% for child in form.severidad %}
-                        <div class="form-check form-check-inline me-3">
-                            {{ form_widget(child) }}
-                            {{ form_label(child) }}
-                        </div>
-                    {% endfor %}
-                </div>
-            </div>
+<div class="apple-form-card">
+    <div class="form-header-group d-flex align-items-center gap-3 pb-3 mb-4 border-bottom border-secondary-subtle">
+        <div class="apple-header-icon-badge" aria-hidden="true">
+            <i class="bi bi-shield-plus"></i>
+        </div>
+        <div>
+            <h2 id="alergiaFormHeading" class="h4 fw-bold m-0">{{ form_title|default('Información de la Alergia') }}</h2>
+            <p class="text-secondary small m-0">{{ form_subtitle|default('Registra o actualiza los detalles de la alergia conocida para prevenir reacciones adversas.') }}</p>
         </div>
     </div>
-    <div class="mb-3">
-        {{form_label( form.observaciones ) }}
-        {{form_widget( form.observaciones ) }}
-    </div>
-</div>
 
-<div class="card-footer">
-    <div class="row">
-        <div class="col-md-12">
-            <div class="d-flex justify-content-between">
-                {#<a class="btn btn-primary" href="{{ path('app_paciente_show', {'id': paciente.id}) }}">
-                    <i class="bi bi-arrow-left"></i> Volver
-                </a>#}
-
-                <div class="d-flex">
-                    <button type="submit" class="btn btn-success" data-submit-once-target="submitButton">
-                        {{ button_label|default('Guardar') }}
-                    </button>
+    {% if context_patient is defined and context_patient %}
+        {% set pacNombre = (context_patient.nombre ~ ' ' ~ context_patient.apellido)|title %}
+        {% set pacCedula = context_patient.cedula ? ((context_patient.tipoDocumento ? context_patient.tipoDocumento|upper ~ '-' : '') ~ context_patient.cedula|number_format(0, '', '.')) : 'Sin documento' %}
+        <div class="apple-detail-surface rounded-4 p-3 mb-4">
+            <div class="row g-2 align-items-center">
+                <div class="col-sm-7">
+                    <span class="apple-consulta-context-label">Paciente</span>
+                    <div class="fw-bold">{{ pacNombre }}</div>
+                    <div class="small text-secondary apple-tabular-nums">{{ pacCedula }}</div>
                 </div>
+                {% if context_consulta is defined and context_consulta %}
+                    <div class="col-sm-5 text-sm-end">
+                        <span class="apple-consulta-context-label">Contexto Clínico</span>
+                        <span class="apple-role-pill apple-role-badge-info">Consulta #{{ context_consulta.id }}</span>
+                    </div>
+                {% endif %}
             </div>
         </div>
-    </div>
+    {% endif %}
+
+    {{ form_start(form, {
+        'attr': {
+            'aria-labelledby': 'alergiaFormHeading',
+            'data-controller': 'submit-once',
+            'data-action': 'submit->submit-once#disable'
+        }
+    }) }}
+        {{ include('base/_form_error_messages.html.twig') }}
+
+        <div class="apple-form-group">
+            <label for="{{ form.alergeno.vars.id }}" class="apple-field-label">
+                <i class="bi bi-virus" aria-hidden="true"></i>
+                <span>{{ form.alergeno.vars.label|default('Alergeno') }}</span>
+            </label>
+            <div>
+                {{ form_widget(form.alergeno) }}
+            </div>
+            <div class="form-text mt-1 text-secondary small">
+                Selecciona la sustancia, medicamento o alimento que provoca la reacción alérgica.
+            </div>
+            {{ form_errors(form.alergeno) }}
+        </div>
+
+        <div class="apple-form-group">
+            <label for="{{ form.reacciones.vars.id }}" class="apple-field-label">
+                <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                <span>{{ form.reacciones.vars.label|default('Reacciones') }}</span>
+            </label>
+            <div>
+                {{ form_widget(form.reacciones) }}
+            </div>
+            <div class="form-text mt-1 text-secondary small">
+                Puedes seleccionar una o más manifestaciones clínicas asociadas (ej. urticaria, dificultad respiratoria).
+            </div>
+            {{ form_errors(form.reacciones) }}
+        </div>
+
+        <div class="apple-form-group">
+            <span class="apple-field-label">
+                <i class="bi bi-activity" aria-hidden="true"></i>
+                <span>{{ form.severidad.vars.label|default('Severidad de la Alergia') }}</span>
+            </span>
+            <div class="apple-severity-selector" role="radiogroup" aria-label="Severidad de la alergia">
+                {% for child in form.severidad %}
+                    {% set sevValue = child.vars.value %}
+                    <div class="apple-severity-option apple-severity-{{ sevValue }}">
+                        {{ form_widget(child, {'attr': {'class': 'apple-severity-input'}}) }}
+                        <label for="{{ child.vars.id }}" class="apple-severity-label" data-controller="apple-spring">
+                            <span class="apple-severity-indicator">
+                                {% if sevValue == 'min' %}
+                                    <i class="bi bi-shield-check" aria-hidden="true"></i>
+                                {% elseif sevValue == 'mod' %}
+                                    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                                {% else %}
+                                    <i class="bi bi-shield-fill-exclamation" aria-hidden="true"></i>
+                                {% endif %}
+                            </span>
+                            <span class="apple-severity-text">{{ child.vars.label }}</span>
+                        </label>
+                    </div>
+                {% endfor %}
+            </div>
+            <div class="form-text mt-1 text-secondary small">
+                Indica la intensidad o gravedad clínica con la que se presenta la reacción.
+            </div>
+            {{ form_errors(form.severidad) }}
+        </div>
+
+        <div class="apple-form-group mb-2">
+            <label for="{{ form.observaciones.vars.id }}" class="apple-field-label">
+                <i class="bi bi-card-text" aria-hidden="true"></i>
+                <span>{{ form.observaciones.vars.label|default('Observaciones Adicionales') }}</span>
+            </label>
+            <div>
+                {{ form_widget(form.observaciones, {
+                    'attr': {
+                        'rows': 3,
+                        'placeholder': 'Indica detalles complementarios, antecedentes o indicaciones clínicas...'
+                    }
+                }) }}
+            </div>
+            <div class="form-text mt-1 text-secondary small">
+                Describe síntomas adicionales o consideraciones para el equipo médico (Opcional).
+            </div>
+            {{ form_errors(form.observaciones) }}
+        </div>
+
+        <div class="apple-form-actions d-flex flex-column-reverse flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-2 pt-3 border-top border-secondary-subtle mt-4">
+            {% set fallbackBack = context_consulta is defined and context_consulta
+                ? path('app_consulta_show', {'id': context_consulta.id})
+                : (context_patient is defined and context_patient ? path('app_paciente_show', {'id': context_patient.id}) : path('app_alergias_index')) %}
+            <a class="btn btn-secondary apple-btn-secondary rounded-pill px-4 py-2 d-inline-flex align-items-center justify-content-center gap-2"
+               href="{{ back_url|default(fallbackBack) }}"
+               data-controller="apple-spring">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                <span>Volver</span>
+            </a>
+
+            <button type="submit"
+                    class="btn btn-primary apple-btn-primary rounded-pill px-4 py-2 d-inline-flex align-items-center justify-content-center gap-2 fw-semibold"
+                    data-controller="apple-spring"
+                    data-submit-once-target="submitButton">
+                <i class="bi bi-check2-circle" aria-hidden="true"></i>
+                <span>{{ button_label|default('Guardar Alergia') }}</span>
+            </button>
+        </div>
+    {{ form_end(form) }}
 </div>
-{{ form_end(form) }}

@@ -36,7 +36,8 @@
     <div>Servicio de Emergencias Médicas</div>
     <div class="doc-title">EXPEDIENTE CLÍNICO DE EMERGENCIA</div>
     <div style="font-size: 10px; color: #777; margin-top: 5px;">
-        Generado el: {{ 'now'|date('d/m/Y H:i') }} por {{ entity.altaMedica.uidCreate|doctor_username|default('Medico') }} | Ref: #{{ entity.id|default('000') }}
+        {% set autorUid = entity.altaMedica ? entity.altaMedica.uidCreate : (entity.triage ? entity.triage.uidCreate : entity.uidCreate) %}
+        Generado el: {{ 'now'|date('d/m/Y H:i') }} por {{ autorUid|doctor_username|default('Medico') }} | Ref: #{{ entity.id|default('000') }}
     </div>
 </div>
 
@@ -46,13 +47,13 @@
         <th>Nombre Completo:</th>
         <td>{{ entity.paciente ? entity.paciente.nombre ~ ' ' ~ entity.paciente.apellido : entity.pacienteTemporal }}</td>
         <th>Documento (CI):</th>
-        <td>{{ entity.paciente.tipoDocumento }} - {{ entity.paciente ? entity.paciente.cedula|number_format(0, '', '.') : 'No Identificado' }}</td>
+        <td>{{ entity.paciente ? entity.paciente.tipoDocumento ~ ' - ' ~ entity.paciente.cedula|number_format(0, '', '.') : 'No Identificado' }}</td>
     </tr>
     <tr>
         <th>Fecha Ingreso:</th>
         <td>{{ entity.fechaIngreso|date('d/m/Y H:i A') }}</td>
         <th>Fecha Egreso:</th>
-        <td>{{ entity.altaMedica ? entity.altaMedica.fechaEgreso|date('d/m/Y H:i A') : 'En Atención' }}</td>
+        <td>{{ entity.altaMedica ? entity.altaMedica.fechaEgreso|date('d/m/Y H:i A') : (entity.estado.value == 'derived_consultation' ? 'Enviado a Consulta' : 'En Atención') }}</td>
     </tr>
 </table>
 
@@ -109,7 +110,17 @@
                 <td>{{ entity.altaMedica.motivoTraslado }}</td>
             </tr>
         {% endif %}
+
+        {% if entity.altaMedica.areaHospitalizacion or entity.altaMedica.servicioIngreso %}
+            <tr>
+                <th>Servicio Hospitalización:</th>
+                <td colspan="3">{{ entity.altaMedica.areaHospitalizacion ? entity.altaMedica.areaHospitalizacion.nombre : entity.altaMedica.servicioIngreso }}</td>
+            </tr>
+        {% endif %}
     </table>
+{% elseif entity.estado.value == 'derived_consultation' %}
+    <div class="section-title">Resolución en Triaje</div>
+    <p>Paciente evaluado en triaje como baja prioridad y derivado a Consulta Externa.</p>
 {% endif %}
 
 <div class="section-title">Historial de Evoluciones Clínicas</div>

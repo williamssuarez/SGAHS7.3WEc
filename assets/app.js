@@ -24,6 +24,8 @@ import 'viewerjs/dist/viewer.css';
 // js goes here
 import './stimulus_bootstrap'
 import $ from 'jquery';
+// Exponer jQuery globalmente para modales/widgets compartidos fuera de módulos Webpack
+window.$ = window.jQuery = $;
 import {OverlayScrollbars} from 'overlayscrollbars';
 import * as bootstrap from 'bootstrap';
 import '@fortawesome/fontawesome-free/js/all';
@@ -173,8 +175,9 @@ $(document).ready(function () {
         var dtConfigStr = $(this).attr('data-dt-config');
         if (dtConfigStr) {
             var dtConfig = JSON.parse(dtConfigStr);
+            var customLen = parseInt($(this).attr('data-page-length'), 10);
             $(this).initDataTables(dtConfig, {
-                pageLength: 5,
+                pageLength: Number.isFinite(customLen) && customLen > 0 ? customLen : 5,
                 lengthMenu: [[5, 10, 20, 50, -1], [5, 10, 20, 50, 'All']],
                 searching: true,
                 autoWidth: false,

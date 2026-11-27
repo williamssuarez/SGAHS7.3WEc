@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\DataTable\Type\ConsultaTableType;
 use App\Entity\Alergias;
 use App\Entity\Audit;
 use App\Entity\Citas;
@@ -28,6 +29,7 @@ use App\Repository\CitasRepository;
 use App\Repository\ConsultaRepository;
 use App\Service\AuditService;
 use App\Service\AppointmentReassignService;
+use Omines\DataTablesBundle\DataTableFactory;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Doctrine\ORM\EntityManagerInterface;
 use Monolog\Handler\SyslogUdp\UdpSocket;
@@ -35,59 +37,92 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/consulta')]
+#[IsGranted('ROLE_DOCTOR')]
 final class ConsultaController extends AbstractController
 {
     #[Route('/pending', name: 'app_consulta_pendientes_index', methods: ['GET'])]
-    public function indexPendientes(
-        ConsultaRepository $consultaRepository,
-        CitasRepository $citasRepository,
-        EntityManagerInterface $entityManager
-    ): Response {
-        $user = $entityManager->getRepository(User::class)->find($this->getUser());
-        $doctorProfile = $user?->getInternalProfile();
-
-        $consultasPendientes = $doctorProfile
-            ? $consultaRepository->findPendingAppointmentsForDoctor($doctorProfile, ConsultaEstados::PENDING)
-            : [];
-
-        $citasProgramadas = $doctorProfile
-            ? $citasRepository->findPendingExpectedAppointmentsForDoctor($doctorProfile, new \DateTime('today'))
-            : [];
-
-        return $this->render('consulta/index.html.twig', [
-            'entities' => $consultasPendientes,
-            'citasProgramadas' => $citasProgramadas,
-            'isPendingView' => true,
-            'doctorProfile' => $doctorProfile,
-        ]);
+    public function indexPendientes(): Response
+    {
+        return $this->redirectToRoute('app_consulta_index', ['state' => 'jornada'], Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/active', name: 'app_consulta_activas_index', methods: ['GET'])]
-    public function indexActivas(ConsultaRepository $consultaRepository, EntityManagerInterface $entityManager): Response
+    public function indexActivas(): Response
     {
-        $user = $entityManager->getRepository(User::class)->find($this->getUser());
-        $doctorProfile = $user?->getInternalProfile();
-
-        return $this->render('consulta/index.html.twig', [
-            'entities' => $doctorProfile ? $consultaRepository->findPendingAppointmentsForDoctor($doctorProfile, ConsultaEstados::ACTIVE) : [],
-            'citasProgramadas' => [],
-            'isPendingView' => false,
-        ]);
+        return $this->redirectToRoute('app_consulta_index', ['state' => 'active'], Response::HTTP_SEE_OTHER);
     }
 
-    #[Route(name: 'app_consulta_index', methods: ['GET'])]
-    public function index(ConsultaRepository $consultaRepository, EntityManagerInterface $entityManager): Response
-    {
+    #[Route(name: 'app_consulta_index', methods: ['GET', 'POST'])]
+    public function index(
+        Request $request,
+        ConsultaRepository $consultaRepository,
+        CitasRepository $citasRepository,
+        EntityManagerInterface $entityManager,
+        DataTableFactory $dataTableFactory
+    ): Response {
+        $allowedStates = ['jornada', 'active', 'pending', 'finished', 'canceled', 'all'];
+        $rawState = $request->query->get('state', 'jornada');
+        $state = is_string($rawState) && in_array($rawState, $allowedStates, true) ? $rawState : 'jornada';
+        $isHistoricalView = in_array($state, ['finished', 'canceled', 'all'], true);
+
+        [$startDate, $endDate, $isAllRange, $presetDates] = $this->resolveHistoryDateRange($request);
+
         $user = $entityManager->getRepository(User::class)->find($this->getUser());
         $doctorProfile = $user?->getInternalProfile();
 
+        $table = $dataTableFactory->createFromType(ConsultaTableType::class, [
+            'doctorProfile' => $doctorProfile,
+            'state' => $isHistoricalView ? $state : 'finished',
+            'startDate' => $startDate,
+            'endDate' => $endDate,
+        ], ['pageLength' => 10])->handleRequest($request);
+
+        if ($table->isCallback()) {
+            return $table->getResponse();
+        }
+
+        if ($request->isMethod('POST')) {
+            throw new MethodNotAllowedHttpException(['GET'], 'Método POST no permitido fuera de callbacks DataTables.');
+        }
+
+        $tz = new \DateTimeZone('America/Caracas');
+        $todayStart = new \DateTime('today 00:00:00', $tz);
+        $todayEnd = new \DateTime('today 23:59:59', $tz);
+
+        $counts = $doctorProfile
+            ? $consultaRepository->getSummaryCountsForDoctor($doctorProfile, $todayStart, $todayEnd)
+            : ['active' => 0, 'pending' => 0, 'finished' => 0, 'canceled' => 0, 'total' => 0, 'finishedToday' => 0];
+
+        $citasProgramadas = $doctorProfile
+            ? $citasRepository->findPendingExpectedAppointmentsForDoctor($doctorProfile, $todayStart)
+            : [];
+
+        $activeConsultas = ($doctorProfile && in_array($state, ['jornada', 'active'], true))
+            ? $consultaRepository->findQueueByStateForDoctor($doctorProfile, ConsultaEstados::ACTIVE, 'DESC')
+            : [];
+
+        $pendingConsultas = ($doctorProfile && in_array($state, ['jornada', 'pending'], true))
+            ? $consultaRepository->findQueueByStateForDoctor($doctorProfile, ConsultaEstados::PENDING, 'ASC')
+            : [];
+
         return $this->render('consulta/index.html.twig', [
-            'entities' => $doctorProfile ? $consultaRepository->findPendingAppointmentsForDoctor($doctorProfile, ConsultaEstados::FINISHED) : [],
-            'citasProgramadas' => [],
-            'isPendingView' => false,
+            'currentState' => $state,
+            'isHistoricalView' => $isHistoricalView,
+            'doctorProfile' => $doctorProfile,
+            'counts' => $counts,
+            'activeConsultas' => $activeConsultas,
+            'pendingConsultas' => $pendingConsultas,
+            'citasProgramadas' => $citasProgramadas,
+            'datatable' => $table,
+            'startDate' => $startDate?->format('Y-m-d') ?? '',
+            'endDate' => $endDate?->format('Y-m-d') ?? '',
+            'isAllRange' => $isAllRange,
+            'presetDates' => $presetDates,
         ]);
     }
 
@@ -95,6 +130,7 @@ final class ConsultaController extends AbstractController
     public function newPending(Request $request, EntityManagerInterface $entityManager, AuditService $auditService): Response
     {
         $consultum = new Consulta();
+        $consultum->setFechaInicio(new \DateTime('now', new \DateTimeZone('UTC')));
         $form = $this->createForm(ConsultaPendingType::class, $consultum);
         $form->handleRequest($request);
 
@@ -107,7 +143,7 @@ final class ConsultaController extends AbstractController
             ]);
             if ($checkConsulta) {
                 $this->addFlash('error', 'Este paciente ya se encuentra en la sala de espera.');
-                return $this->redirectToRoute('app_consulta_pendientes_index', [], Response::HTTP_SEE_OTHER);
+                return $this->redirectToRoute('app_consulta_index', [], Response::HTTP_SEE_OTHER);
             }
 
             $user = $entityManager->getRepository(User::class)->find($this->getUser());
@@ -125,7 +161,7 @@ final class ConsultaController extends AbstractController
             $entityManager->flush();
 
             $this->addFlash('success', 'Consulta Programada.');
-            return $this->redirectToRoute('app_consulta_pendientes_index', [], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('app_consulta_index', [], Response::HTTP_SEE_OTHER);
         }
 
         return $this->render('consulta/new.html.twig', [
@@ -139,6 +175,7 @@ final class ConsultaController extends AbstractController
     public function newActive(Request $request, EntityManagerInterface $entityManager, AuditService $auditService): Response
     {
         $consultum = new Consulta();
+        $consultum->setFechaInicio(new \DateTime('now', new \DateTimeZone('UTC')));
         $form = $this->createForm(ConsultaActiveType::class, $consultum);
         $form->handleRequest($request);
 
@@ -153,7 +190,7 @@ final class ConsultaController extends AbstractController
             ]);
             if ($checkConsulta) {
                 $this->addFlash('error', 'Este paciente ya tiene una consulta en progreso.');
-                return $this->redirectToRoute('app_consulta_activas_index', [], Response::HTTP_SEE_OTHER);
+                return $this->redirectToRoute('app_consulta_index', ['state' => 'active'], Response::HTTP_SEE_OTHER);
             }
 
             $checkDoctorConsulta = $entityManager->getRepository(Consulta::class)->findOneBy([
@@ -163,7 +200,7 @@ final class ConsultaController extends AbstractController
             ]);
             if ($checkDoctorConsulta) {
                 $this->addFlash('error', 'No puedes iniciar una nueva consulta porque ya tienes otra en progreso. Por favor, finalízala primero.');
-                return $this->redirectToRoute('app_consulta_activas_index', [], Response::HTTP_SEE_OTHER);
+                return $this->redirectToRoute('app_consulta_index', ['state' => 'active'], Response::HTTP_SEE_OTHER);
             }
 
             $consultum->setDoctor($user->getInternalProfile());
@@ -208,7 +245,7 @@ final class ConsultaController extends AbstractController
 
         if (!$targetDoctorId || empty($motivo)) {
             $this->addFlash('error', 'Debe seleccionar el médico sustituto y especificar el motivo de contingencia.');
-            return $this->redirectToRoute('app_consulta_pendientes_index');
+            return $this->redirectToRoute('app_consulta_index');
         }
 
         $user = $em->getRepository(User::class)->find($this->getUser());
@@ -221,13 +258,13 @@ final class ConsultaController extends AbstractController
 
         if (!$originDoctor) {
             $this->addFlash('error', 'No se encontró el perfil del médico origen.');
-            return $this->redirectToRoute('app_consulta_pendientes_index');
+            return $this->redirectToRoute('app_consulta_index');
         }
 
         $targetDoctor = $em->getRepository(InternalProfile::class)->find($targetDoctorId);
         if (!$targetDoctor) {
             $this->addFlash('error', 'El médico de destino seleccionado no es válido.');
-            return $this->redirectToRoute('app_consulta_pendientes_index');
+            return $this->redirectToRoute('app_consulta_index');
         }
 
         try {
@@ -244,7 +281,7 @@ final class ConsultaController extends AbstractController
             $this->addFlash('error', 'Error al ejecutar contingencia masiva: ' . $e->getMessage());
         }
 
-        return $this->redirectToRoute('app_consulta_pendientes_index');
+        return $this->redirectToRoute('app_consulta_index');
     }
 
     #[Route('/{id}/reassign', name: 'app_consulta_reassign', methods: ['POST'])]
@@ -254,18 +291,20 @@ final class ConsultaController extends AbstractController
         AppointmentReassignService $reassignService,
         EntityManagerInterface $em
     ): Response {
+        $this->assertConsultaAccess($consulta, $em);
+
         $doctorId = $request->request->get('doctor_id');
         $motivo = trim($request->request->get('motivo_reasignacion', ''));
 
         if (!$doctorId || empty($motivo)) {
             $this->addFlash('error', 'Debe seleccionar un médico de destino y proporcionar un motivo obligatorio.');
-            return $this->redirectToRoute('app_consulta_pendientes_index');
+            return $this->redirectToRoute('app_consulta_index');
         }
 
         $newDoctor = $em->getRepository(InternalProfile::class)->find($doctorId);
         if (!$newDoctor) {
             $this->addFlash('error', 'El médico seleccionado no es válido.');
-            return $this->redirectToRoute('app_consulta_pendientes_index');
+            return $this->redirectToRoute('app_consulta_index');
         }
 
         try {
@@ -276,12 +315,14 @@ final class ConsultaController extends AbstractController
             $this->addFlash('error', 'Error al derivar paciente: ' . $e->getMessage());
         }
 
-        return $this->redirectToRoute('app_consulta_pendientes_index');
+        return $this->redirectToRoute('app_consulta_index');
     }
 
     #[Route('/{id}', name: 'app_consulta_show', methods: ['GET'])]
     public function show(Consulta $consultum, EntityManagerInterface $entityManager): Response
     {
+        $this->assertConsultaAccess($consultum, $entityManager);
+
         $paciente = $consultum->getPaciente();
 
         //vitales
@@ -340,13 +381,27 @@ final class ConsultaController extends AbstractController
     #[Route('/{id}/edit', name: 'app_consulta_edit', methods: ['GET', 'POST'])]
     public function edit(Request $request, Consulta $consultum, EntityManagerInterface $entityManager): Response
     {
+        $this->assertConsultaAccess($consultum, $entityManager);
+
+        if ($consultum->getEstadoConsulta() !== ConsultaEstados::PENDING) {
+            $this->addFlash('warning', 'Solo es posible editar consultas en espera (pendientes).');
+            return $this->redirectToRoute('app_consulta_show', ['id' => $consultum->getId()], Response::HTTP_SEE_OTHER);
+        }
+
+        if ($consultum->getFechaInicio() !== null && $consultum->getFechaInicio()->getTimezone()->getName() !== 'UTC') {
+            $normalizedFecha = clone $consultum->getFechaInicio();
+            $normalizedFecha->setTimezone(new \DateTimeZone('UTC'));
+            $consultum->setFechaInicio($normalizedFecha);
+        }
+
         $form = $this->createForm(ConsultaPendingType::class, $consultum);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             $entityManager->flush();
 
-            return $this->redirectToRoute('app_consulta_index', [], Response::HTTP_SEE_OTHER);
+            $this->addFlash('success', 'Consulta actualizada exitosamente.');
+            return $this->redirectToRoute('app_consulta_show', ['id' => $consultum->getId()], Response::HTTP_SEE_OTHER);
         }
 
         return $this->render('consulta/edit.html.twig', [
@@ -358,6 +413,13 @@ final class ConsultaController extends AbstractController
     #[Route('/{id}/iniciar', name: 'app_consulta_iniciar', methods: ['POST'])]
     public function iniciar(Consulta $consulta, EntityManagerInterface $em, AuditService $auditService): Response
     {
+        $doctorProfile = $this->assertConsultaAccess($consulta, $em);
+
+        if ($consulta->getEstadoConsulta() !== ConsultaEstados::PENDING) {
+            $this->addFlash('warning', 'Solo es posible iniciar consultas que se encuentran en espera (pendientes).');
+            return $this->redirectToRoute('app_consulta_show', ['id' => $consulta->getId()], Response::HTTP_SEE_OTHER);
+        }
+
         $checkConsulta = $em->getRepository(Consulta::class)->findOneBy([
             'status' => $em->getRepository(StatusRecord::class)->getActive(),
             'estadoConsulta' => ConsultaEstados::ACTIVE,
@@ -365,22 +427,27 @@ final class ConsultaController extends AbstractController
         ]);
         if ($checkConsulta) {
             $this->addFlash('error', 'Este paciente ya tiene una consulta en progreso.');
-            return $this->redirectToRoute('app_consulta_activas_index', [], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('app_consulta_index', ['state' => 'active'], Response::HTTP_SEE_OTHER);
         }
 
-        $user = $em->getRepository(User::class)->find($this->getUser());
-        $checkDoctorConsulta = $em->getRepository(Consulta::class)->findOneBy([
-            'status' => $em->getRepository(StatusRecord::class)->getActive(),
-            'estadoConsulta' => ConsultaEstados::ACTIVE,
-            'doctor' => $user->getInternalProfile(),
-        ]);
-        if ($checkDoctorConsulta) {
-            $this->addFlash('error', 'No puedes iniciar una nueva consulta porque ya tienes otra en progreso. Por favor, finalízala primero.');
-            return $this->redirectToRoute('app_consulta_pendientes_index', [], Response::HTTP_SEE_OTHER);
+        if ($doctorProfile !== null) {
+            $checkDoctorConsulta = $em->getRepository(Consulta::class)->findOneBy([
+                'status' => $em->getRepository(StatusRecord::class)->getActive(),
+                'estadoConsulta' => ConsultaEstados::ACTIVE,
+                'doctor' => $doctorProfile,
+            ]);
+            if ($checkDoctorConsulta) {
+                $this->addFlash('error', 'No puedes iniciar una nueva consulta porque ya tienes otra en progreso. Por favor, finalízala primero.');
+                return $this->redirectToRoute('app_consulta_index', [], Response::HTTP_SEE_OTHER);
+            }
+        }
+
+        if ($consulta->getDoctor() === null && $doctorProfile !== null) {
+            $consulta->setDoctor($doctorProfile);
         }
 
         $consulta->setEstadoConsulta(ConsultaEstados::ACTIVE);
-        $consulta->setFechaInicio(new \DateTime('now'));
+        $consulta->setFechaInicio(new \DateTime('now', new \DateTimeZone('UTC')));
         $em->persist($consulta);
 
         $auditService->persistAudit(
@@ -399,8 +466,15 @@ final class ConsultaController extends AbstractController
     #[Route('/{id}/finalizar', name: 'app_consulta_finalizar', methods: ['POST'])]
     public function finalizar(Consulta $consulta, EntityManagerInterface $em, AuditService $auditService): Response
     {
+        $this->assertConsultaAccess($consulta, $em);
+
+        if ($consulta->getEstadoConsulta() !== ConsultaEstados::ACTIVE) {
+            $this->addFlash('warning', 'Solo es posible finalizar consultas que se encuentran en progreso.');
+            return $this->redirectToRoute('app_consulta_show', ['id' => $consulta->getId()], Response::HTTP_SEE_OTHER);
+        }
+
         $consulta->setEstadoConsulta(ConsultaEstados::FINISHED);
-        $consulta->setFechaFin(new \DateTime('now'));
+        $consulta->setFechaFin(new \DateTime('now', new \DateTimeZone('UTC')));
         $em->persist($consulta);
 
         $cita = $em->getRepository(Citas::class)->findOneBy([
@@ -430,6 +504,13 @@ final class ConsultaController extends AbstractController
     #[Route('/{id}/cancel', name: 'app_consulta_cancel', methods: ['GET', 'POST'])]
     public function cancel(Request $request, Consulta $consultum, EntityManagerInterface $entityManager, AuditService $auditService): Response
     {
+        $this->assertConsultaAccess($consultum, $entityManager);
+
+        if ($consultum->getEstadoConsulta() !== ConsultaEstados::PENDING) {
+            $this->addFlash('warning', 'No es posible cancelar una consulta en progreso, finalizada o cancelada.');
+            return $this->redirectToRoute('app_consulta_show', ['id' => $consultum->getId()], Response::HTTP_SEE_OTHER);
+        }
+
         $form = $this->createForm(ConsultaCancelType::class, $consultum);
         $form->handleRequest($request);
 
@@ -458,13 +539,115 @@ final class ConsultaController extends AbstractController
     }
 
     #[Route('/{id}', name: 'app_consulta_delete', methods: ['POST'])]
+    #[IsGranted('ROLE_ADMIN')]
     public function delete(Request $request, Consulta $consultum, EntityManagerInterface $entityManager): Response
     {
         if ($this->isCsrfTokenValid('delete'.$consultum->getId(), $request->getPayload()->getString('_token'))) {
-            $entityManager->remove($consultum);
+            $statusRepo = $entityManager->getRepository(StatusRecord::class);
+            $activeStatus = $statusRepo->getActive();
+
+            if (
+                $consultum->getStatus()?->getId() !== $activeStatus?->getId()
+                || !in_array($consultum->getEstadoConsulta(), [ConsultaEstados::PENDING, ConsultaEstados::CANCELED], true)
+                || $consultum->getCita() !== null
+                || !$consultum->getVitales()->isEmpty()
+            ) {
+                $this->addFlash('error', 'No es posible eliminar una consulta en curso, finalizada o con citas/vitales asociados.');
+                return $this->redirectToRoute('app_consulta_index', [], Response::HTTP_SEE_OTHER);
+            }
+
+            $consultum->setStatus($statusRepo->getRemove());
             $entityManager->flush();
+            $this->addFlash('success', 'Consulta eliminada del listado operativo.');
         }
 
         return $this->redirectToRoute('app_consulta_index', [], Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * Valida que la consulta esté activa en StatusRecord y pertenezca al alcance del médico autenticado (o ROLE_ADMIN).
+     */
+    private function assertConsultaAccess(Consulta $consulta, EntityManagerInterface $em): ?InternalProfile
+    {
+        $activeStatus = $em->getRepository(StatusRecord::class)->getActive();
+        if ($consulta->getStatus()?->getId() !== $activeStatus?->getId()) {
+            throw $this->createNotFoundException('La consulta solicitada no se encuentra disponible.');
+        }
+
+        $user = $em->getRepository(User::class)->find($this->getUser());
+        $doctorProfile = $user?->getInternalProfile();
+
+        if ($this->isGranted('ROLE_ADMIN')) {
+            return $doctorProfile;
+        }
+
+        if (!$doctorProfile) {
+            throw $this->createAccessDeniedException('Su cuenta no posee un perfil médico activo.');
+        }
+
+        $assignedDoctor = $consulta->getDoctor();
+        if ($assignedDoctor !== null) {
+            if ($assignedDoctor->getId() !== $doctorProfile->getId()) {
+                throw $this->createAccessDeniedException('No tiene permisos para acceder a esta consulta.');
+            }
+
+            return $doctorProfile;
+        }
+
+        $especialidad = $consulta->getEspecialidad();
+        if ($especialidad === null || !$doctorProfile->getEspecialidades()->contains($especialidad)) {
+            throw $this->createAccessDeniedException('No tiene permisos para acceder a esta consulta.');
+        }
+
+        return $doctorProfile;
+    }
+
+    /**
+     * Resuelve el rango de fechas del histórico SSP (Últimos 30 días por defecto o todo si range=all).
+     *
+     * @return array{0: ?\DateTime, 1: ?\DateTime, 2: bool, 3: array<string, string>}
+     */
+    private function resolveHistoryDateRange(Request $request): array
+    {
+        $tz = new \DateTimeZone('America/Caracas');
+        $today = new \DateTime('today', $tz);
+        $presetDates = [
+            'today' => $today->format('Y-m-d'),
+            'last7Start' => (clone $today)->modify('-6 days')->format('Y-m-d'),
+            'last30Start' => (clone $today)->modify('-29 days')->format('Y-m-d'),
+            'monthStart' => $today->format('Y-m-01'),
+        ];
+
+        if ($request->query->get('range') === 'all') {
+            return [null, null, true, $presetDates];
+        }
+
+        $defaultStart = (clone $today)->modify('-29 days');
+        $startDate = $this->parseStrictYmd($request->query->get('startDate'), $defaultStart, false, $tz);
+        $endDate = $this->parseStrictYmd($request->query->get('endDate'), $today, true, $tz);
+
+        if ($startDate > $endDate) {
+            [$startDate, $endDate] = [
+                (clone $endDate)->setTime(0, 0, 0),
+                (clone $startDate)->setTime(23, 59, 59),
+            ];
+        }
+
+        return [$startDate, $endDate, false, $presetDates];
+    }
+
+    private function parseStrictYmd(mixed $raw, \DateTime $fallback, bool $endOfDay, \DateTimeZone $tz): \DateTime
+    {
+        if (!is_string($raw) || trim($raw) === '') {
+            $dt = clone $fallback;
+        } else {
+            $trimmed = trim($raw);
+            $parsed = \DateTime::createFromFormat('!Y-m-d', $trimmed, $tz);
+            $errors = \DateTime::getLastErrors();
+            $hasErrors = is_array($errors) && ($errors['warning_count'] > 0 || $errors['error_count'] > 0);
+            $dt = ($parsed && !$hasErrors && $parsed->format('Y-m-d') === $trimmed) ? $parsed : clone $fallback;
+        }
+
+        return $endOfDay ? $dt->setTime(23, 59, 59) : $dt->setTime(0, 0, 0);
     }
 }

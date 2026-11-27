@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\Consulta;
 use App\Entity\PacienteEnfermedades;
 use App\Enum\AuditTipos;
+use App\Enum\ConsultaEstados;
 use App\Form\PacienteEnfermedadesType;
 use App\Repository\PacienteEnfermedadesRepository;
 use App\Service\AuditService;
@@ -25,9 +26,14 @@ final class PacienteEnfermedadesController extends AbstractController
         ]);
     }
 
-    #[Route('{id}/new-consulta', name: 'app_paciente_enfermedades_new_consulta', methods: ['GET', 'POST'])]
+    #[Route('/{id}/new-consulta', name: 'app_paciente_enfermedades_new_consulta', methods: ['GET', 'POST'])]
     public function newConsulta(Request $request, EntityManagerInterface $entityManager, Consulta $consulta, AuditService $auditService): Response
     {
+        if ($consulta->getEstadoConsulta() !== ConsultaEstados::ACTIVE) {
+            $this->addFlash('warning', 'Solo es posible registrar enfermedades cuando la consulta está activa.');
+            return $this->redirectToRoute('app_consulta_show', ['id' => $consulta->getId()], Response::HTTP_SEE_OTHER);
+        }
+
         $pacienteEnfermedade = new PacienteEnfermedades();
         $form = $this->createForm(PacienteEnfermedadesType::class, $pacienteEnfermedade);
         $form->handleRequest($request);
@@ -70,6 +76,11 @@ final class PacienteEnfermedadesController extends AbstractController
     #[Route('/{id}/edit-consulta/{consulta}', name: 'app_paciente_enfermedades_edit_consulta', methods: ['GET', 'POST'])]
     public function editConsulta(Request $request, PacienteEnfermedades $pacienteEnfermedade, EntityManagerInterface $entityManager, Consulta $consulta, AuditService $auditService): Response
     {
+        if ($consulta->getEstadoConsulta() !== ConsultaEstados::ACTIVE) {
+            $this->addFlash('warning', 'Solo es posible editar enfermedades cuando la consulta está activa.');
+            return $this->redirectToRoute('app_consulta_show', ['id' => $consulta->getId()], Response::HTTP_SEE_OTHER);
+        }
+
         $form = $this->createForm(PacienteEnfermedadesType::class, $pacienteEnfermedade);
         $form->handleRequest($request);
 

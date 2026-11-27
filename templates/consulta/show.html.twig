@@ -1,165 +1,347 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Consulta{% endblock %}
+{% block title %}Consulta #{{ consultum.id }} · {{ paciente.nombre }} {{ paciente.apellido }}{% endblock %}
 
 {% block titlewrap %}
-    Detalles
+    Espacio de Trabajo Clínico
 {% endblock %}
 
 {% block breadcrumb %}
     <li class="breadcrumb-item"><a href="{{ path('app_consulta_index') }}">Consultas</a></li>
-    <li class="breadcrumb-item active" aria-current="page">Detalles Consulta</li>
+    <li class="breadcrumb-item active" aria-current="page">Consulta #{{ consultum.id }}</li>
 {% endblock %}
 
 {% block body %}
+{% set estadoCode = consultum.estadoConsulta.value %}
+{% set estadoBadge = consultum.consultaEstadosBadgeConfig %}
+{% set tipoBadge = consultum.consultaTiposBadgeConfig %}
+{% set pacNombre = paciente.nombre ~ ' ' ~ paciente.apellido %}
+
+<div class="apple-portal-container" data-controller="auto-animate">
     {% for label, messages in app.flashes %}
+        {% set alertVariant = label == 'error' ? 'danger' : label %}
+        {% set alertIcon = alertVariant == 'success' ? 'bi-check-circle-fill' : (alertVariant == 'danger' ? 'bi-exclamation-octagon-fill' : (alertVariant == 'warning' ? 'bi-exclamation-triangle-fill' : 'bi-info-circle-fill')) %}
         {% for message in messages %}
-            <div class="alert alert-{{ label }} alert-dismissible fade show" role="alert">
-                <i class="bi bi-info-circle-fill me-2"></i> {{ message }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <div class="apple-alert apple-alert-{{ alertVariant }} alert-dismissible fade show mb-4" role="alert">
+                <i class="bi {{ alertIcon }}" aria-hidden="true"></i>
+                <div class="flex-grow-1">{{ message }}</div>
+                <button type="button" class="btn-close apple-alert-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
             </div>
         {% endfor %}
     {% endfor %}
-    <div class="row">
-        <div class="col-md-12">
-                        <div class="card card-primary card-outline">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <h3 class="card-title mb-0">Espacio de Trabajo: {{ paciente.nombre }} {{ paciente.apellido }}</h3>
-                    <div>
-                        {% if consultum.estadoConsulta.value == 'active' %}
-                            <form action="{{ path('app_consulta_finalizar', {'id': consultum.id}) }}" method="POST" class="d-inline" data-controller="confirm-finalizar" data-action="submit->confirm-finalizar#confirm" data-confirm-finalizar-title-value="¿Desea Cerrar y Finalizar la Consulta?" data-confirm-finalizar-text-value="Una vez finalizada, pasara a formar parte del historial." data-confirm-finalizar-confirm-button-text-value="Si, finalizar">
-                                <button type="submit" class="btn btn-success fw-bold shadow-sm">
-                                    <i class="bi bi-check-circle-fill"></i> Finalizar Consulta
-                                </button>
-                            </form>
-                        {% elseif consultum.estadoConsulta.value == 'pending' %}
-                            <form action="{{ path('app_consulta_iniciar', {'id': consultum.id}) }}" method="POST" class="d-inline" data-controller="confirm-finalizar" data-action="submit->confirm-finalizar#confirm" data-confirm-finalizar-title-value="¿Desea Iniciar la Consulta?" data-confirm-finalizar-text-value="Una vez iniciada, debe ser terminada." data-confirm-finalizar-confirm-button-text-value="Si, iniciar consulta">
-                                <button type="submit" class="btn btn-primary fw-bold shadow-sm">
-                                    <i class="bi bi-play-circle-fill"></i> Iniciar Consulta
-                                </button>
-                            </form>
-                        {% else %}
-                            <span class="badge bg-secondary">Consulta Finalizada</span>
+
+    {% if paciente.fallecido %}
+        <div class="apple-alert apple-alert-danger mb-4" role="alert">
+            <i class="bi bi-exclamation-triangle-fill fs-4 flex-shrink-0" aria-hidden="true"></i>
+            <div class="flex-grow-1">
+                <h5 class="fw-bold mb-1">ALERTA CLÍNICA: PACIENTE FALLECIDO</h5>
+                <p class="mb-0 small">
+                    Este paciente figura registrado como fallecido
+                    {% if paciente.fechaFallecimiento %}
+                        el <strong>{{ paciente.fechaFallecimiento|date('d/m/Y h:i A') }}</strong>.
+                    {% else %}
+                        en un proceso clínico previo.
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+    {% endif %}
+
+    {# 1. Cabecera y Contexto de la Consulta #}
+    <div class="apple-card p-3 p-md-4 mb-4">
+        <div class="d-flex flex-column flex-lg-row justify-content-between align-items-start align-items-lg-center gap-3 pb-3 mb-3 border-bottom border-secondary-subtle">
+            <div class="d-flex align-items-center gap-3 min-width-0">
+                <div class="apple-header-icon-badge" aria-hidden="true">
+                    <i class="bi bi-clipboard2-pulse-fill"></i>
+                </div>
+                <div class="min-width-0">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                        <h2 class="apple-table-title h4 m-0">Consulta #{{ consultum.id }}</h2>
+                        <span class="apple-role-pill {{ estadoBadge.class }}">{{ estadoBadge.label }}</span>
+                        <span class="apple-role-pill {{ tipoBadge.class }}">{{ tipoBadge.label }}</span>
+                        {% if consultum.especialidad %}
+                            {% set specColor = specialty_color(consultum.especialidad.nombre) %}
+                            <span class="apple-turno-spec-chip"
+                                  style="--chip-dot: {{ specColor.bg }}; --chip-bg: {{ specColor.softBg }};">
+                                <span class="apple-turno-spec-chip__dot" aria-hidden="true"></span>
+                                <span>{{ consultum.especialidad.nombre }}</span>
+                            </span>
                         {% endif %}
                     </div>
+                    <p class="text-secondary small m-0">
+                        {% if consultum.doctor %}
+                            Dr(a). {{ consultum.doctor.nombre }} {{ consultum.doctor.apellido }}
+                        {% else %}
+                            Médico por asignar
+                        {% endif %}
+                        &middot;
+                        <a href="{{ path('app_paciente_show', {'id': paciente.id}) }}" class="text-decoration-none fw-medium">
+                            Ver expediente completo del paciente <i class="bi bi-box-arrow-up-right small" aria-hidden="true"></i>
+                        </a>
+                    </p>
                 </div>
-                <div class="card-body">
-                    <div class="row">
-                        <div class="col-md-6">
-                            <div id="photo-container">
-                                {% if paciente.foto %}
-                                    {% set full_photo_path = paciente_photo_path ~ paciente.foto %}
-                                    <img
-                                        src="{{ asset(full_photo_path) | imagine_filter('patient_profile') }}"
-                                        alt="{{ paciente.nombre }} Profile Photo"
-                                        class="img-fluid"
-                                        style="cursor: pointer; height: auto; border-radius: 0%; width: 100%;"
-                                        data-original="{{ asset(full_photo_path) | imagine_filter('patient_viewer_full') }}"
-                                    >
-                                {% else %}
-                                    <p>No hay foto de perfil cargada.</p>
-                                {% endif %}
-                            </div>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
+                <a href="{{ path('app_consulta_index') }}"
+                   class="btn btn-secondary apple-btn-secondary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2"
+                   data-controller="apple-spring">
+                    <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                    <span>Volver</span>
+                </a>
+
+                {% if estadoCode == 'pending' %}
+                    <a href="{{ path('app_consulta_edit', {'id': consultum.id}) }}"
+                       class="btn btn-outline-primary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2"
+                       data-controller="apple-spring">
+                        <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                        <span>Editar</span>
+                    </a>
+                    <a href="{{ path('app_consulta_cancel', {'id': consultum.id}) }}"
+                       class="btn btn-outline-danger rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2"
+                       data-controller="apple-spring">
+                        <i class="bi bi-x-circle" aria-hidden="true"></i>
+                        <span>Cancelar</span>
+                    </a>
+                    <form action="{{ path('app_consulta_iniciar', {'id': consultum.id}) }}"
+                          method="POST"
+                          class="d-inline"
+                          data-controller="confirm-finalizar"
+                          data-action="submit->confirm-finalizar#confirm"
+                          data-confirm-finalizar-title-value="¿Desea Iniciar la Consulta?"
+                          data-confirm-finalizar-text-value="Se iniciará la atención médica de {{ pacNombre }}."
+                          data-confirm-finalizar-confirm-button-text-value="Sí, Iniciar">
+                        <button type="submit"
+                                class="btn btn-primary apple-btn-primary rounded-pill px-4 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+                                data-controller="apple-spring">
+                            <i class="bi bi-play-circle-fill" aria-hidden="true"></i>
+                            <span>Iniciar Consulta</span>
+                        </button>
+                    </form>
+                {% elseif estadoCode == 'active' %}
+                    <form action="{{ path('app_consulta_finalizar', {'id': consultum.id}) }}"
+                          method="POST"
+                          class="d-inline"
+                          data-controller="confirm-finalizar"
+                          data-action="submit->confirm-finalizar#confirm"
+                          data-confirm-finalizar-title-value="¿Desea Cerrar y Finalizar la Consulta?"
+                          data-confirm-finalizar-text-value="Una vez finalizada, pasará a formar parte del historial."
+                          data-confirm-finalizar-confirm-button-text-value="Sí, finalizar">
+                        <button type="submit"
+                                class="btn btn-success rounded-pill px-4 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+                                data-controller="apple-spring">
+                            <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                            <span>Finalizar Consulta</span>
+                        </button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+
+        {# Contexto temporal y origen de la consulta #}
+        <div class="apple-consulta-context-grid">
+            <div class="apple-consulta-context-item">
+                <span class="apple-consulta-context-label">Inicio / Ingreso</span>
+                <span class="apple-consulta-context-val apple-tabular-nums">
+                    {% if consultum.fechaInicio %}
+                        {{ consultum.fechaInicio|date('d/m/Y H:i') }}
+                        <span class="text-secondary fw-normal small">({{ consultum.fechaInicio|time_ago }})</span>
+                    {% else %}
+                        No registrado
+                    {% endif %}
+                </span>
+            </div>
+
+            <div class="apple-consulta-context-item">
+                <span class="apple-consulta-context-label">Cierre / Finalización</span>
+                <span class="apple-consulta-context-val apple-tabular-nums">
+                    {% if consultum.fechaFin %}
+                        {{ consultum.fechaFin|date('d/m/Y H:i') }}
+                        <span class="text-secondary fw-normal small">({{ consultum.fechaFin|time_ago }})</span>
+                    {% elseif estadoCode == 'canceled' %}
+                        <span class="text-danger">Cancelada</span>
+                    {% elseif estadoCode == 'active' %}
+                        <span class="text-primary">En progreso</span>
+                    {% else %}
+                        <span class="text-secondary">Pendiente</span>
+                    {% endif %}
+                </span>
+            </div>
+
+            <div class="apple-consulta-context-item">
+                <span class="apple-consulta-context-label">Origen / Cita Vinculada</span>
+                <span class="apple-consulta-context-val">
+                    {% if consultum.cita %}
+                        <a href="{{ path('app_citas_show', {'id': consultum.cita.id}) }}" class="text-decoration-none">
+                            Cita #{{ consultum.cita.id }}
+                        </a>
+                        {% if consultum.cita.solicitud and consultum.cita.solicitud.motivoConsulta %}
+                            <span class="text-secondary fw-normal d-block small text-truncate" title="{{ consultum.cita.solicitud.motivoConsulta }}">
+                                {{ consultum.cita.solicitud.motivoConsulta }}
+                            </span>
+                        {% endif %}
+                    {% else %}
+                        <span class="text-secondary fw-normal">Consulta directa</span>
+                    {% endif %}
+                </span>
+            </div>
+        </div>
+
+        {% if consultum.observacion %}
+            <div class="apple-alert apple-alert-{{ estadoCode == 'canceled' ? 'danger' : 'warning' }} mt-3 mb-0" role="note">
+                <i class="bi {{ estadoCode == 'canceled' ? 'bi-x-octagon-fill' : 'bi-journal-medical' }}" aria-hidden="true"></i>
+                <div>
+                    <strong class="d-block small text-uppercase">{{ estadoCode == 'canceled' ? 'Motivo de Cancelación' : 'Observación Clínica / Notas' }}</strong>
+                    <span class="text-break">{{ consultum.observacion }}</span>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    {# 2. Tarjeta de Identidad del Paciente (Apple Health Profile) #}
+    <div class="apple-card p-3 p-md-4 mb-4">
+        <div class="row g-4 align-items-center">
+            <div class="col-12 col-md-4 col-lg-3 text-center text-md-start">
+                <div id="photo-container" class="apple-avatar-wrapper shadow-sm mx-auto mx-md-0" style="max-width: 170px;">
+                    {% if paciente.foto %}
+                        {% set full_photo_path = paciente_photo_path ~ paciente.foto %}
+                        <button type="button"
+                                class="btn p-0 border-0 w-100 h-100 d-block bg-transparent"
+                                data-controller="apple-image-viewer"
+                                data-apple-image-viewer-url-value="{{ asset(full_photo_path) | imagine_filter('patient_viewer_full') }}"
+                                data-apple-image-viewer-title-value="{{ pacNombre }}"
+                                data-action="click->apple-image-viewer#open"
+                                aria-label="Ampliar fotografía de {{ pacNombre }}">
+                            <img
+                                src="{{ asset(full_photo_path) | imagine_filter('patient_profile') }}"
+                                alt="Fotografía de {{ pacNombre }}"
+                                class="img-fluid"
+                                data-apple-image-viewer-target="thumb">
+                        </button>
+                    {% else %}
+                        <div class="apple-avatar-placeholder" aria-hidden="true">
+                            <i class="bi bi-person-fill"></i>
                         </div>
-                        <div class="col-md-6">
-                            <div class="col-md-12">
-                                <h2>
-                                    {{ paciente.nombre }} {{ paciente.apellido }}
-                                    {% if paciente.sexo == 'M' %}
-                                        <i class="bi bi-gender-male" style="color: #2563EB"></i>
-                                    {% else %}
-                                        <i class="bi bi-gender-female" style="color: darkmagenta"></i>
-                                    {% endif %}
-                                </h2>
+                    {% endif %}
+                </div>
+            </div>
 
-                                <h4>
-                                    {{ paciente.fechaNacimiento|calculate_age }} año(s) ( {{ paciente.fechaNacimiento|date('d-m-Y', false) }} )
-                                </h4>
+            <div class="col-12 col-md-8 col-lg-9">
+                <div class="d-flex flex-wrap align-items-baseline gap-2 mb-1">
+                    <h2 class="apple-patient-name mb-0">{{ pacNombre }}</h2>
+                    {% if paciente.sexo == 'M' %}
+                        <i class="bi bi-gender-male fs-4 text-primary" title="Masculino" aria-label="Masculino"></i>
+                    {% else %}
+                        <i class="bi bi-gender-female fs-4 text-danger" title="Femenino" aria-label="Femenino"></i>
+                    {% endif %}
+                </div>
 
-                                <h4>
-                                    <span class="badge rounded-pill text-bg-secondary">{{ paciente.tipoDocumento|title }} - {{ paciente.cedula|number_format(0, '', '.') }}</span>
-                                </h4>
+                <div class="apple-patient-meta mb-2 apple-tabular-nums">
+                    <i class="bi bi-calendar3 me-1" aria-hidden="true"></i>
+                    {{ paciente.fechaNacimiento|calculate_age }} años &middot; Nacimiento: {{ paciente.fechaNacimiento|date('d/m/Y', false) }}
+                </div>
 
-                                <h4>
-                                    <span class="badge rounded-pill text-bg-danger">
-                                        <i class="fa-solid fa-droplet"></i>
-                                        {{ paciente.sangreTipo.readableText }}
-                                    </span>
-                                </h4>
+                <div class="apple-chip-group mb-3">
+                    <span class="apple-chip chip-primary apple-tabular-nums">
+                        <i class="bi bi-person-vcard" aria-hidden="true"></i>
+                        {{ paciente.tipoDocumento|title }} &middot; {{ paciente.cedula ? paciente.cedula|number_format(0, '', '.') : 'N/A' }}
+                    </span>
+                    <span class="apple-chip chip-danger">
+                        <i class="fa-solid fa-droplet" aria-hidden="true"></i>
+                        Grupo: {{ paciente.sangreTipo.readableText }}
+                    </span>
+                    {% if paciente.hasMarcaPaso %}
+                        <span class="apple-chip text-warning border-warning-subtle bg-warning-subtle">
+                            <i class="bi bi-heart-pulse-fill" aria-hidden="true"></i> Portador de Marcapasos
+                        </span>
+                    {% endif %}
+                    {% if paciente.externalProfile is not null %}
+                        <span class="apple-chip text-success border-success-subtle bg-success-subtle">
+                            <i class="bi bi-check-circle-fill" aria-hidden="true"></i> Expediente Vinculado
+                        </span>
+                    {% elseif paciente.codigoVinculacion and paciente.codigoVinculacionExpiresAt and paciente.codigoVinculacionExpiresAt > date() %}
+                        <span class="apple-chip chip-primary apple-tabular-nums">
+                            <i class="bi bi-key-fill" aria-hidden="true"></i> Código Web: {{ paciente.codigoVinculacion }}
+                        </span>
+                    {% else %}
+                        <span class="apple-chip text-warning border-warning-subtle bg-warning-subtle">
+                            <i class="bi bi-link-45deg" aria-hidden="true"></i> Portal Web: Sin Vincular
+                        </span>
+                    {% endif %}
+                </div>
 
-                                <h4>
-                                    {% set badge = consultum.consultaTiposBadgeConfig %}
-                                    <span class="badge rounded-pill {{ badge.class }}">
-                                        {{ badge.label }}
-                                    </span>
-                                </h4>
-
-                                <h4>
-                                    {% set badge = consultum.consultaEstadosBadgeConfig %}
-                                    <span class="badge rounded-pill {{ badge.class }}">
-                                        {{ badge.label }}
-                                    </span>
-                                </h4>
-                            </div>
-                            <div class="accordion" id="accordionExample">
-                                <div class="accordion-item">
-                                    <h2 class="accordion-header">
-                                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseContact" aria-expanded="false" aria-controls="collapseContact">
-                                            <i class="bi bi-telephone" style="color: crimson"></i> &nbsp;Información de Contacto
-                                        </button>
-                                    </h2>
-                                    <div id="collapseContact" class="accordion-collapse collapse" data-bs-parent="#accordionExample" style="">
-                                        <div class="accordion-body">
-                                            <h4>
-                                                <i class="bi bi-telephone" style="color: crimson"></i> <i class="bi bi-arrow-right" style="color: grey"></i> {{ paciente.telefono }}
-                                            </h4>
-                                            <h4>
-                                                <i class="bi bi-envelope-at" style="color: dodgerblue"></i> <i class="bi bi-arrow-right" style="color: grey"></i> {{ paciente.correo }}
-                                            </h4>
+                <div class="accordion apple-accordion mt-3" id="accordionConsultaPaciente">
+                    <div class="accordion-item">
+                        <h3 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseContact" aria-expanded="false" aria-controls="collapseContact">
+                                <i class="bi bi-telephone text-primary me-2" aria-hidden="true"></i> Información de Contacto
+                            </button>
+                        </h3>
+                        <div id="collapseContact" class="accordion-collapse collapse" data-bs-parent="#accordionConsultaPaciente">
+                            <div class="accordion-body">
+                                <div class="row g-2">
+                                    <div class="col-sm-6">
+                                        <div class="text-secondary small">Teléfono móvil</div>
+                                        <div class="fw-semibold">
+                                            <i class="bi bi-phone text-muted me-1" aria-hidden="true"></i>
+                                            {{ paciente.telefono ? paciente.telefono : 'No registrado' }}
                                         </div>
                                     </div>
-                                </div>
-
-                                <div class="accordion-item">
-                                    <h2 class="accordion-header">
-                                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseDirect" aria-expanded="false" aria-controls="collapseDirect">
-                                            <i class="bi bi-building-fill" style="color: forestgreen"></i> &nbsp;Dirección
-                                        </button>
-                                    </h2>
-                                    <div id="collapseDirect" class="accordion-collapse collapse" data-bs-parent="#accordionExample" style="">
-                                        <div class="accordion-body">
-                                            {{ paciente.direccion }}
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="accordion-item">
-                                    <h2 class="accordion-header">
-                                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseMoreInfo" aria-expanded="false" aria-controls="collapseMoreInfo">
-                                            <i class="bi bi-three-dots-vertical"></i> &nbsp; Mas Información
-                                        </button>
-                                    </h2>
-                                    <div id="collapseMoreInfo" class="accordion-collapse collapse" data-bs-parent="#accordionExample" style="">
-                                        <div class="accordion-body">
-                                            Registrado el <strong>{{ paciente.created|date('d-m-Y') }}</strong> <i>({{ paciente.created|time_ago }})</i> por <strong>{{ paciente.uidCreate|public_username|title }}</strong>
+                                    <div class="col-sm-6">
+                                        <div class="text-secondary small">Correo electrónico</div>
+                                        <div class="fw-semibold text-break">
+                                            <i class="bi bi-envelope text-muted me-1" aria-hidden="true"></i>
+                                            {{ paciente.correo ? paciente.correo : 'No registrado' }}
                                         </div>
                                     </div>
                                 </div>
                             </div>
-
                         </div>
                     </div>
+
+                    <div class="accordion-item">
+                        <h3 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseDirect" aria-expanded="false" aria-controls="collapseDirect">
+                                <i class="bi bi-geo-alt text-success me-2" aria-hidden="true"></i> Ubicación y Domicilio
+                            </button>
+                        </h3>
+                        <div id="collapseDirect" class="accordion-collapse collapse" data-bs-parent="#accordionConsultaPaciente">
+                            <div class="accordion-body">
+                                <div class="text-secondary small mb-1">Zona geográfica</div>
+                                <div class="fw-medium mb-2">{{ paciente.sector ? paciente.sector.displayFullLocation : 'No especificada' }}</div>
+                                <div class="text-secondary small mb-1">Dirección exacta</div>
+                                <div class="fw-semibold">{{ paciente.direccion ? paciente.direccion : 'No registrada' }}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item">
+                        <h3 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseMoreInfo" aria-expanded="false" aria-controls="collapseMoreInfo">
+                                <i class="bi bi-hospital text-info me-2" aria-hidden="true"></i> Datos de Registro Hospitalario
+                            </button>
+                        </h3>
+                        <div id="collapseMoreInfo" class="accordion-collapse collapse" data-bs-parent="#accordionConsultaPaciente">
+                            <div class="accordion-body text-secondary">
+                                Registrado el <strong>{{ paciente.created|date('d/m/Y') }}</strong> <i>({{ paciente.created|time_ago }})</i>
+                                por <strong>{{ paciente.uidCreate|public_username|title }}</strong>.
+                            </div>
+                        </div>
+                    </div>
+
+                    {{ include('paciente/_web_access_accordion.html.twig', {
+                        'paciente': paciente,
+                        'accordionParentId': 'accordionConsultaPaciente',
+                        'consulta_id': consultum.id
+                    }) }}
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="col-md-12">
-        <div class="card card-primary card-outline mb-4">
-
-            {{ include('consulta/_showPacienteTabsCompressed.html.twig') }}
-        </div>
+    {# 3. Pestañas Clínicas y Administrativas #}
+    <div class="apple-card p-3 p-md-4 mb-4">
+        {{ include('consulta/_showPacienteTabsCompressed.html.twig') }}
     </div>
+</div>
 {% endblock %}
-
-

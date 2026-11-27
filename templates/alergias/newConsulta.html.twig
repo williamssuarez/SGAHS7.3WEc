@@ -3,19 +3,28 @@
 {% block title %}Nueva Alergia para {{ consultum.paciente.nombre|title }}{% endblock %}
 
 {% block titlewrap %}
-    Nueva Alergia para {{ consultum.paciente.nombre|title }}
+    Nueva Alergia
 {% endblock %}
 
 {% block breadcrumb %}
     <li class="breadcrumb-item"><a href="{{ path('app_consulta_index') }}">Consultas</a></li>
-    <li class="breadcrumb-item"><a href="{{ path('app_consulta_show', {'id': consultum.id}) }}">Detalles Consulta</a></li>
+    <li class="breadcrumb-item"><a href="{{ path('app_consulta_show', {'id': consultum.id}) }}">Consulta #{{ consultum.id }}</a></li>
     <li class="breadcrumb-item active" aria-current="page">Nueva Alergia</li>
 {% endblock %}
 
 {% block body %}
-    <div class="col-md-12">
-        <div class="card card-primary card-outline mb-4">
-            {{ include('alergias/_form.html.twig') }}
+<div class="apple-portal-container">
+    <div class="row justify-content-center">
+        <div class="col-12 col-lg-8 col-xl-7">
+            {{ include('alergias/_form.html.twig', {
+                'form_title': 'Registrar Alergia',
+                'form_subtitle': 'Documenta alergenos, manifestaciones clínicas y su nivel de severidad.',
+                'button_label': 'Guardar Alergia',
+                'context_patient': consultum.paciente,
+                'context_consulta': consultum,
+                'back_url': path('app_consulta_show', {'id': consultum.id})
+            }) }}
         </div>
     </div>
+</div>
 {% endblock %}

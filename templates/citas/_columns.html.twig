@@ -1,20 +1,62 @@
 {% if column.name == 'especialidad' %}
-    {{ row.especialidad.nombre }}
+    {% if row.especialidad %}
+        {% set specColor = specialty_color(row.especialidad.nombre) %}
+        <span class="apple-turno-spec-chip"
+              style="--chip-dot: {{ specColor.bg }}; --chip-bg: {{ specColor.softBg }};">
+            <span class="apple-turno-spec-chip__dot" aria-hidden="true"></span>
+            <span>{{ row.especialidad.nombre }}</span>
+        </span>
+    {% else %}
+        <span class="text-secondary small">Sin especialidad</span>
+    {% endif %}
 
 {% elseif column.name == 'doctor' %}
-    {{ row.doctor ? 'Dr(a). ' ~ row.doctor.nombre ~ ' ' ~ row.doctor.apellido : 'N/A' }}
+    {% if row.doctor %}
+        <span class="fw-medium">Dr(a). {{ row.doctor.nombre }} {{ row.doctor.apellido }}</span>
+    {% else %}
+        <span class="text-secondary small">Sin asignar</span>
+    {% endif %}
 
 {% elseif column.name == 'consultorio' %}
-    {{ row.consultorio.nombre }}
+    {% if row.consultorio %}
+        <span class="badge rounded-pill text-bg-secondary bg-opacity-25 text-body fw-medium">
+            {{ row.consultorio.nombre }}
+        </span>
+    {% else %}
+        <span class="text-secondary small">Sin asignar</span>
+    {% endif %}
 
 {% elseif column.name == 'paciente' %}
-    {{ row.paciente.nombre }} {{ row.paciente.apellido }}
+    {% if row.paciente %}
+        <div class="fw-semibold text-truncate" style="max-width: 220px;">
+            {{ row.paciente.nombre }} {{ row.paciente.apellido }}
+        </div>
+        {% if row.paciente.cedula %}
+            <div class="small text-secondary apple-tabular-nums">
+                {{ row.paciente.tipoDocumento ? row.paciente.tipoDocumento|upper ~ '-' : '' }}{{ row.paciente.cedula|number_format(0, '', '.') }}
+            </div>
+        {% endif %}
+    {% else %}
+        <span class="text-secondary small">N/D</span>
+    {% endif %}
 
 {% elseif column.name == 'fecha' %}
-    {{ row.fecha|date('d/m/Y', false) }}
+    {% set rowDateIso = row.fecha|date('Y-m-d', false) %}
+    {% set todayIso = 'now'|date('Y-m-d') %}
+    {% set tomorrowIso = 'now'|date_modify('+1 day')|date('Y-m-d') %}
+    <div class="d-inline-flex flex-wrap align-items-center gap-1 apple-tabular-nums text-nowrap">
+        <span>{{ row.fecha|date('d/m/Y', false) }}</span>
+        {% if rowDateIso == todayIso %}
+            <span class="badge rounded-pill text-bg-primary bg-opacity-10 text-primary">Hoy</span>
+        {% elseif rowDateIso == tomorrowIso %}
+            <span class="badge rounded-pill text-bg-info bg-opacity-10 text-info-emphasis">Mañana</span>
+        {% endif %}
+    </div>
 
 {% elseif column.name == 'horario' %}
-    {{ row.horaInicio|date('H:i', false) }} - {{ row.horaFin|date('H:i', false) }}
+    <span class="apple-tabular-nums text-nowrap fw-medium">
+        {{ row.horaInicio|date('H:i', false) }} &ndash; {{ row.horaFin|date('H:i', false) }}
+    </span>
 
 {% elseif column.name == 'estado' %}
     {% set badge = row.citasEstadosBadgeConfig %}
@@ -23,74 +65,139 @@
     </span>
 
 {% elseif column.name == 'acciones' %}
-    <a class="btn btn-secondary" href="{{ path('app_citas_show', {'id': row.id}) }}">Detalles</a>
-    {% if row.estadoCita.value == 'expected' %}
+    {% set filterState = app.request.query.get('state') %}
+    {% set filterStart = app.request.query.get('startDate') %}
+    {% set filterEnd = app.request.query.get('endDate') %}
+    {% set filterParams = {} %}
+    {% if filterState is not empty %}{% set filterParams = filterParams|merge({'state': filterState}) %}{% endif %}
+    {% if filterStart is not empty %}{% set filterParams = filterParams|merge({'startDate': filterStart}) %}{% endif %}
+    {% if filterEnd is not empty %}{% set filterParams = filterParams|merge({'endDate': filterEnd}) %}{% endif %}
+    {% set patientFullName = row.paciente ? (row.paciente.nombre ~ ' ' ~ row.paciente.apellido) : 'Paciente' %}
 
-        {# 1. CHECK-IN BUTTON: Only visible if the appointment is TODAY #}
-        {% if row.fecha|date('Y-m-d', false) == 'now'|date('Y-m-d') %}
-            <form action="{{ path('app_citas_checkin', {'id': row.id}) }}"
+    <div class="apple-citas-row-actions">
+        <a class="btn btn-sm btn-outline-secondary rounded-pill px-3"
+           href="{{ path('app_citas_show', filterParams|merge({'id': row.id})) }}"
+           aria-label="Ver detalles de la cita de {{ patientFullName }}">
+            Detalles
+        </a>
+
+        {% if row.estadoCita.value == 'expected' %}
+            {# 1. CHECK-IN BUTTON: Only visible if the appointment is TODAY #}
+            {% if row.fecha|date('Y-m-d', false) == 'now'|date('Y-m-d') %}
+                <form action="{{ path('app_citas_checkin', {'id': row.id}) }}"
+                      method="POST"
+                      data-controller="confirm-finalizar"
+                      data-action="submit->confirm-finalizar#confirm"
+                      data-confirm-finalizar-title-value="¿Confirmar Llegada?"
+                      data-confirm-finalizar-text-value="¿El paciente {{ row.paciente ? row.paciente.nombre : 'seleccionado' }} ya se encuentra en las instalaciones? Esto creará una consulta en la lista de espera del médico."
+                      data-confirm-finalizar-confirm-button-text-value="Sí, Ingresar"
+                      class="d-inline">
+                    <input type="hidden" name="redirect" value="app_citas_index_list">
+                    <input type="hidden" name="filter_state" value="{{ filterState|default('expected') }}">
+                    {% if filterStart is not empty %}<input type="hidden" name="filter_start_date" value="{{ filterStart }}">{% endif %}
+                    {% if filterEnd is not empty %}<input type="hidden" name="filter_end_date" value="{{ filterEnd }}">{% endif %}
+
+                    <button type="submit"
+                            class="btn btn-sm btn-success rounded-pill px-3 d-inline-flex align-items-center gap-1"
+                            aria-label="Anunciar llegada de {{ patientFullName }}">
+                        <i class="bi bi-person-check-fill" aria-hidden="true"></i>
+                        <span>Anunciar Llegada</span>
+                    </button>
+                </form>
+            {% endif %}
+
+            {# 2. CANCEL BUTTON: Visible for any 'expected' appointment, future or present #}
+            <form action="{{ path('app_citas_canceled', {'id': row.id}) }}"
                   method="POST"
-                  data-controller="confirm-finalizar"
-                  data-action="submit->confirm-finalizar#confirm"
-                  data-confirm-finalizar-title-value="¿Confirmar Llegada?"
-                  data-confirm-finalizar-text-value="¿El paciente {{ row.paciente.nombre }} ya se encuentra en las instalaciones? Esto creará una consulta en la lista de espera del médico."
-                  data-confirm-finalizar-confirm-button-text-value="Sí, Ingresar"
+                  data-controller="cancel-appointment"
+                  data-action="submit->cancel-appointment#confirm"
+                  data-cancel-appointment-patient-name-value="{{ patientFullName }}"
                   class="d-inline">
+                <input type="hidden" name="redirect" value="app_citas_index_list">
+                <input type="hidden" name="filter_state" value="{{ filterState|default('expected') }}">
+                {% if filterStart is not empty %}<input type="hidden" name="filter_start_date" value="{{ filterStart }}">{% endif %}
+                {% if filterEnd is not empty %}<input type="hidden" name="filter_end_date" value="{{ filterEnd }}">{% endif %}
 
-                <button type="submit" class="btn btn-success">
-                    <i class="bi bi-person-check-fill"></i> Anunciar Llegada
+                <button type="submit"
+                        class="btn btn-sm btn-outline-danger rounded-pill px-3 d-inline-flex align-items-center gap-1"
+                        aria-label="Cancelar cita de {{ patientFullName }}">
+                    <i class="bi bi-person-x-fill" aria-hidden="true"></i>
+                    <span>Cancelar</span>
                 </button>
             </form>
+
+            {# 3. GESTIÓN: REASIGNAR / REPROGRAMAR #}
+            <div class="btn-group d-inline">
+                <button type="button"
+                        class="btn btn-sm btn-outline-secondary rounded-pill apple-turno-action-btn"
+                        data-bs-toggle="dropdown"
+                        aria-expanded="false"
+                        aria-label="Más opciones para {{ patientFullName }}"
+                        title="Más opciones de gestión">
+                    <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end apple-dropdown-menu shadow border-0">
+                    <li>
+                        <button type="button" class="dropdown-item py-2"
+                                data-bs-toggle="modal"
+                                data-bs-target="#modalReassignDoctor"
+                                data-action-url="{{ path('app_citas_reassign', {'id': row.id}) }}"
+                                data-paciente-nombre="{{ patientFullName }}"
+                                data-especialidad-id="{{ row.especialidad ? row.especialidad.id : '' }}"
+                                data-especialidad-nombre="{{ row.especialidad ? row.especialidad.nombre : 'General' }}"
+                                data-redirect-route="app_citas_index_list"
+                                data-filter-state="{{ filterState|default('expected') }}"
+                                data-filter-start-date="{{ filterStart|default('') }}"
+                                data-filter-end-date="{{ filterEnd|default('') }}">
+                            <i class="fa-solid fa-arrow-right-arrow-left text-warning me-2" aria-hidden="true"></i> Reasignar Médico
+                        </button>
+                    </li>
+                    <li>
+                        <button type="button" class="dropdown-item py-2"
+                                data-bs-toggle="modal"
+                                data-bs-target="#modalRescheduleCita"
+                                data-cita-id="{{ row.id }}"
+                                data-paciente-nombre="{{ patientFullName }}"
+                                data-especialidad-id="{{ row.especialidad ? row.especialidad.id : '' }}"
+                                data-especialidad-nombre="{{ row.especialidad ? row.especialidad.nombre : 'General' }}"
+                                data-fecha-original="{{ row.fecha|date('d/m/Y', false) }} {{ row.horaInicio|date('h:i A', false) }}"
+                                data-redirect-route="app_citas_index_list"
+                                data-filter-state="{{ filterState|default('expected') }}"
+                                data-filter-start-date="{{ filterStart|default('') }}"
+                                data-filter-end-date="{{ filterEnd|default('') }}">
+                            <i class="fa-solid fa-calendar-alt text-primary me-2" aria-hidden="true"></i> Reprogramar Cita
+                        </button>
+                    </li>
+                </ul>
+            </div>
         {% endif %}
-
-        {# 2. CANCEL BUTTON: Visible for any 'expected' appointment, future or present #}
-        <form action="{{ path('app_citas_canceled', {'id': row.id}) }}"
-              method="POST"
-              data-controller="cancel-appointment"
-              data-action="submit->cancel-appointment#confirm"
-              data-cancel-appointment-patient-name-value="{{ row.paciente.nombre }} {{ row.paciente.apellido }}"
-              class="d-inline">
-
-            <button type="submit" class="btn btn-danger">
-                <i class="bi bi-person-x-fill"></i> Cancelar Cita
-            </button>
-        </form>
-
-        {# 3. GESTIÓN: REASIGNAR / REPROGRAMAR #}
-        <div class="btn-group d-inline">
-            <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" title="Más opciones de gestión">
-                <i class="fa-solid fa-ellipsis-vertical"></i>
-            </button>
-            <ul class="dropdown-menu dropdown-menu-end shadow border-0">
-                <li>
-                    <button type="button" class="dropdown-item py-2"
-                            data-bs-toggle="modal" 
-                            data-bs-target="#modalReassignDoctor"
-                            data-action-url="{{ path('app_citas_reassign', {'id': row.id}) }}"
-                            data-paciente-nombre="{{ row.paciente.nombre }} {{ row.paciente.apellido }}"
-                            data-especialidad-id="{{ row.especialidad ? row.especialidad.id : '' }}"
-                            data-especialidad-nombre="{{ row.especialidad ? row.especialidad.nombre : 'General' }}"
-                            data-redirect-route="app_citas_index_list">
-                        <i class="fa-solid fa-arrow-right-arrow-left text-warning me-2"></i> Reasignar Médico
-                    </button>
-                </li>
-                <li>
-                    <button type="button" class="dropdown-item py-2"
-                            data-bs-toggle="modal"
-                            data-bs-target="#modalRescheduleCita"
-                            data-cita-id="{{ row.id }}"
-                            data-paciente-nombre="{{ row.paciente.nombre }} {{ row.paciente.apellido }}"
-                            data-especialidad-id="{{ row.especialidad ? row.especialidad.id : '' }}"
-                            data-especialidad-nombre="{{ row.especialidad ? row.especialidad.nombre : 'General' }}"
-                            data-fecha-original="{{ row.fecha|date('d/m/Y') }} {{ row.horaInicio|date('H:i') }}"
-                            data-redirect-route="app_citas_index_list">
-                        <i class="fa-solid fa-calendar-alt text-primary me-2"></i> Reprogramar Cita
-                    </button>
-                </li>
-            </ul>
-        </div>
-
-    {% endif %}
+    </div>
+{% elseif column.name == 'estadisticas_detalle' %}
+    {% set estadoConfig = row.citasEstadosBadgeConfig %}
+    {% set docFullName = row.doctor ? ('Dr(a). ' ~ row.doctor.nombre ~ ' ' ~ row.doctor.apellido) : 'Sin asignar' %}
+    {% set patientFullName = row.paciente ? (row.paciente.nombre ~ ' ' ~ row.paciente.apellido) : 'N/D' %}
+    {% set patientDoc = (row.paciente and row.paciente.cedula) ? ((row.paciente.tipoDocumento ? row.paciente.tipoDocumento|upper ~ '-' : '') ~ row.paciente.cedula|number_format(0, '', '.')) : 'No registrada' %}
+    {% set specName = row.especialidad ? row.especialidad.nombre : 'Sin especialidad' %}
+    {% set consultorioName = row.consultorio ? row.consultorio.nombre : 'Sin asignar' %}
+    <button type="button"
+            class="btn btn-sm btn-outline-primary rounded-pill px-3 d-inline-flex align-items-center gap-1 text-nowrap"
+            data-controller="cita-preview apple-spring"
+            data-action="click->cita-preview#open"
+            data-cita-preview-patient-value="{{ patientFullName }}"
+            data-cita-preview-document-value="{{ patientDoc }}"
+            data-cita-preview-specialty-value="{{ specName }}"
+            data-cita-preview-doctor-value="{{ docFullName }}"
+            data-cita-preview-consultorio-value="{{ consultorioName }}"
+            data-cita-preview-date-value="{{ row.fecha|date('d/m/Y', false) }}"
+            data-cita-preview-time-value="{{ row.horaInicio|date('H:i', false) }} – {{ row.horaFin|date('H:i', false) }}"
+            data-cita-preview-state-label-value="{{ estadoConfig.label }}"
+            data-cita-preview-state-class-value="{{ estadoConfig.class }}"
+            data-cita-preview-observations-value="{{ row.observaciones|default('')|slice(0, 500) }}"
+            data-cita-preview-show-url-value="{{ path('app_citas_show', {'id': row.id}) }}"
+            aria-label="Ver detalles de la cita de {{ patientFullName }}">
+        <i class="bi bi-eye-fill" aria-hidden="true"></i>
+        <span>Detalles</span>
+    </button>
 {% else %}
     {{ value }}
 {% endif %}

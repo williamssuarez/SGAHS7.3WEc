@@ -2573,11 +2573,12 @@ table.dataTable {
         color: #f5f5f7 !important;
 
         &--highlighted {
-            background-color: #0d6efd !important;
+            background-color: #0071e3 !important;
             color: #ffffff !important;
         }
 
-        &[aria-selected="true"] {
+        &--selected:not(.select2-results__option--highlighted),
+        &[aria-selected="true"]:not(.select2-results__option--highlighted) {
             background-color: rgba(13, 110, 253, 0.2) !important;
             color: #60a5fa !important;
         }
@@ -4408,8 +4409,8 @@ body {
                     color: #ffffff !important;
                 }
 
-                &--selected,
-                &[aria-selected="true"] {
+                &--selected:not(.select2-results__option--highlighted),
+                &[aria-selected="true"]:not(.select2-results__option--highlighted) {
                     background-color: rgba(0, 113, 227, 0.12) !important;
                     color: #005bb5 !important;
 
@@ -4450,7 +4451,8 @@ body {
                     color: #ffffff !important;
                 }
 
-                &[aria-selected="true"] {
+                &--selected:not(.select2-results__option--highlighted),
+                &[aria-selected="true"]:not(.select2-results__option--highlighted) {
                     background-color: rgba(0, 113, 227, 0.25) !important;
                     color: #70baff !important;
                 }
@@ -6624,6 +6626,16 @@ details summary::-webkit-details-marker {
                 color: #30d158;
             }
         }
+
+        &--red {
+            background: rgba(255, 59, 48, 0.12);
+            color: #d70015;
+
+            [data-bs-theme="dark"] & {
+                background: rgba(255, 69, 58, 0.2);
+                color: #ff6961;
+            }
+        }
     }
 
     .apple-inset-list {
@@ -6788,7 +6800,8 @@ details summary::-webkit-details-marker {
 }
 
 .apple-table-card,
-.swal2-container .swal2-popup {
+.swal2-container .swal2-popup,
+.select2-dropdown.apple-doctor-select2-dropdown {
     .apple-doctor-avatar {
         width: 40px;
         height: 40px;
@@ -7494,6 +7507,1232 @@ details summary::-webkit-details-marker {
                 background: rgba(255, 69, 58, 0.18);
                 color: #ff6961;
             }
+        }
+    }
+
+    .apple-form-fieldset {
+        textarea.form-control {
+            height: auto !important;
+            min-height: 82px;
+            resize: vertical;
+            line-height: 1.45;
+        }
+
+        .form-control:user-invalid,
+        .form-control[aria-invalid="true"] {
+            border-color: #d70015 !important;
+
+            &:focus {
+                box-shadow: 0 0 0 3.5px rgba(255, 59, 48, 0.22) !important;
+            }
+
+            [data-bs-theme="dark"] & {
+                border-color: #ff6961 !important;
+            }
+        }
+    }
+
+    .apple-form-fieldset .apple-turno-switch {
+        min-height: 44px;
+        white-space: normal;
+
+        .form-check-input {
+            flex-shrink: 0;
+            margin-top: 0;
+        }
+
+        .form-check-input:focus-visible {
+            outline: 2px solid #0071e3;
+            outline-offset: 2px;
+        }
+    }
+}
+
+.apple-table-card,
+.apple-form-card {
+    .apple-config-days-strip {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 6px;
+
+        @media (max-width: 575.98px) {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+
+        @media (max-width: 359.98px) {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    .apple-config-day-pill {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        padding: 7px 6px;
+        border-radius: 10px;
+        border: 1px solid rgba(0, 0, 0, 0.06);
+        text-align: center;
+        min-width: 0;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+
+        &__name {
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.01em;
+            text-transform: uppercase;
+            line-height: 1.1;
+        }
+
+        &__val {
+            font-size: 0.74rem;
+            font-weight: 600;
+            line-height: 1.2;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100%;
+        }
+
+        &.is-covered {
+            background: rgba(0, 113, 227, 0.09);
+            border-color: rgba(0, 113, 227, 0.22);
+            color: #005bb5;
+
+            [data-bs-theme="dark"] & {
+                background: rgba(41, 151, 255, 0.16);
+                border-color: rgba(41, 151, 255, 0.28);
+                color: #70baff;
+            }
+        }
+
+        &.is-empty {
+            background: rgba(118, 118, 128, 0.06);
+            color: var(--bs-secondary-color, #6c757d);
+
+            [data-bs-theme="dark"] & {
+                background: rgba(255, 255, 255, 0.045);
+                border-color: rgba(255, 255, 255, 0.08);
+            }
+        }
+
+        @media (prefers-contrast: more) {
+            &.is-covered {
+                border-color: currentColor;
+            }
+
+            &.is-empty {
+                border-color: rgba(120, 120, 128, 0.45);
+            }
+        }
+    }
+}
+
+.select2-dropdown.apple-doctor-select2-dropdown {
+    max-width: calc(100vw - 16px);
+    box-sizing: border-box;
+
+    .apple-doctor-avatar.apple-doctor-avatar--sm {
+        width: 28px;
+        height: 28px;
+        font-size: 0.7rem;
+    }
+
+    .apple-doctor-opt {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+        padding: 2px 0;
+    }
+
+    .apple-doctor-opt__meta {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        flex: 1 1 auto;
+        gap: 1px;
+    }
+
+    .apple-doctor-opt__name {
+        display: block;
+        font-size: 0.87rem;
+        font-weight: 600;
+        line-height: 1.25;
+        color: inherit;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .apple-doctor-opt__sub {
+        display: block;
+        font-size: 0.74rem;
+        font-weight: 500;
+        line-height: 1.3;
+        color: var(--bs-secondary-color, #6c757d);
+        white-space: normal;
+        overflow-wrap: anywhere;
+
+        [data-bs-theme="dark"] & {
+            color: rgba(235, 235, 245, 0.65);
+        }
+    }
+
+    .apple-doctor-opt--empty {
+        padding: 1px 0;
+
+        .apple-doctor-opt__name {
+            font-weight: 500;
+        }
+    }
+
+    .select2-results__option:has(.apple-doctor-opt--empty) {
+        border-bottom: 1px solid rgba(120, 120, 128, 0.16);
+        margin-bottom: 3px;
+        padding-bottom: 9px !important;
+    }
+
+    .select2-results__options .select2-results__option--highlighted,
+    .select2-results__options .select2-results__option--highlighted.select2-results__option--selected,
+    .select2-results__options .select2-results__option--highlighted[aria-selected="true"] {
+        background-color: #0071e3 !important;
+        color: #ffffff !important;
+
+        .apple-doctor-opt__name,
+        .apple-doctor-opt__sub {
+            color: #ffffff !important;
+        }
+
+        .apple-doctor-avatar.apple-doctor-avatar--sm {
+            background: rgba(255, 255, 255, 0.22);
+            color: #ffffff;
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+        }
+    }
+
+    .select2-results__options .select2-results__option--selected:not(.select2-results__option--highlighted),
+    .select2-results__options .select2-results__option[aria-selected="true"]:not(.select2-results__option--highlighted) {
+        .apple-doctor-opt__name {
+            color: #005bb5 !important;
+
+            [data-bs-theme="dark"] & {
+                color: #70baff !important;
+            }
+        }
+
+        .apple-doctor-opt__sub {
+            color: rgba(0, 91, 181, 0.88) !important;
+
+            [data-bs-theme="dark"] & {
+                color: rgba(112, 186, 255, 0.88) !important;
+            }
+        }
+    }
+}
+
+[data-bs-theme="dark"] .select2-container--bootstrap-5 .select2-dropdown.apple-doctor-select2-dropdown {
+    .select2-results__options .select2-results__option--highlighted,
+    .select2-results__options .select2-results__option--highlighted.select2-results__option--selected,
+    .select2-results__options .select2-results__option--highlighted[aria-selected="true"] {
+        background-color: #0071e3 !important;
+        color: #ffffff !important;
+
+        .apple-doctor-opt__name,
+        .apple-doctor-opt__sub {
+            color: #ffffff !important;
+        }
+    }
+}
+
+// ==========================================================================
+// CitasController: KPI Strip, Filtros Apple, Ficha Abierta y Modales (.apple-*)
+// ==========================================================================
+.apple-table-card {
+    a.apple-segmented-item {
+        text-decoration: none;
+    }
+
+    .dt-length label,
+    .dataTables_length label {
+        display: inline-flex !important;
+        align-items: center;
+        flex-wrap: nowrap;
+        gap: 6px;
+        white-space: nowrap;
+    }
+
+    .apple-citas-kpis {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+
+        .apple-metric-tile {
+            padding: 10px 12px;
+            border-radius: 14px;
+            background: rgba(118, 118, 128, 0.055);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+
+            [data-bs-theme="dark"] & {
+                background: rgba(255, 255, 255, 0.05);
+                border-color: rgba(255, 255, 255, 0.08);
+            }
+        }
+
+        @media (max-width: 991.98px) {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        @media (max-width: 359.98px) {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 8px;
+        }
+    }
+
+    .apple-citas-filter-bar {
+        display: block;
+        padding: 12px 14px;
+        border-radius: 16px;
+        background: rgba(118, 118, 128, 0.055);
+        border: 1px solid rgba(0, 0, 0, 0.05);
+
+        [data-bs-theme="dark"] & {
+            background: rgba(255, 255, 255, 0.045);
+            border-color: rgba(255, 255, 255, 0.08);
+        }
+    }
+
+    .apple-citas-presets {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+
+        &__label {
+            font-size: 0.74rem;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+            color: var(--bs-secondary-color);
+        }
+    }
+
+    .apple-citas-preset-chip {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 38px;
+        padding: 6px 14px;
+        border-radius: 9999px;
+        font-size: 0.84rem;
+        font-weight: 600;
+        text-decoration: none;
+        color: var(--bs-body-color);
+        background: rgba(255, 255, 255, 0.85);
+        border: 1px solid rgba(0, 0, 0, 0.09);
+        transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+
+        [data-bs-theme="dark"] & {
+            background: rgba(44, 44, 46, 0.85);
+            border-color: rgba(255, 255, 255, 0.12);
+        }
+
+        &:hover,
+        &:focus-visible {
+            border-color: rgba(0, 113, 227, 0.45);
+            color: #0071e3;
+
+            [data-bs-theme="dark"] & {
+                color: #409cff;
+            }
+        }
+
+        &.is-active {
+            background: rgba(0, 113, 227, 0.12);
+            border-color: rgba(0, 113, 227, 0.4);
+            color: #005bb5;
+
+            [data-bs-theme="dark"] & {
+                background: rgba(41, 151, 255, 0.22);
+                border-color: rgba(41, 151, 255, 0.5);
+                color: #70baff;
+            }
+        }
+    }
+
+    .apple-citas-date-form {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 10px;
+    }
+
+    .apple-citas-date-field {
+        flex: 1 1 150px;
+        min-width: 140px;
+
+        .form-label {
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: var(--bs-secondary-color);
+        }
+    }
+
+    .apple-citas-date-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .apple-date-input {
+        color-scheme: light;
+        border-radius: 12px;
+        font-variant-numeric: tabular-nums;
+
+        [data-bs-theme="dark"] & {
+            color-scheme: dark;
+        }
+    }
+
+    .apple-citas-row-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .apple-dropdown-menu {
+        border-radius: 14px;
+        padding: 6px;
+        background: rgba(255, 255, 255, 0.96);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border: 1px solid rgba(0, 0, 0, 0.08) !important;
+
+        .dropdown-item {
+            border-radius: 10px;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        [data-bs-theme="dark"] & {
+            background: rgba(36, 36, 38, 0.96);
+            border: 1px solid rgba(255, 255, 255, 0.12) !important;
+
+            .dropdown-item {
+                color: #f5f5f7;
+
+                &:hover,
+                &:focus-visible {
+                    background: rgba(255, 255, 255, 0.1);
+                }
+            }
+        }
+    }
+
+    &.apple-citas-show-card {
+        min-width: 0;
+        max-width: 100%;
+        overflow-x: clip;
+
+        .apple-detail-surface,
+        .apple-detail-surface__footer,
+        .apple-metric-tile,
+        .apple-metric-tile__content,
+        .apple-metric-tile__value {
+            min-width: 0;
+            max-width: 100%;
+            overflow-wrap: anywhere;
+        }
+
+        .apple-metric-tile__value > span {
+            min-width: 0;
+            max-width: 100%;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+
+        .apple-form-actions .btn {
+            max-width: 100%;
+        }
+
+        @media (max-width: 767.98px) {
+            padding: 16px 14px;
+
+            .apple-metric-tiles {
+                grid-template-columns: minmax(0, 1fr);
+                gap: 8px;
+            }
+        }
+
+        .apple-avatar-wrapper {
+            width: 96px;
+            height: 96px;
+            border-radius: 22px;
+            overflow: hidden;
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            background: var(--bs-tertiary-bg);
+
+            [data-bs-theme="dark"] & {
+                border-color: rgba(255, 255, 255, 0.14);
+            }
+        }
+
+        .apple-citas-avatar-img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .apple-avatar-viewer-btn {
+            cursor: pointer;
+            transition: transform 0.16s ease, box-shadow 0.16s ease;
+
+            &:hover {
+                transform: scale(1.02);
+                box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
+            }
+
+            &:focus-visible {
+                outline: 2px solid #0071e3;
+                outline-offset: 2px;
+            }
+        }
+
+        .apple-citas-avatar-empty .apple-avatar-placeholder {
+            width: 96px;
+            height: 96px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.2rem;
+            color: var(--bs-secondary-color);
+        }
+    }
+}
+
+.modal-content.apple-modal {
+    overscroll-behavior: contain;
+    background: #ffffff;
+    color: var(--bs-body-color);
+    border: 1px solid rgba(0, 0, 0, 0.08) !important;
+
+    .modal-body {
+        overscroll-behavior: contain;
+    }
+
+    .apple-modal-summary {
+        background: rgba(118, 118, 128, 0.06);
+        border: 1px solid rgba(0, 0, 0, 0.06);
+    }
+
+    .apple-modal-tabs {
+        background: rgba(118, 118, 128, 0.1);
+
+        .nav-link {
+            color: var(--bs-secondary-color);
+
+            &.active {
+                background: #0071e3;
+                color: #ffffff;
+            }
+        }
+    }
+
+    .apple-modal-cancel-btn {
+        background: rgba(118, 118, 128, 0.12);
+        color: var(--bs-body-color);
+        border: 1px solid transparent;
+
+        &:hover,
+        &:focus-visible {
+            background: rgba(118, 118, 128, 0.2);
+        }
+    }
+
+    .apple-date-input {
+        color-scheme: light;
+    }
+
+    [data-bs-theme="dark"] & {
+        background: #1c1c1e;
+        color: #f5f5f7;
+        border-color: rgba(255, 255, 255, 0.12) !important;
+
+        .modal-title {
+            color: #f5f5f7;
+        }
+
+        .apple-modal-summary {
+            background: rgba(255, 255, 255, 0.055);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .apple-modal-tabs {
+            background: rgba(255, 255, 255, 0.08);
+
+            .nav-link {
+                color: rgba(235, 235, 245, 0.72);
+
+                &.active {
+                    background: #0a84ff;
+                    color: #ffffff;
+                }
+            }
+        }
+
+        .apple-modal-cancel-btn {
+            background: rgba(255, 255, 255, 0.12);
+            color: #f5f5f7;
+
+            &:hover,
+            &:focus-visible {
+                background: rgba(255, 255, 255, 0.2);
+            }
+        }
+
+        .form-control,
+        .form-select,
+        .select2-selection {
+            background-color: #2c2c2e;
+            border-color: rgba(255, 255, 255, 0.14);
+            color: #f5f5f7;
+        }
+
+        .apple-date-input {
+            color-scheme: dark;
+        }
+    }
+}
+
+// ==========================================================================
+// CitasEstadisticasController: View Switcher, Chart Inset/Empty & Progress
+// ==========================================================================
+.apple-table-card {
+    .apple-citas-view-switch {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        padding: 4px;
+        border-radius: 9999px;
+        background: rgba(118, 118, 128, 0.12);
+        max-width: 100%;
+
+        [data-bs-theme="dark"] & {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        &__item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            min-height: 36px;
+            padding: 6px 14px;
+            border-radius: 9999px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            text-decoration: none;
+            color: var(--bs-secondary-color);
+            transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+
+            &:hover,
+            &:focus-visible {
+                color: var(--bs-body-color);
+            }
+
+            &.is-active {
+                background: #ffffff;
+                color: #1d1d1f;
+                box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+
+                [data-bs-theme="dark"] & {
+                    background: #2c2c2e;
+                    color: #f5f5f7;
+                    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+                }
+            }
+        }
+
+        @media (max-width: 520px) {
+            width: 100%;
+            border-radius: 16px;
+
+            &__item {
+                flex: 1 1 100%;
+                justify-content: center;
+                border-radius: 12px;
+            }
+        }
+    }
+
+    .apple-chart-card {
+        background: rgba(118, 118, 128, 0.045);
+        box-shadow: none;
+
+        [data-bs-theme="dark"] & {
+            background: rgba(255, 255, 255, 0.035) !important;
+            box-shadow: none;
+        }
+
+        .apple-chart-header {
+            flex-wrap: wrap;
+            gap: 10px;
+
+            .apple-chart-title-group {
+                min-width: 0;
+            }
+        }
+    }
+
+    .apple-chart-canvas-wrap--dynamic {
+        height: var(--chart-height, 310px);
+    }
+
+    .apple-chart-empty {
+        height: 100%;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        text-align: center;
+        color: var(--bs-secondary-color);
+        padding: 20px;
+
+        i {
+            font-size: 2rem;
+            opacity: 0.55;
+        }
+    }
+
+    .apple-coverage-progress {
+        appearance: none;
+        -webkit-appearance: none;
+        border: 0 solid;
+        width: 88px;
+        min-width: 64px;
+        height: 8px;
+        border-radius: 9999px;
+        overflow: clip;
+        background: rgba(118, 118, 128, 0.16);
+        --apple-progress-fill: #34c759;
+
+        [data-bs-theme="dark"] & {
+            background: rgba(255, 255, 255, 0.14);
+            --apple-progress-fill: #30d158;
+        }
+
+        &.is-medium {
+            --apple-progress-fill: #ff9f0a;
+        }
+
+        &.is-low {
+            --apple-progress-fill: #ff3b30;
+
+            [data-bs-theme="dark"] & {
+                --apple-progress-fill: #ff453a;
+            }
+        }
+
+        &::-webkit-progress-bar {
+            background: transparent;
+        }
+
+        &::-webkit-progress-value {
+            background: var(--apple-progress-fill);
+            border-radius: 9999px;
+            transition: inline-size 0.3s ease;
+        }
+
+        &::-moz-progress-bar {
+            background: var(--apple-progress-fill);
+            border-radius: 9999px;
+            transition: inline-size 0.3s ease;
+        }
+    }
+
+    // ==========================================================================
+    // ConsultaController: Tablero Unificado (Banner En Curso + Sala de Espera)
+    // ==========================================================================
+    .apple-consulta-active-banner {
+        padding: 18px 20px;
+        border-radius: 20px;
+        background: rgba(0, 113, 227, 0.075);
+        border: 1px solid rgba(0, 113, 227, 0.24);
+        max-width: 100%;
+        overflow-x: clip;
+
+        [data-bs-theme="dark"] & {
+            background: rgba(10, 132, 255, 0.14);
+            border-color: rgba(64, 156, 255, 0.32);
+        }
+
+        @media (max-width: 575.98px) {
+            padding: 14px;
+            border-radius: 16px;
+        }
+    }
+
+    .apple-consulta-banner-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+
+        @media (max-width: 575.98px) {
+            width: 100%;
+
+            > .btn,
+            > form {
+                flex: 1 1 100%;
+            }
+
+            > form > .btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    }
+
+    .apple-consulta-wait-card {
+        display: flex;
+        flex-direction: column;
+        padding: 16px;
+        border-radius: 18px;
+        background: #ffffff;
+        border: 1px solid rgba(0, 0, 0, 0.07);
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+        transition: border-color 0.16s ease, box-shadow 0.16s ease;
+        max-width: 100%;
+        overflow-x: clip;
+
+        [data-bs-theme="dark"] & {
+            background: rgba(36, 36, 38, 0.9);
+            border-color: rgba(255, 255, 255, 0.1);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+        }
+
+        @media (prefers-reduced-motion: no-preference) {
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease, box-shadow 0.16s ease;
+
+            &:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+
+                [data-bs-theme="dark"] & {
+                    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+                }
+            }
+        }
+    }
+
+    .apple-consulta-wait-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .apple-consulta-empty-state {
+        padding: 28px 20px;
+        border-radius: 18px;
+        background: rgba(118, 118, 128, 0.045);
+        border: 1px dashed rgba(118, 118, 128, 0.25);
+        text-align: center;
+
+        i {
+            display: block;
+            font-size: 2rem;
+            margin-bottom: 8px;
+            opacity: 0.65;
+        }
+
+        [data-bs-theme="dark"] & {
+            background: rgba(255, 255, 255, 0.035);
+            border-color: rgba(255, 255, 255, 0.14);
+        }
+    }
+}
+
+// ==========================================================================
+// ConsultaController (Fase 2): Contexto Clínico y Formularios Apple
+// ==========================================================================
+.apple-portal-container {
+    .apple-header-icon-badge--danger {
+        background: rgba(255, 59, 48, 0.12);
+        color: #ff3b30;
+
+        [data-bs-theme="dark"] & {
+            background: rgba(255, 69, 58, 0.18);
+            color: #ff453a;
+        }
+    }
+
+    .apple-consulta-context-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+
+        @media (max-width: 767.98px) {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    .apple-consulta-context-item {
+        padding: 10px 14px;
+        border-radius: 14px;
+        background: rgba(118, 118, 128, 0.055);
+        border: 1px solid rgba(0, 0, 0, 0.05);
+        min-width: 0;
+
+        [data-bs-theme="dark"] & {
+            background: rgba(255, 255, 255, 0.045);
+            border-color: rgba(255, 255, 255, 0.08);
+        }
+    }
+
+    .apple-consulta-context-label {
+        display: block;
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: var(--bs-secondary-color);
+        margin-bottom: 2px;
+    }
+
+    .apple-consulta-context-val {
+        display: block;
+        font-size: 0.92rem;
+        font-weight: 600;
+        color: var(--bs-body-color);
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+}
+
+.apple-consulta-motive-chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 6px 12px;
+    border-radius: 9999px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--bs-body-color);
+    background: rgba(118, 118, 128, 0.08);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+
+    [data-bs-theme="dark"] & {
+        background: rgba(255, 255, 255, 0.07);
+        border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    &:hover {
+        background: rgba(255, 59, 48, 0.1);
+        border-color: rgba(255, 59, 48, 0.35);
+        color: #d70015;
+
+        [data-bs-theme="dark"] & {
+            color: #ff6961;
+        }
+    }
+
+    &:focus-visible {
+        outline: 2px solid #0071e3;
+        outline-offset: 2px;
+    }
+}
+
+// ==========================================================================
+// Formularios Clínicos Fase 3A: Grupos con Unidades (Vitales) y Foco Selector
+// ==========================================================================
+.apple-portal-container {
+    .apple-form-card {
+        .apple-form-group {
+            .input-group {
+                display: flex;
+                flex-wrap: nowrap;
+                align-items: stretch;
+
+                > .form-control {
+                    flex: 1 1 auto !important;
+                    width: 1% !important;
+                    min-width: 0 !important;
+                    border-top-right-radius: 0 !important;
+                    border-bottom-right-radius: 0 !important;
+
+                    &[readonly].bg-light {
+                        background-color: rgba(118, 118, 128, 0.1) !important;
+                        color: var(--bs-body-color) !important;
+
+                        [data-bs-theme="dark"] & {
+                            background-color: rgba(255, 255, 255, 0.08) !important;
+                            color: #f5f5f7 !important;
+                        }
+                    }
+                }
+
+                .input-group-text {
+                    flex: 0 0 auto;
+                    border-radius: 0 14px 14px 0;
+                    border: 1px solid rgba(0, 0, 0, 0.1);
+                    border-left: 0;
+                    background: rgba(118, 118, 128, 0.08);
+                    color: var(--bs-secondary-color);
+                    font-size: 0.82rem;
+                    font-weight: 700;
+                    padding: 0 12px;
+                    white-space: nowrap;
+
+                    [data-bs-theme="dark"] & {
+                        background: #2c2c2e;
+                        border-color: rgba(255, 255, 255, 0.1);
+                        color: #a1a1a6;
+                    }
+                }
+            }
+
+            .apple-severity-selector {
+                &--cols-2 {
+                    grid-template-columns: repeat(2, 1fr);
+                }
+
+                .apple-severity-input:focus-visible + .apple-severity-label {
+                    outline: 2px solid #0071e3;
+                    outline-offset: 2px;
+                }
+            }
+
+            .apple-range-card {
+                .form-range {
+                    cursor: pointer;
+
+                    &::-webkit-slider-runnable-track {
+                        background-color: rgba(118, 118, 128, 0.22);
+                    }
+
+                    [data-bs-theme="dark"] &::-webkit-slider-runnable-track {
+                        background-color: rgba(255, 255, 255, 0.16);
+                    }
+                }
+            }
+
+            .form-switch .form-check-input {
+                cursor: pointer;
+
+                &:not(:checked) {
+                    [data-bs-theme="dark"] & {
+                        background-color: #3a3a3c;
+                        border-color: rgba(255, 255, 255, 0.22);
+                    }
+                }
+            }
+        }
+    }
+
+    // ----------------------------------------------------------------------
+    // CamaController: Grid y Tarjetas de Camas por Zona (Emergencias)
+    // Encapsulado bajo .apple-table-card para no filtrar estilos a AdminLTE
+    // ----------------------------------------------------------------------
+    .apple-bed-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        gap: 14px;
+
+        @media (max-width: 359.98px) {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 10px;
+        }
+    }
+
+    @media (max-width: 420px) {
+        .apple-segmented-bar {
+            gap: 4px;
+            padding: 4px;
+        }
+
+        .apple-segmented-item {
+            padding: 6px 8px;
+            font-size: 0.78rem;
+            gap: 4px;
+        }
+    }
+
+    .apple-bed-card {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px;
+        border-radius: 18px;
+        background: rgba(118, 118, 128, 0.055);
+        border: 1px solid rgba(0, 0, 0, 0.06);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+        overflow: visible;
+        transition: box-shadow 0.2s cubic-bezier(0.25, 1, 0.5, 1), border-color 0.2s ease;
+
+        [data-bs-theme="dark"] & {
+            background: rgba(255, 255, 255, 0.045);
+            border-color: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+        }
+
+        &:hover,
+        &:focus-within {
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+
+            [data-bs-theme="dark"] & {
+                box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+            }
+        }
+
+        &--available {
+            border-top: 3px solid #34c759;
+        }
+
+        &--ocupied {
+            border-top: 3px solid #0071e3;
+        }
+
+        &--cleaning {
+            border-top: 3px solid #ff9f0a;
+        }
+
+        &--maintenance {
+            border-top: 3px solid #ff3b30;
+        }
+
+        @media (prefers-contrast: more) {
+            border-color: rgba(0, 0, 0, 0.28);
+
+            [data-bs-theme="dark"] & {
+                border-color: rgba(255, 255, 255, 0.32);
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            transition: none !important;
+        }
+
+        &__header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        &__code {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: -0.015em;
+            color: var(--bs-body-color);
+            min-width: 0;
+
+            &:hover {
+                color: #0071e3;
+
+                [data-bs-theme="dark"] & {
+                    color: #409cff;
+                }
+            }
+        }
+
+        &__body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 6px;
+            padding: 6px 4px;
+        }
+
+        &__emblem {
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 2px;
+
+            &--available {
+                background: rgba(52, 199, 89, 0.14);
+                color: #1e823f;
+
+                [data-bs-theme="dark"] & {
+                    background: rgba(48, 209, 88, 0.2);
+                    color: #30d158;
+                }
+            }
+
+            &--ocupied {
+                background: rgba(0, 113, 227, 0.14);
+                color: #0071e3;
+
+                [data-bs-theme="dark"] & {
+                    background: rgba(41, 151, 255, 0.22);
+                    color: #409cff;
+                }
+            }
+
+            &--cleaning {
+                background: rgba(255, 159, 10, 0.16);
+                color: #b85d00;
+
+                [data-bs-theme="dark"] & {
+                    background: rgba(255, 159, 10, 0.22);
+                    color: #ffb340;
+                }
+            }
+
+            &--maintenance {
+                background: rgba(255, 59, 48, 0.14);
+                color: #d70015;
+
+                [data-bs-theme="dark"] & {
+                    background: rgba(255, 69, 58, 0.22);
+                    color: #ff6961;
+                }
+            }
+        }
+
+        &__patient,
+        &__status-text {
+            font-size: 0.92rem;
+            font-weight: 600;
+            color: var(--bs-body-color);
+            line-height: 1.3;
+        }
+
+        &__meta {
+            font-size: 0.78rem;
+            color: var(--bs-secondary-color);
+        }
+
+        &__footer {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(120, 120, 128, 0.16);
+        }
+
+        &__more-btn {
+            width: 34px;
+            height: 31px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
         }
     }
 }

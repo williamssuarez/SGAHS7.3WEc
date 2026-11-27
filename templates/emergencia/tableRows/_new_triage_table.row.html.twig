@@ -54,6 +54,7 @@
                         class="btn btn-lg btn-outline-danger"
                         data-controller="unlink-patient"
                         data-unlink-patient-url-value="{{ path('app_emergencia_unlink_patient', {id: emergencia.id}) }}"
+                        data-unlink-patient-token-value="{{ csrf_token('unlink_patient' ~ emergencia.id) }}"
                         data-action="click->unlink-patient#unlink"
                         title="Desvincular paciente por error">
                     <i class="bi bi-person-x-fill"></i> Desvincular Paciente

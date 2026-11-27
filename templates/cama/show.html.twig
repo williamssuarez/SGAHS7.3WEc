@@ -1,30 +1,85 @@
-{% extends 'base.html.twig' %}
+{% extends 'catalog/_base_show.html.twig' %}
 
-{% block title %}Cama{% endblock %}
+{% set catalog_title = 'Mapa de Camas' %}
+{% set catalog_singular = 'Cama' %}
+{% set show_title = cama.codigo %}
+{% set catalog_icon = 'bi-hospital' %}
+{% set index_route = 'app_cama_index' %}
+{% set index_params = cama.zona ? {'zona': cama.zona.id} : {} %}
+{% set edit_route = 'app_cama_edit' %}
+{% set delete_route = 'app_cama_delete' %}
+{% set allow_delete = (cama.estado.value != 'ocupied') %}
 
-{% block body %}
-    <h1>Cama</h1>
+{% set badge = cama.estadosBadgeConfig %}
 
-    <table class="table">
-        <tbody>
-            <tr>
-                <th>Id</th>
-                <td>{{ cama.id }}</td>
-            </tr>
-            <tr>
-                <th>Codigo</th>
-                <td>{{ cama.codigo }}</td>
-            </tr>
-            <tr>
-                <th>Estado</th>
-                <td>{{ cama.estado }}</td>
-            </tr>
-        </tbody>
-    </table>
+{% block detail_content %}
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+        <span class="apple-role-pill {{ badge.class }}">
+            <i class="bi bi-activity" aria-hidden="true"></i>
+            <span>{{ badge.label }}</span>
+        </span>
 
-    <a href="{{ path('app_cama_index') }}">back to list</a>
+        {% if cama.zona %}
+            <a href="{{ path('app_zona_cama_show', {'id': cama.zona.id}) }}"
+               class="apple-role-pill text-bg-secondary text-decoration-none">
+                <i class="bi bi-geo-alt-fill" aria-hidden="true"></i>
+                <span>Zona: {{ cama.zona.nombre }}</span>
+            </a>
+        {% endif %}
+    </div>
 
-    <a href="{{ path('app_cama_edit', {'id': cama.id}) }}">edit</a>
+    <div class="apple-detail-surface">
+        <div class="apple-detail-surface__header">
+            <div class="apple-detail-surface__title">
+                <i class="bi bi-info-circle text-primary" aria-hidden="true"></i>
+                <span>Ficha Operativa de Cama</span>
+            </div>
+        </div>
 
-    {{ include('cama/_delete_form.html.twig') }}
+        <div class="apple-metric-tiles">
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--blue" aria-hidden="true">
+                    <i class="bi bi-upc-scan"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Código Identificador</span>
+                    <div class="apple-metric-tile__value text-break">{{ cama.codigo }}</div>
+                </div>
+            </div>
+
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--green" aria-hidden="true">
+                    <i class="bi bi-shield-check"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Estado Actual</span>
+                    <div class="apple-metric-tile__value">{{ cama.estado.readableText }}</div>
+                </div>
+            </div>
+        </div>
+
+        {% if activeEmergencia %}
+            {% set patientLabel = activeEmergencia.paciente ? (activeEmergencia.paciente.nombre ~ ' ' ~ activeEmergencia.paciente.apellido) : (activeEmergencia.pacienteTemporal|default('Paciente en Atención')) %}
+            <div class="apple-detail-surface__footer justify-content-between">
+                <div>
+                    <span class="text-secondary small d-block">Paciente en Atención</span>
+                    <strong class="text-body">{{ patientLabel }}</strong>
+                    <span class="text-secondary small ms-2 apple-tabular-nums">· Ingreso {{ activeEmergencia.fechaIngreso|date('d/m/Y H:i') }}</span>
+                </div>
+
+                {% if is_granted('ROLE_ER') %}
+                    <a href="{{ path('app_emergencia_paciente_show', {'id': activeEmergencia.id}) }}"
+                       class="btn btn-sm btn-primary apple-btn-primary rounded-pill px-3 d-inline-flex align-items-center gap-1"
+                       data-controller="apple-spring">
+                        <i class="bi bi-heart-pulse-fill" aria-hidden="true"></i>
+                        <span>Abrir Emergencia</span>
+                    </a>
+                {% endif %}
+            </div>
+        {% elseif cama.estado.value == 'ocupied' %}
+            <p class="apple-detail-surface__empty text-secondary mt-3">
+                La cama figura como ocupada; su gestión de edición y eliminación está bloqueada hasta el egreso.
+            </p>
+        {% endif %}
+    </div>
 {% endblock %}

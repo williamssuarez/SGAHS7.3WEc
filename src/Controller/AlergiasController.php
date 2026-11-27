@@ -8,6 +8,7 @@ use App\Entity\ExternalProfile;
 use App\Entity\Paciente;
 use App\Entity\StatusRecord;
 use App\Enum\AuditTipos;
+use App\Enum\ConsultaEstados;
 use App\Form\AlergiasType;
 use App\Repository\AlergiasRepository;
 use App\Service\AuditService;
@@ -70,6 +71,10 @@ final class AlergiasController extends AbstractController
     #[Route('/new/consulta/{id}', name: 'app_alergias_new_consulta', methods: ['GET', 'POST'])]
     public function newConsulta(Request $request, Consulta $consulta, EntityManagerInterface $entityManager, AuditService $auditService): Response
     {
+        if ($consulta->getEstadoConsulta() !== ConsultaEstados::ACTIVE) {
+            $this->addFlash('warning', 'Solo es posible registrar alergias cuando la consulta está activa.');
+            return $this->redirectToRoute('app_consulta_show', ['id' => $consulta->getId()], Response::HTTP_SEE_OTHER);
+        }
 
         $alergia = new Alergias();
         $form = $this->createForm(AlergiasType::class, $alergia);
@@ -111,8 +116,13 @@ final class AlergiasController extends AbstractController
     }
 
     #[Route('/{id}/edit/paciente', name: 'app_alergias_edit_paciente', methods: ['GET', 'POST'])]
-    public function editPaciente(Request $request, Alergias $alergia, EntityManagerInterface $entityManager, Paciente $paciente, AuditService $auditService): Response
+    public function editPaciente(Request $request, Alergias $alergia, EntityManagerInterface $entityManager, AuditService $auditService): Response
     {
+        $paciente = $alergia->getPaciente();
+        if (!$paciente) {
+            throw $this->createNotFoundException('La alergia no tiene un paciente asociado.');
+        }
+
         $form = $this->createForm(AlergiasType::class, $alergia);
         $form->handleRequest($request);
 
@@ -133,6 +143,7 @@ final class AlergiasController extends AbstractController
 
         return $this->render('alergias/editPaciente.html.twig', [
             'alergia' => $alergia,
+            'paciente' => $paciente,
             'form' => $form,
         ]);
     }
@@ -140,6 +151,11 @@ final class AlergiasController extends AbstractController
     #[Route('/{id}/edit/consulta/{consulta}', name: 'app_alergias_edit_consulta', methods: ['GET', 'POST'])]
     public function editConsulta(Request $request, Alergias $alergia, EntityManagerInterface $entityManager, Consulta $consulta, AuditService $auditService): Response
     {
+        if ($consulta->getEstadoConsulta() !== ConsultaEstados::ACTIVE) {
+            $this->addFlash('warning', 'Solo es posible editar alergias cuando la consulta está activa.');
+            return $this->redirectToRoute('app_consulta_show', ['id' => $consulta->getId()], Response::HTTP_SEE_OTHER);
+        }
+
         $form = $this->createForm(AlergiasType::class, $alergia);
         $form->handleRequest($request);
 

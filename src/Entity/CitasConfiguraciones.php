@@ -13,7 +13,6 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 
 #[ORM\Entity(repositoryClass: CitasConfiguracionesRepository::class)]
-#[Assert\Callback(callback: 'validateEdadPrioridad')]
 #[ORM\HasLifecycleCallbacks]
 #[\App\Validator\OneActiveConfigPerSpecialty]
 class CitasConfiguraciones
@@ -35,6 +34,7 @@ class CitasConfiguraciones
     private ?string $descripcion = null;
 
     #[ORM\Column]
+    #[Assert\Positive(message: 'El máximo de pacientes por día debe ser mayor a 0.')]
     private ?int $maxPacientesDia = null;
 
     #[ORM\Column]
@@ -44,6 +44,7 @@ class CitasConfiguraciones
     private ?int $edadPrioridad = null;
 
     #[ORM\Column]
+    #[Assert\Positive(message: 'La duración promedio por cita debe ser mayor a 0 minutos.')]
     private ?int $duracionCita = null;
 
     #[ORM\Column]
@@ -102,7 +103,7 @@ class CitasConfiguraciones
         return $this->maxPacientesDia;
     }
 
-    public function setMaxPacientesDia(int $maxPacientesDia): static
+    public function setMaxPacientesDia(?int $maxPacientesDia): static
     {
         $this->maxPacientesDia = $maxPacientesDia;
 
@@ -138,7 +139,7 @@ class CitasConfiguraciones
         return $this->duracionCita;
     }
 
-    public function setDuracionCita(int $duracionCita): static
+    public function setDuracionCita(?int $duracionCita): static
     {
         $this->duracionCita = $duracionCita;
 
@@ -148,9 +149,19 @@ class CitasConfiguraciones
     #[Assert\Callback]
     public function validateEdadPrioridad(ExecutionContextInterface $context, $payload): void
     {
-        if ($this->tieneEdadPrioridad and $this->edadPrioridad === null){
-            $context->buildViolation('Debe especificar una edad de prioridad.')
+        if ($this->tieneEdadPrioridad && ($this->edadPrioridad === null || $this->edadPrioridad <= 0)) {
+            $context->buildViolation('Debe especificar una edad de prioridad válida (mayor a 0 años).')
                 ->atPath('edadPrioridad')
+                ->addViolation();
+        }
+    }
+
+    #[Assert\Callback]
+    public function validateTiempoReceso(ExecutionContextInterface $context, $payload): void
+    {
+        if ($this->tieneTiempoReceso && ($this->tiempoReceso === null || $this->tiempoReceso < 1)) {
+            $context->buildViolation('Debe especificar minutos de receso entre citas (mínimo 1 minuto).')
+                ->atPath('tiempoReceso')
                 ->addViolation();
         }
     }

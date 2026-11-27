@@ -85,10 +85,11 @@ class AltaMedicaType extends AbstractType
                     'class' => 'form-label'
                 ],
                 'choice_label' => 'nombre',
+                'placeholder' => 'Seleccione un servicio...',
                 'attr' => [
                     'class' => 'form-select srchSelect'
                 ],
-                'required' => true,
+                'required' => false,
                 'query_builder' => function (AreaRepository $er) {
                     return $er->getActivesforSelect();
                 }

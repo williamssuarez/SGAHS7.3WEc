@@ -1,21 +1,28 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Editar Prescripcion para {{ consultum.paciente.nombre|title }}{% endblock %}
+{% block title %}Editar Prescripción para {{ consultum.paciente.nombre|title }}{% endblock %}
 
 {% block titlewrap %}
-    Editar Prescripcion para {{ consultum.paciente.nombre|title }}
+    Editar Prescripción
 {% endblock %}
 
 {% block breadcrumb %}
     <li class="breadcrumb-item"><a href="{{ path('app_consulta_index') }}">Consultas</a></li>
-    <li class="breadcrumb-item"><a href="{{ path('app_consulta_show', {'id': consultum.id}) }}">Detalles Consulta</a></li>
-    <li class="breadcrumb-item active" aria-current="page">Editar Prescripcion</li>
+    <li class="breadcrumb-item"><a href="{{ path('app_consulta_show', {'id': consultum.id}) }}">Consulta #{{ consultum.id }}</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Editar Prescripción</li>
 {% endblock %}
 
 {% block body %}
-    <div class="col-md-12">
-        <div class="card card-primary card-outline mb-4">
-            {{ include('prescripciones/_form.html.twig') }}
+<div class="apple-portal-container">
+    <div class="row justify-content-center">
+        <div class="col-12 col-lg-9 col-xl-8">
+            {{ include('prescripciones/_form.html.twig', {
+                'form_title': 'Editar Prescripción Médica',
+                'form_subtitle': 'Actualiza el tratamiento, su estado clínico o el motivo de suspensión.',
+                'button_label': 'Guardar Cambios',
+                'back_url': path('app_consulta_show', {'id': consultum.id})
+            }) }}
         </div>
     </div>
+</div>
 {% endblock %}

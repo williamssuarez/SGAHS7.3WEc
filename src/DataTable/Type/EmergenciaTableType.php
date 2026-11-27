@@ -57,7 +57,7 @@ class EmergenciaTableType implements DataTableTypeInterface
                 'label' => 'Prioridad',
                 'template' => 'emergencia/_columns.html.twig',
                 'className' => 'align-middle',
-                'field' => 't.prioridad',
+                'field' => 't.nivelPrioridad',
                 'searchable' => false,
                 'orderable' => false,
             ])
@@ -98,9 +98,8 @@ class EmergenciaTableType implements DataTableTypeInterface
                     }
 
                     // For search/sort fields:
-                    // Note: getActivesforTableByState already joins u.altaMedica as 'a'.
-                    // So we only join 'a' if we are in 'all' state.
-                    if ($state == 'all') {
+                    // Note: createDataTablesStateQueryBuilder already joins u.altaMedica as 'a' except for 'all' and 'derived_consultation'.
+                    if ($state == 'all' || $state == 'derived_consultation') {
                         $builder->leftJoin('u.altaMedica', 'a');
                     }
                     

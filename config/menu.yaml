@@ -73,10 +73,16 @@ parameters:
             title: Consultas
             icon: 'bi bi-hospital-fill text-success'
             roles: 'ROLE_DOCTOR'
-            children:
-                - { title: Consultas Pendientes, route: app_consulta_pendientes_index, icon: 'bi bi-hospital text-warning', roles: 'ROLE_DOCTOR' }
-                - { title: Consultas Activas, route: app_consulta_activas_index, icon: 'bi bi-hospital text-primary', roles: 'ROLE_DOCTOR' }
-                - { title: Todas las Consultas, route: app_consulta_index, icon: 'bi bi-hospital text-success', roles: 'ROLE_DOCTOR' }
+            route: app_consulta_index
+            active_routes:
+                - app_consulta_index
+                - app_consulta_pendientes_index
+                - app_consulta_activas_index
+                - app_consulta_show
+                - app_consulta_new_pending
+                - app_consulta_new_active
+                - app_consulta_edit
+                - app_consulta_cancel
         -
             title: Emergencias
             icon: 'fa-solid fa-circle-h text-danger'

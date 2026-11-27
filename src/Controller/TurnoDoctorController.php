@@ -17,7 +17,7 @@ use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 #[Route('/turno/doctor')]
 final class TurnoDoctorController extends AbstractController
 {
-    private const DAY_NAMES = [
+    public const DAY_NAMES = [
         1 => 'Lunes',
         2 => 'Martes',
         3 => 'Miércoles',
@@ -25,6 +25,16 @@ final class TurnoDoctorController extends AbstractController
         5 => 'Viernes',
         6 => 'Sábado',
         7 => 'Domingo',
+    ];
+
+    public const SHORT_DAY_NAMES = [
+        1 => 'Lun',
+        2 => 'Mar',
+        3 => 'Mié',
+        4 => 'Jue',
+        5 => 'Vie',
+        6 => 'Sáb',
+        7 => 'Dom',
     ];
 
     /**
@@ -260,7 +270,12 @@ final class TurnoDoctorController extends AbstractController
                 . mb_substr(trim((string) $doctor?->getApellido()), 0, 1)
             ) ?: 'DR';
 
-            $palette = $this->resolveSpecialtyColor($espName);
+            $doctorSpecs = $doctor?->getNombresEspecialidadesActivas() ?? [];
+            if ($doctorSpecs === [] && $espName !== '' && $espName !== 'Sin especialidad') {
+                $doctorSpecs = [$espName];
+            }
+
+            $palette = self::resolveSpecialtyColor($espName);
             $isActive = (bool) $turno->isActive();
             $start = $turno->getStartTime();
             $end = $turno->getEndTime();
@@ -283,6 +298,8 @@ final class TurnoDoctorController extends AbstractController
                     'doctorId' => $doctor?->getId(),
                     'doctorName' => $doctorName,
                     'doctorInitials' => $initials,
+                    'doctorDocument' => $doctor?->getDocumentoFormateado() ?? 'Sin documento',
+                    'doctorSpecialties' => $doctorSpecs,
                     'especialidadId' => $especialidad?->getId(),
                     'especialidadName' => $espName,
                     'consultorioName' => $consultorio?->getNombre() ?? 'Sin consultorio',
@@ -306,7 +323,7 @@ final class TurnoDoctorController extends AbstractController
         return new JsonResponse($events);
     }
 
-    private function resolveSpecialtyColor(string $specialtyName): array
+    public static function resolveSpecialtyColor(string $specialtyName): array
     {
         $index = ((int) sprintf('%u', crc32(mb_strtolower(trim($specialtyName))))) % count(self::APPLE_PALETTE);
         return self::APPLE_PALETTE[$index];

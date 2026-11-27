@@ -27,12 +27,15 @@ use App\Repository\EmergenciaRepository;
 use App\Service\AuditService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\Update;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 
@@ -112,8 +115,7 @@ final class EmergenciaController extends AbstractController
     #[Route('/{id}/expediente', name: 'app_emergencia_show_record', methods: ['GET'])]
     public function showRecord(Emergencia $emergencia, EntityManagerInterface $entityManager): Response
     {
-        // Optional: Add a security check here to ensure the emergency is actually discharged
-        if ($emergencia->getEstado() !== EmergenciasEstados::DISCHARGED) {
+        if (!in_array($emergencia->getEstado(), [EmergenciasEstados::DISCHARGED, EmergenciasEstados::DERIVED_CONSULTATION], true)) {
             $this->addFlash('error', 'Esta emergencia aun esta activa');
             return $this->redirectToRoute('app_emergencia_listado');
         }
@@ -132,6 +134,10 @@ final class EmergenciaController extends AbstractController
     #[Route('/{id}/pdf', name: 'app_emergencia_pdf', methods: ['GET'])]
     public function generatePdf(Emergencia $emergencia, EntityManagerInterface $entityManager): Response
     {
+        if (!in_array($emergencia->getEstado(), [EmergenciasEstados::DISCHARGED, EmergenciasEstados::DERIVED_CONSULTATION], true)) {
+            $this->addFlash('error', 'Esta emergencia aun esta activa');
+            return $this->redirectToRoute('app_emergencia_listado');
+        }
         // 1. Configure Dompdf Options
         $pdfOptions = new Options();
         $pdfOptions->set('defaultFont', 'Helvetica');
@@ -174,6 +180,17 @@ final class EmergenciaController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            if ($emergencia->getPaciente()) {
+                $activeEmergency = $entityManager->getRepository(Emergencia::class)->getEmergencyByPatient4Check($emergencia->getPaciente()->getId());
+                if ($activeEmergency) {
+                    $form->get('paciente')->addError(new FormError('El paciente ya tiene una emergencia activa.'));
+                    return $this->render('emergencia/newIngreso.html.twig', [
+                        'entity' => $emergencia,
+                        'form' => $form,
+                    ]);
+                }
+            }
+
             $emergencia->setEstado(EmergenciasEstados::WAITING_TRIAGE);
             $entityManager->persist($emergencia);
             $entityManager->flush();
@@ -233,7 +250,7 @@ final class EmergenciaController extends AbstractController
     }
 
     #[Route('/{id}/asociar-paciente', name: 'app_emergencia_associate_patient', methods: ['GET', 'POST'])]
-    public function associatePatient(Request $request, Emergencia $emergencia, EntityManagerInterface $em, HubInterface $hub): Response
+    public function associatePatient(Request $request, Emergencia $emergencia, EntityManagerInterface $em, HubInterface $hub, CsrfTokenManagerInterface $csrfTokenManager): Response
     {
         $form = $this->createForm(AsociarPacienteType::class, $emergencia, [
             'action' => $this->generateUrl('app_emergencia_associate_patient', ['id' => $emergencia->getId()]),
@@ -241,11 +258,23 @@ final class EmergenciaController extends AbstractController
 
         $form->handleRequest($request);
 
-        //@TODO: Fix csrf token for ajax forms
         if ($form->isSubmitted()) {
+            if (!$form->isValid()) {
+                return $this->json([
+                    'success' => false,
+                    'message' => $this->extractFormError($form),
+                ], Response::HTTP_UNPROCESSABLE_ENTITY);
+            }
+
+            if (!$emergencia->getPaciente()) {
+                return $this->json([
+                    'success' => false,
+                    'message' => 'Debe seleccionar un paciente válido.',
+                ], Response::HTTP_UNPROCESSABLE_ENTITY);
+            }
 
             $checkEmergency = $em->getRepository(Emergencia::class)->getEmergencyByPatient4Check($emergencia->getPaciente()->getId());
-            if ($checkEmergency) {
+            if ($checkEmergency && $checkEmergency->getId() !== $emergencia->getId()) {
                 return $this->json([
                     'success' => false,
                     'message' => 'El paciente ya tiene una emergencia activa.'
@@ -284,6 +313,7 @@ final class EmergenciaController extends AbstractController
                 'paciente_nombre' => $emergencia->getPaciente()->getNombre() . ' ' . $emergencia->getPaciente()->getApellido(),
                 'paciente_url' => $this->generateUrl('app_paciente_show', ['id' => $emergencia->getPaciente()->getId()]),
                 'unlink_url' => $this->generateUrl('app_emergencia_unlink_patient', ['id' => $emergencia->getId()]),
+                'unlink_token' => $csrfTokenManager->getToken('unlink_patient' . $emergencia->getId())->getValue(),
             ]);
         }
 
@@ -301,8 +331,13 @@ final class EmergenciaController extends AbstractController
 
         $form->handleRequest($request);
 
-        //@TODO: Fix csrf token for ajax forms
         if ($form->isSubmitted()) {
+            if (!$form->isValid()) {
+                return $this->json([
+                    'success' => false,
+                    'message' => $this->extractFormError($form),
+                ], Response::HTTP_UNPROCESSABLE_ENTITY);
+            }
 
             $data = $form->getData();
             if (!$data->getPacienteTemporal()){
@@ -352,8 +387,15 @@ final class EmergenciaController extends AbstractController
     }
 
     #[Route('/{id}/unlink-paciente', name: 'app_emergencia_unlink_patient', methods: ['POST'])]
-    public function unlinkPatient(Emergencia $emergencia, EntityManagerInterface $em, HubInterface $hub): Response
+    public function unlinkPatient(Request $request, Emergencia $emergencia, EntityManagerInterface $em, HubInterface $hub): Response
     {
+        if (!$this->isCsrfTokenValid('unlink_patient' . $emergencia->getId(), $request->getPayload()->getString('_token'))) {
+            return $this->json([
+                'success' => false,
+                'message' => 'Token de seguridad inválido.',
+            ], Response::HTTP_FORBIDDEN);
+        }
+
         // 1. Unlink the patient
         $emergencia->setPaciente(null);
         $em->flush();
@@ -423,7 +465,7 @@ final class EmergenciaController extends AbstractController
                 $consulta->setPaciente($emergencia->getPaciente());
                 $consulta->setDoctor($doctor);
                 $consulta->setEspecialidad($specialty);
-                $consulta->setFechaInicio(new \DateTime());
+                $consulta->setFechaInicio(new \DateTime('now', new \DateTimeZone('UTC')));
                 $consulta->setEstadoConsulta(\App\Enum\ConsultaEstados::PENDING);
                 $consulta->setTipoConsulta(\App\Enum\ConsultaTipos::CT_ESPECIALIDAD);
                 $consulta->setObservacion("ALERTA: Paciente derivado desde triaje de Emergencias. Prioridad de atención requerida.");
@@ -497,7 +539,7 @@ final class EmergenciaController extends AbstractController
     }
 
     #[Route('/{id}/asignar-cama', name: 'app_emergencia_assign_bed', methods: ['GET', 'POST'])]
-    public function assignBed(Request $request, Emergencia $emergencia, EntityManagerInterface $em, HubInterface $hub, CsrfTokenManagerInterface $csrfTokenManager): Response
+    public function assignBed(Request $request, Emergencia $emergencia, EntityManagerInterface $em, HubInterface $hub): Response
     {
         if ($emergencia->getEstado() !== EmergenciasEstados::WAITING_BED) {
             if ($request->isXmlHttpRequest()) {
@@ -513,11 +555,14 @@ final class EmergenciaController extends AbstractController
 
         $form->handleRequest($request);
 
-        // @TODO: Fix AJAX CSRF
         if ($form->isSubmitted()) {
+            if (!$form->isValid()) {
+                return $this->json(['success' => false, 'error' => $this->extractFormError($form)], Response::HTTP_UNPROCESSABLE_ENTITY);
+            }
+
             $cama = $emergencia->getCamaActual();
 
-            if ($cama->getEstado() !== CamaEstados::AVAILABLE) {
+            if (!$cama || $cama->getEstado() !== CamaEstados::AVAILABLE) {
                 return $this->json(['success' => false, 'error' => 'Esta cama acaba de ser ocupada.']);
             }
 
@@ -543,20 +588,23 @@ final class EmergenciaController extends AbstractController
             return $this->json(['success' => true, 'message' => 'Cama asignada exitosamente.']);
         }
 
-        // THE FIX: Manually generate the token using the exact name the form component uses
-        $tokenId = $form->getName(); // Usually 'asignar_cama'
-        $tokenValue = $csrfTokenManager->getToken($tokenId)->getValue();
-
-        // Pass the raw string directly to Twig
         return $this->render('emergencia/forms/_assign_bed_form.html.twig', [
             'form' => $form->createView(),
-            'manual_csrf_token' => $tokenValue, // <--- Passing it here
         ]);
     }
 
     #[Route('/{id}/alta', name: 'app_emergencia_discharge', methods: ['GET', 'POST'])]
+    #[IsGranted('ROLE_ER_DOCTOR')]
     public function dischargePatient(Request $request, Emergencia $emergencia, EntityManagerInterface $em, HubInterface $hub, AuditService $auditService): Response
     {
+        if ($emergencia->getEstado() !== EmergenciasEstados::IN_TREATMENT) {
+            if ($request->isXmlHttpRequest()) {
+                return $this->json(['success' => false, 'message' => 'Estado inválido para procesar el alta médica.'], Response::HTTP_BAD_REQUEST);
+            }
+            $this->addFlash('danger', 'Estado inválido para procesar el alta médica.');
+            return $this->redirectToRoute('app_emergencia_index');
+        }
+
         $alta = new AltaMedica();
         // Automatically set the exit timestamp right now
         $alta->setFechaEgreso(new \DateTimeImmutable());
@@ -567,8 +615,14 @@ final class EmergenciaController extends AbstractController
 
         $form->handleRequest($request);
 
-        //@TODO: Fix csrf token for ajax forms
         if ($form->isSubmitted()) {
+            if (!$form->isValid()) {
+                return $this->json([
+                    'success' => false,
+                    'message' => $this->extractFormError($form),
+                ], Response::HTTP_UNPROCESSABLE_ENTITY);
+            }
+
             $data = $form->getData();
 
             if (!$emergencia->getPaciente()) {
@@ -593,6 +647,7 @@ final class EmergenciaController extends AbstractController
                     }
                     // Wipe irrelevant data
                     $alta->setServicioIngreso(null);
+                    $alta->setAreaHospitalizacion(null);
                     $alta->setIndicacionesMedicas(null);
 
                     $nombre = $emergencia->getPaciente()->getNombre();
@@ -609,12 +664,13 @@ final class EmergenciaController extends AbstractController
                     break;
 
                 case EmergenciasCondicionAlta::ADMITTED_ROOM:
-                    /*if (!$alta->getServicioIngreso()) {
+                    if (!$alta->getAreaHospitalizacion()) {
                         return $this->json(['success' => false, 'message' => 'Debe seleccionar el servicio de hospitalización.']);
-                    }*/
+                    }
                     // Wipe irrelevant data
                     $alta->setHospitalDestino(null);
                     $alta->setMotivoTraslado(null);
+                    $alta->setServicioIngreso(null);
                     $alta->setIndicacionesMedicas(null);
 
                     // --- THE NEW HANDOFF LOGIC ---
@@ -626,15 +682,11 @@ final class EmergenciaController extends AbstractController
                     $hospitalizacion->setEstado(HospitalizacionEstados::PENDING_BED);
                     $hospitalizacion->setVisitasPermitidas(true);
 
-                    // You can use the 'motivoHospitalizacion' field to store the requested Service (e.g., UCI, Pediatria)
-                    // so the admissions nurse knows which floor to send them to!
-                    $hospitalizacion->setDiagnosticoIngreso('Servicio Solicitado: ' . $alta->getAreaHospitalizacion()->getNombre());
-
                     $em->persist($hospitalizacion);
                     // ------------------------------
 
                     $nombre = $emergencia->getPaciente()->getNombre();
-                    $unit = $alta->getServicioIngreso();
+                    $unit = $alta->getAreaHospitalizacion()->getNombre();
                     $diagnose = $alta->getDiagnosticoFinal();
                     $auditService->persistAudit(
                         AuditTipos::EMERGENCY_DISCHARGE_ADMITTED_ROOM,
@@ -656,6 +708,7 @@ final class EmergenciaController extends AbstractController
                     $alta->setHospitalDestino(null);
                     $alta->setMotivoTraslado(null);
                     $alta->setServicioIngreso(null);
+                    $alta->setAreaHospitalizacion(null);
                     $alta->setIndicacionesMedicas(null);
 
                     $nombre = $emergencia->getPaciente()->getNombre();
@@ -672,6 +725,11 @@ final class EmergenciaController extends AbstractController
                     break;
 
                 case EmergenciasCondicionAlta::SENT_HOME:
+                    $alta->setHospitalDestino(null);
+                    $alta->setMotivoTraslado(null);
+                    $alta->setServicioIngreso(null);
+                    $alta->setAreaHospitalizacion(null);
+
                     $nombre = $emergencia->getPaciente()->getNombre();
                     $diagnose = $alta->getDiagnosticoFinal();
                     $auditService->persistAudit(
@@ -687,6 +745,7 @@ final class EmergenciaController extends AbstractController
                     $alta->setHospitalDestino(null);
                     $alta->setMotivoTraslado(null);
                     $alta->setServicioIngreso(null);
+                    $alta->setAreaHospitalizacion(null);
 
                     $nombre = $emergencia->getPaciente()->getNombre();
                     $diagnose = $alta->getDiagnosticoFinal();
@@ -708,6 +767,7 @@ final class EmergenciaController extends AbstractController
 
             // 4. State Transitions
             $emergencia->setEstado(EmergenciasEstados::DISCHARGED);
+            $emergencia->setFechaEgreso(\DateTime::createFromImmutable($alta->getFechaEgreso()));
 
             // 5. FREE THE BED! (Crucial step)
             $needsCleaning = $form->has('needsCleaning') && $form->get('needsCleaning')->getData();
@@ -739,6 +799,15 @@ final class EmergenciaController extends AbstractController
         return $this->render('emergencia/forms/_alta_medica_form.html.twig', [
             'form' => $form->createView(),
         ]);
+    }
+
+    private function extractFormError(FormInterface $form): string
+    {
+        foreach ($form->getErrors(true) as $error) {
+            return $error->getMessage();
+        }
+
+        return 'Datos de formulario inválidos o token CSRF expirado.';
     }
 }
 

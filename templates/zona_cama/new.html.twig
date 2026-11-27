@@ -1,20 +1,11 @@
-{% extends 'base.html.twig' %}
+{% extends 'catalog/_base_form.html.twig' %}
 
-{% block title %}Nueva Zona{% endblock %}
+{% set catalog_title = 'Zonas de Emergencia' %}
+{% set form_title = 'Nueva Zona' %}
+{% set form_subtitle = 'Registre una zona de atención y su capacidad referencial de camas' %}
+{% set catalog_icon = 'bi-geo-alt-fill' %}
+{% set index_route = 'app_zona_cama_index' %}
 
-{% block titlewrap %}
-    Nueva Zona
-{% endblock %}
-
-{% block breadcrumb %}
-    <li class="breadcrumb-item"><a href="{{ path('app_zona_cama_index') }}">Zonas</a></li>
-    <li class="breadcrumb-item active" aria-current="page">Nueva Zona</li>
-{% endblock %}
-
-{% block body %}
-    <div class="col-md-6">
-        <div class="card card-primary card-outline mb-4">
-            {{ include('zona_cama/_form.html.twig') }}
-        </div>
-    </div>
+{% block form_content %}
+    {{ include('zona_cama/_form.html.twig') }}
 {% endblock %}

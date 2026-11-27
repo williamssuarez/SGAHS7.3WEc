@@ -38,6 +38,7 @@
                                     class="btn btn-outline-danger"
                                     data-controller="unlink-patient"
                                     data-unlink-patient-url-value="{{ path('app_emergencia_unlink_patient', {id: entity.id}) }}"
+                                    data-unlink-patient-token-value="{{ csrf_token('unlink_patient' ~ entity.id) }}"
                                     data-action="click->unlink-patient#unlink"
                                     title="Desvincular paciente por error">
                                 <i class="bi bi-person-x-fill"></i>
@@ -193,11 +194,11 @@
 
                                 {# Mini Vitals Display for this specific timestamp #}
                                 <div class="d-flex flex-wrap gap-3 p-2 bg-light rounded text-muted fs-7">
-                                    {% if evolucion.paSistolica %}<div class="{{ entity.triage.statusColor('presi') }}"><strong>PA:</strong> {{ evolucion.paSistolica }}/{{ evolucion.paDiastolica }} mmHg</div>{% endif %}
-                                    {% if evolucion.frecuenciaCardiaca %}<div class="{{ entity.triage.statusColor('fc') }}"><strong>FC:</strong> {{ evolucion.frecuenciaCardiaca }} lpm</div>{% endif %}
-                                    {% if evolucion.frecuenciaRespiratoria %}<div class="{{ entity.triage.statusColor('fr') }}"><strong>FR:</strong> {{ evolucion.frecuenciaRespiratoria }} rpm</div>{% endif %}
-                                    {% if evolucion.temperatura %}<div class="{{ entity.triage.statusColor('temp') }}"><strong>Temp:</strong> {{ evolucion.temperatura }}°C</div>{% endif %}
-                                    {% if evolucion.spo2 %}<div class="{{ entity.triage.statusColor('spo2') }}"><strong>SpO2:</strong> {{ evolucion.spo2 }}%</div>{% endif %}
+                                    {% if evolucion.paSistolica %}<div class="{{ evolucion.statusColor('presi') }}"><strong>PA:</strong> {{ evolucion.paSistolica }}/{{ evolucion.paDiastolica }} mmHg</div>{% endif %}
+                                    {% if evolucion.frecuenciaCardiaca %}<div class="{{ evolucion.statusColor('fc') }}"><strong>FC:</strong> {{ evolucion.frecuenciaCardiaca }} lpm</div>{% endif %}
+                                    {% if evolucion.frecuenciaRespiratoria %}<div class="{{ evolucion.statusColor('fr') }}"><strong>FR:</strong> {{ evolucion.frecuenciaRespiratoria }} rpm</div>{% endif %}
+                                    {% if evolucion.temperatura %}<div class="{{ evolucion.statusColor('temp') }}"><strong>Temp:</strong> {{ evolucion.temperatura }}°C</div>{% endif %}
+                                    {% if evolucion.spo2 %}<div class="{{ evolucion.statusColor('spo2') }}"><strong>SpO2:</strong> {{ evolucion.spo2 }}%</div>{% endif %}
                                 </div>
                             </div>
                         </div>

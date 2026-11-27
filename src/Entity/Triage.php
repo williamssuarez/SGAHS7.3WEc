@@ -145,16 +145,4 @@ class Triage
             'label' => 'Error'
         ];
     }
-
-    public function getStatusColor(string $type): string
-    {
-        return match($type) {
-            'temp' => ($this->temperatura >= 38.0 || $this->temperatura < 36.0) ? 'text-danger' : '',
-            'presi' => ($this->paSistolica >= 140 || $this->paDiastolica >= 90) ? 'text-danger' : '',
-            'fc'   => ($this->frecuenciaCardiaca > 100 || $this->frecuenciaCardiaca < 60) ? 'text-warning' : '',
-            'fr'   => ($this->frecuenciaRespiratoria > 20 || $this->frecuenciaRespiratoria < 12) ? 'text-warning' : '',
-            'spo2' => ($this->spo2 < 94) ? 'text-danger' : '',
-            default => '',
-        };
-    }
 }

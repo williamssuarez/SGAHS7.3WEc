@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Editar Consulta{% endblock %}
+{% block title %}Editar Consulta #{{ consultum.id }}{% endblock %}
 
 {% block titlewrap %}
     Editar Consulta
@@ -8,13 +8,24 @@
 
 {% block breadcrumb %}
     <li class="breadcrumb-item"><a href="{{ path('app_consulta_index') }}">Consultas</a></li>
-    <li class="breadcrumb-item active" aria-current="page">Editar Consulta</li>
+    <li class="breadcrumb-item"><a href="{{ path('app_consulta_show', {'id': consultum.id}) }}">Consulta #{{ consultum.id }}</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Editar</li>
 {% endblock %}
 
 {% block body %}
-    <div class="col-md-6">
-        <div class="card card-primary card-outline mb-4">
-            {{ include('consulta/_form.html.twig') }}
+<div class="apple-portal-container">
+    <div class="row justify-content-center">
+        <div class="col-12 col-lg-8 col-xl-7">
+            <div class="apple-form-card">
+                {{ include('consulta/_form.html.twig', {
+                    'formHeading': 'Editar Consulta #' ~ consultum.id,
+                    'formSubtitle': 'Actualiza el tipo de consulta, horario de ingreso o paciente asignado.',
+                    'formIcon': 'bi-pencil-square',
+                    'cancelRoute': path('app_consulta_show', {'id': consultum.id}),
+                    'button_label': 'Guardar Cambios'
+                }) }}
+            </div>
         </div>
     </div>
+</div>
 {% endblock %}

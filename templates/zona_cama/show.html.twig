@@ -1,63 +1,128 @@
-{% extends 'base.html.twig' %}
+{% extends 'catalog/_base_show.html.twig' %}
 
-{% block title %}Detalles{% endblock %}
+{% set catalog_title = 'Zonas de Emergencia' %}
+{% set catalog_singular = 'Zona' %}
+{% set catalog_icon = 'bi-geo-alt-fill' %}
+{% set index_route = 'app_zona_cama_index' %}
+{% set edit_route = 'app_zona_cama_edit' %}
+{% set delete_route = 'app_zona_cama_delete' %}
 
-{% block titlewrap %}
-    Detalles
-{% endblock %}
+{% set totalCamas = camas|length %}
+{% set disponibles = 0 %}
+{% set ocupadas = 0 %}
+{% for c in camas %}
+    {% if c.estado.value == 'available' %}
+        {% set disponibles = disponibles + 1 %}
+    {% elseif c.estado.value == 'ocupied' %}
+        {% set ocupadas = ocupadas + 1 %}
+    {% endif %}
+{% endfor %}
 
-{% block breadcrumb %}
-    <li class="breadcrumb-item"><a href="{{ path('app_zona_cama_index') }}">Zonas</a></li>
-    <li class="breadcrumb-item active" aria-current="page">Detalles</li>
-{% endblock %}
+{% block detail_content %}
+    <div class="mb-3">
+        <span class="text-secondary small fw-semibold text-uppercase d-block mb-1">Nombre de Zona</span>
+        <div class="fs-5 fw-bold text-body text-break">{{ entity.nombre }}</div>
+    </div>
 
-{% block body %}
-    <div class="col-md-6">
-        <div class="card card-primary card-outline mb-4">
-            <div class="card-body">
-                <div class="mb-3">
-                    <h3>{{ entity.nombre }}</h3>
-                </div>
-                <div class="mb-3">
-                    <h3>{{ entity.capacidadMaxima }}</h3>
-                </div>
-                <div class="mb-3">
-                    <h3>{{ entity.descripcion }}</h3>
-                </div>
+    <div class="mb-4">
+        <span class="text-secondary small fw-semibold text-uppercase d-block mb-1">Descripción</span>
+        <div class="text-body text-break">{{ entity.descripcion|default('Sin descripción registrada') }}</div>
+    </div>
+
+    <div class="apple-detail-surface">
+        <div class="apple-detail-surface__header">
+            <div class="apple-detail-surface__title">
+                <i class="bi bi-hospital text-primary" aria-hidden="true"></i>
+                <span>Capacidad y Camas Activas</span>
             </div>
 
-            <div class="card-footer">
-                <div class="row">
-                    <div class="col-md-12">
-                        <div class="d-flex justify-content-between">
-                            <a class="btn btn-primary" href="{{ path('app_zona_cama_index') }}">
-                                <i class="bi bi-arrow-left"></i> Volver
-                            </a>
+            <a href="{{ path('app_cama_index', {'zona': entity.id}) }}"
+               class="btn btn-sm btn-outline-primary rounded-pill px-3 d-inline-flex align-items-center gap-1 fw-semibold"
+               data-controller="apple-spring">
+                <i class="bi bi-grid-1x2-fill" aria-hidden="true"></i>
+                <span>Ver en Mapa</span>
+            </a>
+        </div>
 
-                            <a class="btn btn-success" href="{{ path('app_zona_cama_edit', {'id': entity.id}) }}">
-                                <i class="bi bi-pencil-square"></i> Editar
-                            </a>
-
-                            <div class="d-flex">
-                                <form action="{{ path('app_zona_cama_delete', {'id': entity.id}) }}"
-                                      method="POST"
-                                      data-controller="confirm-finalizar"
-                                      data-action="submit->confirm-finalizar#confirm"
-                                      data-confirm-finalizar-title-value="¿Desea eliminar la zona?"
-                                      data-confirm-finalizar-text-value="Asegurese que no hay camas asignadas a esta zona."
-                                      data-confirm-finalizar-confirm-button-text-value="Sí, eliminar zona"
-                                      class="d-inline">
-
-                                    <button type="submit" class="btn btn-danger">
-                                        <i class="bi bi-calendar-x"></i> Eliminar Zona
-                                    </button>
-                                </form>
-                            </div>
-                        </div>
+        <div class="apple-metric-tiles mb-3">
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--blue" aria-hidden="true">
+                    <i class="bi bi-layers-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Capacidad Máxima</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ entity.capacidadMaxima }}</span>
+                        <span class="apple-metric-tile__unit">camas</span>
                     </div>
                 </div>
             </div>
 
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--cyan" aria-hidden="true">
+                    <i class="bi bi-grid-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Registradas</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ totalCamas }}</span>
+                        <span class="apple-metric-tile__unit">activas</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--green" aria-hidden="true">
+                    <i class="bi bi-check-circle-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Disponibles</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ disponibles }}</span>
+                        <span class="apple-metric-tile__unit">listas</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--amber" aria-hidden="true">
+                    <i class="bi bi-person-heart"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Ocupadas</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ ocupadas }}</span>
+                        <span class="apple-metric-tile__unit">en atención</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% if camas is not empty %}
+            <div class="d-flex flex-wrap gap-2">
+                {% for cama in camas %}
+                    {% set badge = cama.estadosBadgeConfig %}
+                    <a href="{{ path('app_cama_show', {'id': cama.id}) }}"
+                       class="apple-role-pill {{ badge.class }} text-decoration-none"
+                       data-controller="apple-spring">
+                        <i class="bi bi-hospital" aria-hidden="true"></i>
+                        <span>{{ cama.codigo }} · {{ badge.label }}</span>
+                    </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="apple-detail-surface__empty text-secondary">
+                No hay camas activas asignadas a esta zona todavía.
+            </p>
+        {% endif %}
+
+        <div class="apple-detail-surface__footer">
+            <a href="{{ path('app_cama_new', {'zona': entity.id}) }}"
+               class="btn btn-sm btn-primary apple-btn-primary rounded-pill px-3 d-inline-flex align-items-center gap-1"
+               data-controller="apple-spring">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                <span>Agregar Cama a esta Zona</span>
+            </a>
         </div>
     </div>
 {% endblock %}

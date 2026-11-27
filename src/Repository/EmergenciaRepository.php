@@ -87,27 +87,33 @@ class EmergenciaRepository extends ServiceEntityRepository
            ->from(\App\Entity\Emergencia::class, 'u')
            ->where('u.status = :sts')
            ->andWhere('u.fechaIngreso between :from AND :to')
-           ->andWhere('u.estado = :estado')
+           ->andWhere('u.estado IN (:estados)')
            ->setParameter('sts', $this->getEntityManager()->getRepository(\App\Entity\StatusRecord::class)->getActive())
            ->setParameter('from', $from)
            ->setParameter('to', $to)
-           ->setParameter('estado', \App\Enum\EmergenciasEstados::DISCHARGED);
+           ->setParameter('estados', [EmergenciasEstados::DISCHARGED, EmergenciasEstados::DERIVED_CONSULTATION]);
     }
 
     public function createDataTablesStateQueryBuilder(\Doctrine\ORM\QueryBuilder $qb, $state, \DateTime $from, \DateTime $to)
     {
         $qb->select('u')
            ->from(\App\Entity\Emergencia::class, 'u')
-           ->innerJoin('u.altaMedica', 'a')
            ->where('u.status = :sts')
-           ->andWhere('u.estado = :estado')
-           ->andWhere('a.condicionAlta = :state')
            ->andWhere('u.fechaIngreso between :from AND :to')
            ->setParameter('sts', $this->getEntityManager()->getRepository(\App\Entity\StatusRecord::class)->getActive())
-           ->setParameter('estado', \App\Enum\EmergenciasEstados::DISCHARGED)
-           ->setParameter('state', $state)
            ->setParameter('from', $from)
            ->setParameter('to', $to);
+
+        if ($state === EmergenciasEstados::DERIVED_CONSULTATION->value) {
+            $qb->andWhere('u.estado = :estado')
+               ->setParameter('estado', EmergenciasEstados::DERIVED_CONSULTATION);
+            return;
+        }
+
+        $qb->innerJoin('u.altaMedica', 'a')
+           ->andWhere('u.estado = :estado')
+           ->andWhere('a.condicionAlta = :state')
+           ->setParameter('estado', EmergenciasEstados::DISCHARGED)
+           ->setParameter('state', $state);
     }
 }
-

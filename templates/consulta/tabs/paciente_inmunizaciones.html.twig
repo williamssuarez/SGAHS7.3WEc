@@ -1,53 +1,69 @@
-<h4>
-    Inmunizaciones Registradas
-    {% if consultum.estadoConsulta.value == 'active' %}
-        <a class="btn btn-primary btn-sm" href="{{ path('app_paciente_inmunizaciones_new_consulta', {'id': consultum.id}) }}"><i class="bi bi-plus-circle"></i> Agregar</a>
-    {% endif %}
-</h4>
-<table class="table table-striped dtHere">
-    <thead>
-    <tr>
-        <th>#</th>
-        <th>Inmunizacion</th>
-        <th>Dosis</th>
-        <th>Sitio</th>
-        <th>Fabricante</th>
-        <th>Reacciones</th>
-        <th>Aplicacion</th>
+<div class="apple-section">
+    <div class="apple-section-header">
+        <h5 class="text-body mb-0">
+            <i class="fa-solid fa-syringe text-danger me-2" aria-hidden="true"></i> Inmunizaciones Registradas
+        </h5>
         {% if consultum.estadoConsulta.value == 'active' %}
-            <th>Acciones</th>
+            <a class="btn btn-primary apple-btn-primary btn-sm rounded-pill px-3 shadow-xs d-inline-flex align-items-center gap-1"
+               href="{{ path('app_paciente_inmunizaciones_new_consulta', {'id': consultum.id}) }}"
+               data-controller="apple-spring">
+                <i class="bi bi-plus-circle" aria-hidden="true"></i>
+                <span>Agregar Inmunización</span>
+            </a>
         {% endif %}
-    </tr>
-    </thead>
-    <tbody>
-    {% for entity in inmunizaciones %}
-        <tr class="align-middle">
-            <td>{{ loop.index }}</td>
-            <td>{{ entity.inmunizacion }}</td>
-            <td>
-                {% set badge = entity.pacienteInmunizacionesDosisBadgeConfig %}
-                <span class="badge rounded-pill {{ badge.class }}">
-                    {{ badge.label }}
-                </span>
-            </td>
-            <td>{{ entity.sitioAplicacion }}</td>
-            <td>{{ entity.fabricante }}</td>
-            <td>
-                <ul>
-                    {% for reaccion in entity.reacciones %}
-                        <li>{{ reaccion.nombre }}</li>
-                    {% endfor %}
-                </ul>
-            </td>
-            <td>{{ entity.fechaAplicacion|date('d/m/Y', false) }}</td>
-            {% if consultum.estadoConsulta.value == 'active' %}
-                <td>
-                    <a class="btn btn-success" href="{{ path('app_paciente_inmunizaciones_edit_consulta', {'id': entity.id, 'consulta': consultum.id}) }}">
-                        <i class="bi bi-pencil-square"></i>
-                    </a>
-                </td>
-            {% endif %}
-        </tr>
-    {% endfor %}
-    </tbody>
-</table>
+    </div>
+
+    <div class="table-responsive" tabindex="0" role="region" aria-label="Inmunizaciones registradas">
+        <table class="table table-hover align-middle dtHere">
+            <thead>
+                <tr class="text-secondary small text-uppercase">
+                    <th>#</th>
+                    <th>Inmunización</th>
+                    <th>Dosis</th>
+                    <th>Sitio</th>
+                    <th>Fabricante</th>
+                    <th>Reacciones</th>
+                    <th>Aplicación</th>
+                    {% if consultum.estadoConsulta.value == 'active' %}
+                        <th>Acciones</th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+            {% for entity in inmunizaciones %}
+                <tr>
+                    <td class="text-muted small">{{ loop.index }}</td>
+                    <td class="fw-semibold">{{ entity.inmunizacion }}</td>
+                    <td>
+                        {% set badge = entity.pacienteInmunizacionesDosisBadgeConfig %}
+                        <span class="apple-role-pill {{ badge.class }}">{{ badge.label }}</span>
+                    </td>
+                    <td>{{ entity.sitioAplicacion ? entity.sitioAplicacion : '--' }}</td>
+                    <td>{{ entity.fabricante ? entity.fabricante : '--' }}</td>
+                    <td>
+                        <div class="d-flex flex-wrap gap-1">
+                            {% for reaccion in entity.reacciones %}
+                                <span class="apple-role-pill">{{ reaccion.nombre }}</span>
+                            {% else %}
+                                <span class="text-muted small">Ninguna</span>
+                            {% endfor %}
+                        </div>
+                    </td>
+                    <td class="text-nowrap apple-tabular-nums">{{ entity.fechaAplicacion|date('d/m/Y', false) }}</td>
+                    {% if consultum.estadoConsulta.value == 'active' %}
+                        <td>
+                            <a class="btn btn-outline-primary btn-sm rounded-circle shadow-xs"
+                               href="{{ path('app_paciente_inmunizaciones_edit_consulta', {'id': entity.id, 'consulta': consultum.id}) }}"
+                               title="Editar inmunización"
+                               aria-label="Editar inmunización {{ entity.inmunizacion }}"
+                               data-controller="apple-spring">
+                                <i class="bi bi-pencil" aria-hidden="true"></i>
+                            </a>
+                        </td>
+                    {% endif %}
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,73 +1,230 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Administracion de Citas{% endblock %}
+{% block title %}Administración de Citas{% endblock %}
 
 {% block titlewrap %}
-    Administracion de Citas
+    Administración de Citas
 {% endblock %}
 
 {% block breadcrumb %}
-    <li class="breadcrumb-item active" aria-current="page">Administracion de Citas</li>
+    <li class="breadcrumb-item active" aria-current="page">Administración de Citas</li>
 {% endblock %}
 
 {% block body %}
+{% set counts = summaryCounts|default({'expected': 0, 'checked_in': 0, 'completed': 0, 'canceled': 0}) %}
+{% set totalCount = counts.expected + counts.checked_in + counts.completed + counts.canceled %}
+{% set isTodayActive = startDate == presetDates.today and endDate == presetDates.today %}
+{% set isTomorrowActive = startDate == presetDates.tomorrow and endDate == presetDates.tomorrow %}
+{% set isNext7Active = startDate == presetDates.today and endDate == presetDates.next7End %}
+
+<div class="apple-portal-container">
     {% for label, messages in app.flashes %}
+        {% set alertVariant = label == 'error' ? 'danger' : label %}
+        {% set alertIcon = alertVariant == 'success' ? 'bi-check-circle-fill' : (alertVariant == 'danger' ? 'bi-exclamation-octagon-fill' : (alertVariant == 'warning' ? 'bi-exclamation-triangle-fill' : 'bi-info-circle-fill')) %}
         {% for message in messages %}
-            <div class="alert alert-{{ label }} alert-dismissible fade show" role="alert">
-                <i class="bi bi-info-circle-fill me-2"></i> {{ message }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <div class="apple-alert apple-alert-{{ alertVariant }} alert-dismissible fade show mb-4" role="alert">
+                <i class="bi {{ alertIcon }}" aria-hidden="true"></i>
+                <div>{{ message }}</div>
+                <button type="button" class="btn-close apple-alert-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
             </div>
         {% endfor %}
     {% endfor %}
-    <div class="card card-primary card-outline mb-4">
-        <div class="card-body">
-            <form method="get" action="{{ path('app_citas_index_list') }}" class="row g-3 mb-4">
-                <div class="row">
-                    <div class="col-md-3">
-                        <label>Desde</label>
-                        <input type="date" name="startDate" value="{{ startDate }}" class="form-control">
-                    </div>
-                    <div class="col-md-3">
-                        <label>Hasta</label>
-                        <input type="date" name="endDate" value="{{ endDate }}" class="form-control">
-                    </div>
-                    <div class="col-md-3">
-                        <label>Estado</label>
-                        <select name="state" class="form-control noSrchSelect">
-                            <option value="expected" {{ currentState == 'expected' ? 'selected' }}>Esperado</option>
-                            <option value="checked_in" {{ currentState == 'checked_in' ? 'selected' }}>Atendido</option>
-                            <option value="completed" {{ currentState == 'completed' ? 'selected' }}>Completado</option>
-                            <option value="canceled" {{ currentState == 'canceled' ? 'selected' }}>Cancelado</option>
-                            <option value="all" {{ currentState == 'all' ? 'selected' }}>Todas las Citas</option>
-                        </select>
-                    </div>
-                    <div class="col-md-3 d-flex align-items-end gap-1">
-                        <button type="submit" class="btn btn-primary" title="Filtrar">
-                            <i class="bi bi-funnel-fill"></i>
-                        </button>
-                        <a href="{{ path('app_citas_index_list') }}" class="btn btn-secondary" title="Limpiar">
-                            <i class="bi bi-eraser-fill"></i>
-                        </a>
-                        <button type="submit" name="export" value="pdf" class="btn btn-outline-danger" formtarget="_blank" title="Exportar a PDF" data-controller="confirm-action" data-action="click->confirm-action#confirm" data-confirm-action-title-value="¿Generar Reporte PDF?" data-confirm-action-text-value="Solo se permiten exportar reportes de máximo 1000 registros a la vez por motivos de rendimiento. ¿Desea continuar?" data-confirm-action-icon-value="info" data-confirm-action-confirm-text-value="Generar PDF">
-                            <i class="bi bi-file-earmark-pdf-fill"></i> PDF
-                        </button>
+
+    <div class="apple-table-card shadow-sm mb-4">
+        {# Cabecera Apple #}
+        <div class="apple-table-header d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3 pb-3 mb-3 border-bottom border-secondary-subtle">
+            <div class="d-flex align-items-center gap-3 min-width-0">
+                <div class="apple-header-icon-badge" aria-hidden="true">
+                    <i class="bi bi-calendar2-check-fill"></i>
+                </div>
+                <div class="min-width-0">
+                    <h2 class="apple-table-title h4 m-0">Citas Programadas</h2>
+                    <p class="apple-table-subtitle text-muted small m-0">
+                        Vista operativa diaria (Hoy y Esperadas por defecto) con búsqueda por paciente, cédula, médico o especialidad
+                    </p>
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
+                <form method="get" action="{{ path('app_citas_index_list') }}" class="d-inline">
+                    <input type="hidden" name="startDate" value="{{ startDate }}">
+                    <input type="hidden" name="endDate" value="{{ endDate }}">
+                    <input type="hidden" name="state" value="{{ currentState }}">
+                    <button type="submit"
+                            name="export"
+                            value="pdf"
+                            formtarget="_blank"
+                            class="btn btn-outline-danger rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2"
+                            data-controller="confirm-action apple-spring"
+                            data-action="click->confirm-action#confirm"
+                            data-confirm-action-title-value="¿Generar Reporte PDF?"
+                            data-confirm-action-text-value="Solo se permiten exportar reportes de máximo 1000 registros a la vez por motivos de rendimiento. ¿Desea continuar?"
+                            data-confirm-action-icon-value="info"
+                            data-confirm-action-confirm-text-value="Generar PDF">
+                        <i class="bi bi-file-earmark-pdf-fill" aria-hidden="true"></i>
+                        <span>Exportar PDF</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        {# Franja Compacta de 4 KPIs del Rango Seleccionado #}
+        <div class="apple-citas-kpis mb-3" aria-label="Resumen de citas en el rango">
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--amber" aria-hidden="true">
+                    <i class="bi bi-hourglass-split"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Esperadas</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ counts.expected }}</span>
+                        <span class="apple-metric-tile__unit">por llegar</span>
                     </div>
                 </div>
-            </form>
+            </div>
+
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--blue" aria-hidden="true">
+                    <i class="bi bi-person-check-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">En Sala / Atendido</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ counts.checked_in }}</span>
+                        <span class="apple-metric-tile__unit">en consulta</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--green" aria-hidden="true">
+                    <i class="bi bi-check-circle-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Completadas</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ counts.completed }}</span>
+                        <span class="apple-metric-tile__unit">finalizadas</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--red" aria-hidden="true">
+                    <i class="bi bi-x-circle-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Canceladas</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ counts.canceled }}</span>
+                        <span class="apple-metric-tile__unit">anuladas</span>
+                    </div>
+                </div>
+            </div>
         </div>
+
+        {# Barra de Filtros: Estado (Segmented) + Fechas Rápidas + Rango Manual #}
+        <search class="apple-citas-filter-bar mb-3">
+            <div class="d-flex flex-column gap-3">
+                <nav aria-label="Filtrar citas por estado" class="apple-segmented-bar-wrapper" data-controller="apple-segmented">
+                    <button type="button" class="apple-scroll-btn apple-scroll-btn-left" data-apple-segmented-target="prevBtn" aria-label="Desplazar estados a la izquierda">
+                        <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                    </button>
+
+                    <div class="apple-segmented-bar" data-apple-segmented-target="bar">
+                        {% set stateLinks = [
+                            {'key': 'expected', 'label': 'Esperadas', 'count': counts.expected, 'icon': 'bi-clock-fill text-warning'},
+                            {'key': 'checked_in', 'label': 'En Sala', 'count': counts.checked_in, 'icon': 'bi-person-check-fill text-primary'},
+                            {'key': 'completed', 'label': 'Completadas', 'count': counts.completed, 'icon': 'bi-check-circle-fill text-success'},
+                            {'key': 'canceled', 'label': 'Canceladas', 'count': counts.canceled, 'icon': 'bi-x-circle-fill text-danger'},
+                            {'key': 'all', 'label': 'Todas', 'count': totalCount, 'icon': 'bi-grid-fill'}
+                        ] %}
+                        {% for item in stateLinks %}
+                            {% set isActiveState = currentState == item.key %}
+                            <a href="{{ path('app_citas_index_list', {'state': item.key, 'startDate': startDate, 'endDate': endDate}) }}"
+                               class="apple-segmented-item {{ isActiveState ? 'active' : '' }}"
+                               {% if isActiveState %}aria-current="page"{% endif %}>
+                                <i class="bi {{ item.icon }}" aria-hidden="true"></i>
+                                <span>{{ item.label }}</span>
+                                <span class="badge rounded-pill text-bg-secondary bg-opacity-25 text-body apple-tabular-nums">{{ item.count }}</span>
+                            </a>
+                        {% endfor %}
+                    </div>
+
+                    <button type="button" class="apple-scroll-btn apple-scroll-btn-right" data-apple-segmented-target="nextBtn" aria-label="Desplazar estados a la derecha">
+                        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                    </button>
+                </nav>
+
+                <div class="d-flex flex-column flex-xl-row align-items-stretch align-items-xl-end justify-content-between gap-3">
+                    <nav aria-label="Atajos rápidos de fecha" class="apple-citas-presets">
+                        <span class="apple-citas-presets__label">Fecha rápida</span>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="{{ path('app_citas_index_list', {'state': currentState, 'startDate': presetDates.today, 'endDate': presetDates.today}) }}"
+                               class="apple-citas-preset-chip {{ isTodayActive ? 'is-active' : '' }}"
+                               {% if isTodayActive %}aria-current="page"{% endif %}>
+                                Hoy
+                            </a>
+                            <a href="{{ path('app_citas_index_list', {'state': currentState, 'startDate': presetDates.tomorrow, 'endDate': presetDates.tomorrow}) }}"
+                               class="apple-citas-preset-chip {{ isTomorrowActive ? 'is-active' : '' }}"
+                               {% if isTomorrowActive %}aria-current="page"{% endif %}>
+                                Mañana
+                            </a>
+                            <a href="{{ path('app_citas_index_list', {'state': currentState, 'startDate': presetDates.today, 'endDate': presetDates.next7End}) }}"
+                               class="apple-citas-preset-chip {{ isNext7Active ? 'is-active' : '' }}"
+                               {% if isNext7Active %}aria-current="page"{% endif %}>
+                                Próx. 7 días
+                            </a>
+                        </div>
+                    </nav>
+
+                    <form method="get" action="{{ path('app_citas_index_list') }}" class="apple-citas-date-form">
+                        <input type="hidden" name="state" value="{{ currentState }}">
+
+                        <div class="apple-citas-date-field">
+                            <label for="citasFilterStartDate" class="form-label mb-1">Desde</label>
+                            <input type="date"
+                                   id="citasFilterStartDate"
+                                   name="startDate"
+                                   value="{{ startDate }}"
+                                   class="form-control apple-date-input">
+                        </div>
+
+                        <div class="apple-citas-date-field">
+                            <label for="citasFilterEndDate" class="form-label mb-1">Hasta</label>
+                            <input type="date"
+                                   id="citasFilterEndDate"
+                                   name="endDate"
+                                   value="{{ endDate }}"
+                                   class="form-control apple-date-input">
+                        </div>
+
+                        <div class="apple-citas-date-actions">
+                            <button type="submit" class="btn btn-primary apple-btn-primary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2">
+                                <i class="bi bi-funnel-fill" aria-hidden="true"></i>
+                                <span>Aplicar</span>
+                            </button>
+                            <a href="{{ path('app_citas_index_list') }}"
+                               class="btn btn-outline-secondary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2"
+                               title="Volver al predeterminado de Hoy y Esperadas">
+                                <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                                <span>Restablecer</span>
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </search>
+
+        {# Tabla DataTables Server-Side #}
+        <div class="dtHereServer table-responsive"
+             tabindex="0"
+             role="region"
+             aria-label="Tabla de citas programadas"
+             data-page-length="10"
+             data-dt-config="{{ datatable_settings(datatable)|escape('html_attr') }}">Cargando registros...</div>
     </div>
 
-    <div class="card card-primary card-outline mb-4">
-        <div class="card-header d-flex justify-content-between align-items-center"><h3 class="card-title m-0">Citas</h3><span class="text-muted small ms-auto"><i class="bi bi-info-circle"></i> Puedes buscar por <strong>Especialidad, Doctor, Consultorio o Paciente</strong></span></div>
-
-        <div class="card-body">
-            <div class="dtHereServer table-responsive" data-dt-config="{{ datatable_settings(datatable)|escape('html_attr') }}">Cargando registros...</div>
-        </div>
-
-        <div class="card-footer clearfix">
-            {#<a href="{{ path('app_citas_configuraciones_new') }}" class="btn btn-primary btn-lg"><i class="bi bi-plus-circle-fill"></i> Nuevo</a>#}
-        </div>
-    </div>
     {% include 'citas/_reassign_reschedule_modals.html.twig' %}
+</div>
 {% endblock %}
-

@@ -4,6 +4,8 @@
 {% elseif column.name == 'egreso' %}
     {% if row.altaMedica %}
         {{ row.altaMedica.fechaEgreso|date('d/m/Y H:i A') }} ({{ row.altaMedica.fechaEgreso|time_ago }})
+    {% elseif row.estado.value == 'derived_consultation' %}
+        <span class="badge text-bg-dark fs-6">Derivado en Triaje</span>
     {% else %}
         <span class="badge text-danger fs-6">Sin Egreso</span>
     {% endif %}
@@ -23,6 +25,8 @@
     {% if row.altaMedica %}
         {% set badge = row.altaMedica.condicionAltaBadgeConfig %}
         <span class="badge {{ badge.class }} fs-6">{{ badge.label }}</span>
+    {% elseif row.estado.value == 'derived_consultation' %}
+        <span class="badge text-bg-dark fs-6">Enviado a Consulta</span>
     {% else %}
         <span class="badge text-danger fs-6">Sin Alta</span>
     {% endif %}

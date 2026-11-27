@@ -2,7 +2,7 @@ import { Controller } from '@hotwired/stimulus';
 import Swal from 'sweetalert2';
 
 export default class extends Controller {
-    static values = { url: String }
+    static values = { url: String, token: String }
 
     async unlink(event) {
         event.preventDefault();
@@ -19,9 +19,14 @@ export default class extends Controller {
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
+                    const formData = new FormData();
+                    formData.append('_token', this.tokenValue || '');
+
                     // Send a POST request to the server
                     const response = await fetch(this.urlValue, {
                         method: 'POST',
+                        body: formData,
+                        credentials: 'same-origin',
                         headers: { 'X-Requested-With': 'XMLHttpRequest' }
                     });
 

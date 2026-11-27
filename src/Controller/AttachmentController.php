@@ -5,7 +5,10 @@ namespace App\Controller;
 use App\Entity\Attachments;
 use App\Entity\Consulta;
 use App\Entity\Paciente;
+use App\Entity\StatusRecord;
+use App\Entity\User;
 use App\Enum\AuditTipos;
+use App\Enum\ConsultaEstados;
 use App\Exception\BusinessRuleException;
 use App\Form\AttachmentType;
 use App\Service\AuditService;
@@ -93,6 +96,11 @@ final class AttachmentController extends AbstractController
     #[IsGranted('ROLE_INTERNAL')]
     public function consultaUpload(Request $request, Consulta $consulta, AttachmentUploader $attachmentUploader, EntityManagerInterface $entityManager, AuditService $auditService): Response
     {
+        if ($consulta->getEstadoConsulta() !== ConsultaEstados::ACTIVE) {
+            $this->addFlash('warning', 'Solo es posible adjuntar documentos cuando la consulta está activa.');
+            return $this->redirectToRoute('app_consulta_show', ['id' => $consulta->getId()], Response::HTTP_SEE_OTHER);
+        }
+
         $attachment = new Attachments();
         $form = $this->createForm(AttachmentType::class);
         $form->handleRequest($request);
@@ -158,15 +166,54 @@ final class AttachmentController extends AbstractController
         $submittedToken = $request->request->get('_token');
 
         if ($this->isCsrfTokenValid('delete' . $attachments->getId(), $submittedToken)) {
+            $consultaId = $request->query->getInt('consulta_id') ?: $request->request->getInt('consulta_id');
+            $consulta = null;
+            $auditTipo = AuditTipos::PATIENT_FILE_DELETE;
+
+            if ($consultaId > 0) {
+                if (!$this->isGranted('ROLE_DOCTOR')) {
+                    return new JsonResponse('No tiene permisos para eliminar adjuntos desde una consulta.', Response::HTTP_FORBIDDEN);
+                }
+
+                $consulta = $entityManager->getRepository(Consulta::class)->find($consultaId);
+                $activeStatus = $entityManager->getRepository(StatusRecord::class)->getActive();
+
+                if (
+                    !$consulta
+                    || $consulta->getStatus()?->getId() !== $activeStatus?->getId()
+                    || $consulta->getPaciente()?->getId() !== $attachments->getPaciente()?->getId()
+                    || $consulta->getEstadoConsulta() !== ConsultaEstados::ACTIVE
+                ) {
+                    return new JsonResponse('Solo es posible eliminar adjuntos en una consulta activa válida.', Response::HTTP_CONFLICT);
+                }
+
+                if (!$this->isGranted('ROLE_ADMIN')) {
+                    $user = $entityManager->getRepository(User::class)->find($this->getUser());
+                    $doctorProfile = $user?->getInternalProfile();
+                    $assignedDoctor = $consulta->getDoctor();
+                    $especialidad = $consulta->getEspecialidad();
+                    $hasAccess = $doctorProfile !== null && (
+                        ($assignedDoctor !== null && $assignedDoctor->getId() === $doctorProfile->getId())
+                        || ($assignedDoctor === null && $especialidad !== null && $doctorProfile->getEspecialidades()->contains($especialidad))
+                    );
+
+                    if (!$hasAccess) {
+                        return new JsonResponse('No tiene permisos para operar sobre esta consulta.', Response::HTTP_FORBIDDEN);
+                    }
+                }
+
+                $auditTipo = AuditTipos::CONSULT_FILE_DELETE;
+            }
+
             $name = $attachments->getPaciente()->getNombre();
             $attName = $attachments->getFilename();
             $fileType = $attachments->getFiletype();
 
             $auditService->persistAudit(
-                AuditTipos::PATIENT_FILE_DELETE,
+                $auditTipo,
                 "Eliminacion de archivo $attName para $name de tipo: $fileType",
                 $attachments->getPaciente(),
-                null
+                $consulta
             );
             $attachmentUploader->delete($attachments->getFilehash());
             $entityManager->remove($attachments);

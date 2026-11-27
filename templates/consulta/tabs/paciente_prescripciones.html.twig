@@ -1,120 +1,138 @@
-<h4>
-    Prescripciones Registradas
-    {% if consultum.estadoConsulta.value == 'active' %}
-        <a class="btn btn-primary btn-sm" href="{{ path('app_prescripciones_new_consulta', {'id': consultum.id}) }}"><i class="bi bi-plus-circle"></i> Agregar</a>
-    {% endif %}
-</h4>
-
-<div class="card card-primary card-outline">
-    <div class="card-header">
-        <div class="card-title">Prescripciones Activas</div>
-    </div>
-
-    <div class="card-body">
-        <table class="table table-striped dtHere">
-            <thead>
-            <tr>
-                <th>#</th>
-                <th>Medicicamento</th>
-                <th>Dosis</th>
-                <th>Frecuencia</th>
-                <th>Estado</th>
-                <th>Fecha Inicio</th>
-                <th>Fecha Fin</th>
-                <th>Observaciones</th>
+<div class="apple-prescripciones-module">
+    <div class="apple-section">
+        <div class="apple-section-header">
+            <h5 class="text-body mb-0">
+                <i class="bi bi-capsule text-primary me-2" aria-hidden="true"></i> Prescripciones Activas
+            </h5>
+            <div class="d-flex align-items-center gap-2">
+                <span class="apple-role-pill text-bg-primary">En Curso</span>
                 {% if consultum.estadoConsulta.value == 'active' %}
-                    <th>Acciones</th>
+                    <a class="btn btn-primary apple-btn-primary btn-sm rounded-pill px-3 shadow-xs d-inline-flex align-items-center gap-1"
+                       href="{{ path('app_prescripciones_new_consulta', {'id': consultum.id}) }}"
+                       data-controller="apple-spring">
+                        <i class="bi bi-plus-circle" aria-hidden="true"></i>
+                        <span>Agregar Prescripción</span>
+                    </a>
                 {% endif %}
-            </tr>
-            </thead>
-            <tbody>
-            {% for entity in prescripcionesActivas %}
-                <tr class="align-middle">
-                    <td>{{ loop.index }}</td>
-                    <td>{{ entity.medicamento }}</td>
-                    <td>{{ entity.dosis }}</td>
-                    <td>{{ entity.frecuencia }}</td>
-                    <td>
-                        {% set badge = entity.prescripcionesEstadosBadgeConfig %}
-                            <span class="badge rounded-pill {{ badge.class }}">
-                                {{ badge.label }}
-                            </span>
-                    </td>
-                    {#no dejar que twig traduzca del utc#}
-                    <td>{{ entity.fechaInicio|date('d/m/Y', false) }}</td>
-                    <td>{{ entity.fechaFin ? entity.fechaFin|date('d/m/Y', false) : ' ' }}</td>
-                    <td>
-                        {{ entity.observaciones ? entity.observaciones : '--' }}
-                    </td>
-                    {% if consultum.estadoConsulta.value == 'active' %}
-                        <td>
-                            <a class="btn btn-success" href="{{ path('app_prescripciones_edit_consulta', {'id': entity.id, 'consulta': consultum.id}) }}">
-                                <i class="bi bi-pencil-square"></i>
-                            </a>
-                            <a class="btn btn-danger" target="_blank" href="{{ path('app_prescripciones_print_prescripcion', {'id': entity.id, 'consulta': consultum.id}) }}">
-                                <i class="bi bi-file-earmark-pdf"></i>
-                            </a>
+            </div>
+        </div>
+
+        <div class="table-responsive" tabindex="0" role="region" aria-label="Prescripciones médicas activas">
+            <table class="table table-hover align-middle dtHere">
+                <thead>
+                    <tr class="text-secondary small text-uppercase">
+                        <th>#</th>
+                        <th>Medicamento</th>
+                        <th>Dosis</th>
+                        <th>Frecuencia</th>
+                        <th>Estado</th>
+                        <th>Fecha Inicio</th>
+                        <th>Fecha Fin</th>
+                        <th>Observaciones</th>
+                        {% if consultum.estadoConsulta.value == 'active' %}
+                            <th>Acciones</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                {% for entity in prescripcionesActivas %}
+                    <tr>
+                        <td class="text-muted small">{{ loop.index }}</td>
+                        <td class="fw-semibold text-primary">
+                            <i class="bi bi-capsule-pill me-1 text-secondary" aria-hidden="true"></i>
+                            {{ entity.medicamento }}
                         </td>
-                    {% endif %}
-                </tr>
-            {% endfor %}
-            </tbody>
-        </table>
-    </div>
-</div>
-
-<br>
-
-<div class="card card-success card-outline">
-    <div class="card-header">
-        <div class="card-title">Prescripciones Inactivas</div>
-    </div>
-
-    <div class="card-body">
-        <table class="table table-striped dtHere">
-            <thead>
-            <tr>
-                <th>#</th>
-                <th>Medicicamento</th>
-                <th>Dosis</th>
-                <th>Frecuencia</th>
-                <th>Estado</th>
-                <th>Fecha Inicio</th>
-                <th>Fecha Fin</th>
-                <th>Observaciones</th>
-                {% if consultum.estadoConsulta.value == 'active' %}
-                    <th>Acciones</th>
-                {% endif %}
-            </tr>
-            </thead>
-            <tbody>
-            {% for entity in prescripcionesInactivas %}
-                <tr class="align-middle">
-                    <td>{{ loop.index }}</td>
-                    <td>{{ entity.medicamento }}</td>
-                    <td>{{ entity.dosis }}</td>
-                    <td>{{ entity.frecuencia }}</td>
-                    <td>
-                        {% set badge = entity.prescripcionesEstadosBadgeConfig %}
-                        <span class="badge rounded-pill {{ badge.class }}">
-                            {{ badge.label }}
-                        </span>
-                    </td>
-                    <td>{{ entity.fechaInicio|date('d/m/Y', false) }}</td>
-                    <td>{{ entity.fechaFin ? entity.fechaFin|date('d/m/Y', false) : ' ' }}</td>
-                    <td>
-                        {{ entity.observaciones ? entity.observaciones : '--' }}
-                    </td>
-                    {% if consultum.estadoConsulta.value == 'active' %}
+                        <td class="fw-medium">{{ entity.dosis }}</td>
+                        <td>{{ entity.frecuencia }}</td>
                         <td>
-                            <a class="btn btn-success" href="{{ path('app_prescripciones_edit_consulta', {'id': entity.id, 'consulta': consultum.id}) }}">
-                                <i class="bi bi-pencil-square"></i>
-                            </a>
+                            {% set badge = entity.prescripcionesEstadosBadgeConfig %}
+                            <span class="apple-role-pill {{ badge.class }}">{{ badge.label }}</span>
                         </td>
-                    {% endif %}
-                </tr>
-            {% endfor %}
-            </tbody>
-        </table>
+                        <td class="text-nowrap apple-tabular-nums">{{ entity.fechaInicio|date('d/m/Y', false) }}</td>
+                        <td class="text-nowrap apple-tabular-nums">{{ entity.fechaFin ? entity.fechaFin|date('d/m/Y', false) : '--' }}</td>
+                        <td class="small text-secondary">{{ entity.observaciones ? entity.observaciones : '--' }}</td>
+                        {% if consultum.estadoConsulta.value == 'active' %}
+                            <td>
+                                <div class="d-inline-flex align-items-center gap-1">
+                                    <a class="btn btn-outline-primary btn-sm rounded-circle shadow-xs"
+                                       href="{{ path('app_prescripciones_edit_consulta', {'id': entity.id, 'consulta': consultum.id}) }}"
+                                       title="Editar prescripción"
+                                       aria-label="Editar prescripción {{ entity.medicamento }}"
+                                       data-controller="apple-spring">
+                                        <i class="bi bi-pencil" aria-hidden="true"></i>
+                                    </a>
+                                    <a class="btn btn-outline-danger btn-sm rounded-circle shadow-xs"
+                                       target="_blank"
+                                       href="{{ path('app_prescripciones_print_prescripcion', {'id': entity.id, 'consulta': consultum.id}) }}"
+                                       title="Imprimir récipe PDF"
+                                       aria-label="Imprimir récipe de {{ entity.medicamento }}"
+                                       data-controller="apple-spring">
+                                        <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        {% endif %}
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="apple-section mt-4">
+        <div class="apple-section-header">
+            <h5 class="text-body mb-0">
+                <i class="bi bi-clock-history text-muted me-2" aria-hidden="true"></i> Prescripciones Inactivas
+            </h5>
+            <span class="apple-role-pill">Historial</span>
+        </div>
+
+        <div class="table-responsive" tabindex="0" role="region" aria-label="Prescripciones médicas inactivas">
+            <table class="table table-hover align-middle dtHere">
+                <thead>
+                    <tr class="text-secondary small text-uppercase">
+                        <th>#</th>
+                        <th>Medicamento</th>
+                        <th>Dosis</th>
+                        <th>Frecuencia</th>
+                        <th>Estado</th>
+                        <th>Fecha Inicio</th>
+                        <th>Fecha Fin</th>
+                        <th>Observaciones</th>
+                        {% if consultum.estadoConsulta.value == 'active' %}
+                            <th>Acciones</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                {% for entity in prescripcionesInactivas %}
+                    <tr class="text-muted">
+                        <td class="small">{{ loop.index }}</td>
+                        <td class="fw-medium">{{ entity.medicamento }}</td>
+                        <td>{{ entity.dosis }}</td>
+                        <td>{{ entity.frecuencia }}</td>
+                        <td>
+                            {% set badge = entity.prescripcionesEstadosBadgeConfig %}
+                            <span class="apple-role-pill {{ badge.class }}">{{ badge.label }}</span>
+                        </td>
+                        <td class="text-nowrap apple-tabular-nums">{{ entity.fechaInicio|date('d/m/Y', false) }}</td>
+                        <td class="text-nowrap apple-tabular-nums">{{ entity.fechaFin ? entity.fechaFin|date('d/m/Y', false) : '--' }}</td>
+                        <td class="small">{{ entity.observaciones ? entity.observaciones : '--' }}</td>
+                        {% if consultum.estadoConsulta.value == 'active' %}
+                            <td>
+                                <a class="btn btn-outline-primary btn-sm rounded-circle shadow-xs"
+                                   href="{{ path('app_prescripciones_edit_consulta', {'id': entity.id, 'consulta': consultum.id}) }}"
+                                   title="Editar prescripción"
+                                   aria-label="Editar prescripción {{ entity.medicamento }}"
+                                   data-controller="apple-spring">
+                                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                                </a>
+                            </td>
+                        {% endif %}
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>

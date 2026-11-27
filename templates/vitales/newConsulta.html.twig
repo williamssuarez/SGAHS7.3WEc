@@ -1,21 +1,28 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Nuevos Vitales para {{ consultum.paciente.nombre|title }}{% endblock %}
+{% block title %}Nuevos Signos Vitales para {{ consultum.paciente.nombre|title }}{% endblock %}
 
 {% block titlewrap %}
-    Nuevos Vitales para {{ consultum.paciente.nombre|title }}
+    Nuevos Signos Vitales
 {% endblock %}
 
 {% block breadcrumb %}
     <li class="breadcrumb-item"><a href="{{ path('app_consulta_index') }}">Consultas</a></li>
-    <li class="breadcrumb-item"><a href="{{ path('app_consulta_show', {'id': consultum.id}) }}">Detalles</a></li>
-    <li class="breadcrumb-item active" aria-current="page">Nuevos Vitales</li>
+    <li class="breadcrumb-item"><a href="{{ path('app_consulta_show', {'id': consultum.id}) }}">Consulta #{{ consultum.id }}</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Signos Vitales</li>
 {% endblock %}
 
 {% block body %}
-    <div class="col-md-12">
-        <div class="card card-primary card-outline mb-4">
-            {{ include('vitales/_form.html.twig') }}
+<div class="apple-portal-container">
+    <div class="row justify-content-center">
+        <div class="col-12 col-lg-9 col-xl-8">
+            {{ include('vitales/_form.html.twig', {
+                'form_title': 'Registrar Signos Vitales',
+                'form_subtitle': 'Registra los parámetros fisiológicos y medidas biométricas del paciente.',
+                'button_label': 'Guardar Signos Vitales',
+                'back_url': path('app_consulta_show', {'id': consultum.id})
+            }) }}
         </div>
     </div>
+</div>
 {% endblock %}

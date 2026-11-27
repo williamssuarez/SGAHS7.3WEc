@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Cancelar Consulta{% endblock %}
+{% block title %}Cancelar Consulta #{{ entity.id }}{% endblock %}
 
 {% block titlewrap %}
     Cancelar Consulta
@@ -8,75 +8,117 @@
 
 {% block breadcrumb %}
     <li class="breadcrumb-item"><a href="{{ path('app_consulta_index') }}">Consultas</a></li>
-    <li class="breadcrumb-item active" aria-current="page">Cancelar Consulta</li>
+    <li class="breadcrumb-item"><a href="{{ path('app_consulta_show', {'id': entity.id}) }}">Consulta #{{ entity.id }}</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Cancelar</li>
 {% endblock %}
 
 {% block body %}
-    <div class="col-md-6">
-        <div class="card card-primary card-outline mb-4">
-            {{ form_start(form, {
-                'attr': {
-                    'data-controller': 'submit-once',
-                    'data-action': 'submit->submit-once#disable'
-                }
-            }) }}
-            {{ include('base/_form_error_messages.html.twig') }}
-            <div class="card-body">
-                <div class="mb-3">
-                    <label class="form-label">Tipo de Consulta</label>
-                    <div class="input-group mb-3">
-                        <span class="input-group-text" id="basic-addon1">
-                            <i class="fa-solid fa-lock"></i>
-                        </span>
-                        {% set badge = entity.consultaTiposBadgeConfig %}
-                        <input type="text" class="form-control" value="{{ badge.label }}" readonly>
+{% set badge = entity.consultaTiposBadgeConfig %}
+{% set pacNombre = entity.paciente ? (entity.paciente.nombre ~ ' ' ~ entity.paciente.apellido) : 'Paciente N/D' %}
+{% set pacCedula = (entity.paciente and entity.paciente.cedula) ? ((entity.paciente.tipoDocumento ? entity.paciente.tipoDocumento|upper ~ '-' : '') ~ entity.paciente.cedula|number_format(0, '', '.')) : 'No registrada' %}
+
+<div class="apple-portal-container">
+    <div class="row justify-content-center">
+        <div class="col-12 col-lg-8 col-xl-7">
+            <div class="apple-form-card">
+                <div class="form-header-group d-flex align-items-center gap-3 pb-3 mb-4 border-bottom border-secondary-subtle">
+                    <div class="apple-header-icon-badge apple-header-icon-badge--danger" aria-hidden="true">
+                        <i class="bi bi-x-octagon-fill"></i>
+                    </div>
+                    <div>
+                        <h2 id="cancelConsultaHeading" class="h4 fw-bold m-0">Cancelar Consulta #{{ entity.id }}</h2>
+                        <p class="text-secondary small m-0">Esta acción marcará la consulta como cancelada y quedará auditada.</p>
                     </div>
                 </div>
 
-                <div class="mb-3">
-                    <label class="form-label">Fecha de Inicio</label>
-                    <div class="input-group mb-3">
-                        <span class="input-group-text" id="basic-addon1">
-                            <i class="fa-solid fa-lock"></i>
-                        </span>
-                        <input type="text" class="form-control" value="{{ entity.fechaInicio|date('d/m/Y H:i') }}" readonly>
-                    </div>
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label">Paciente</label>
-                    <div class="input-group mb-3">
-                        <span class="input-group-text" id="basic-addon1">
-                            <i class="fa-solid fa-lock"></i>
-                        </span>
-                        <input type="text" class="form-control" value="{{ entity.paciente }}" readonly>
-                    </div>
-                </div>
-
-                <div class="mb-3">
-                    {{form_label( form.observacion ) }}
-                    {{form_widget( form.observacion ) }}
-                </div>
-            </div>
-
-            <div class="card-footer">
-                <div class="row">
-                    <div class="col-md-12">
-                        <div class="d-flex justify-content-between">
-                            <a class="btn btn-primary" href="{{ path('app_consulta_index') }}">
-                                <i class="bi bi-arrow-left"></i> Volver
-                            </a>
-
-                            <div class="d-flex">
-                                <button class="btn btn-success" data-submit-once-target="submitButton">
-                                    {{ button_label|default('Cancelar Consulta') }}
-                                </button>
+                {# Resumen clínico de la consulta a cancelar #}
+                <div class="apple-detail-surface rounded-4 p-3 mb-4">
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <span class="apple-consulta-context-label">Paciente</span>
+                            <div class="fw-bold">{{ pacNombre }}</div>
+                            <div class="small text-secondary apple-tabular-nums">{{ pacCedula }}</div>
+                        </div>
+                        <div class="col-sm-6">
+                            <span class="apple-consulta-context-label">Fecha de Ingreso</span>
+                            <div class="fw-semibold apple-tabular-nums">{{ entity.fechaInicio|date('d/m/Y H:i') }}</div>
+                            <div class="mt-1 d-flex flex-wrap gap-1">
+                                <span class="apple-role-pill {{ badge.class }}">{{ badge.label }}</span>
+                                {% if entity.especialidad %}
+                                    <span class="apple-role-pill">{{ entity.especialidad.nombre }}</span>
+                                {% endif %}
                             </div>
                         </div>
                     </div>
                 </div>
+
+                {{ form_start(form, {
+                    'attr': {
+                        'aria-labelledby': 'cancelConsultaHeading',
+                        'data-controller': 'submit-once',
+                        'data-action': 'submit->submit-once#disable'
+                    }
+                }) }}
+                    {{ include('base/_form_error_messages.html.twig') }}
+
+                    <div class="mb-3">
+                        <span class="apple-input-label d-block mb-2">Motivos frecuentes</span>
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            {% for motive in ['Paciente no se presentó', 'Reprogramación solicitada', 'Error de registro en turno', 'Incapacidad médica del especialista'] %}
+                                <button type="button"
+                                        class="apple-consulta-motive-chip"
+                                        data-cancel-motive="{{ motive }}">
+                                    {{ motive }}
+                                </button>
+                            {% endfor %}
+                        </div>
+
+                        {{ form_label(form.observacion, null, {'label_attr': {'class': 'apple-input-label'}}) }}
+                        {{ form_widget(form.observacion, {
+                            'attr': {
+                                'class': 'form-control apple-textarea',
+                                'rows': 3,
+                                'aria-describedby': 'cancelMotivoHelp'
+                            }
+                        }) }}
+                        <div id="cancelMotivoHelp" class="form-text small">
+                            Indica el motivo exacto para el registro de auditoría hospitalaria.
+                        </div>
+                    </div>
+
+                    <div class="apple-form-actions d-flex flex-column-reverse flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-2 pt-3 border-top border-secondary-subtle mt-4">
+                        <a class="btn btn-secondary apple-btn-secondary rounded-pill px-4 py-2 d-inline-flex align-items-center justify-content-center gap-2"
+                           href="{{ path('app_consulta_show', {'id': entity.id}) }}"
+                           data-controller="apple-spring">
+                            <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                            <span>Volver</span>
+                        </a>
+
+                        <button type="submit"
+                                class="btn btn-danger rounded-pill px-4 py-2 d-inline-flex align-items-center justify-content-center gap-2 fw-semibold"
+                                data-controller="apple-spring"
+                                data-submit-once-target="submitButton">
+                            <i class="bi bi-x-circle-fill" aria-hidden="true"></i>
+                            <span>{{ button_label|default('Confirmar Cancelación') }}</span>
+                        </button>
+                    </div>
+                {{ form_end(form) }}
             </div>
-            {{ form_end(form) }}
         </div>
     </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const textarea = document.getElementById('{{ form.observacion.vars.id }}');
+    if (!textarea) return;
+
+    document.querySelectorAll('[data-cancel-motive]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            textarea.value = btn.getAttribute('data-cancel-motive') || '';
+            textarea.focus();
+        });
+    });
+});
+</script>
 {% endblock %}

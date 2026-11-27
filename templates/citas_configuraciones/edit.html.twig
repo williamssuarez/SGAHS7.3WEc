@@ -1,20 +1,43 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Edicion de de Cita{% endblock %}
+{% block title %}Editar Configuración de Citas{% endblock %}
 
 {% block titlewrap %}
-    Edicion de de Cita
+    Editar Configuración de Citas
 {% endblock %}
 
 {% block breadcrumb %}
-    <li class="breadcrumb-item"><a href="{{ path('app_citas_configuraciones_index') }}">Configuraciones de Cita</a></li>
-    <li class="breadcrumb-item active" aria-current="page">Edicion de Configuracion de Cita</li>
+    <li class="breadcrumb-item"><a href="{{ path('app_citas_configuraciones_index') }}">Configuraciones de Citas</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Editar #{{ entity.id }}</li>
 {% endblock %}
 
 {% block body %}
-    <div class="col-md-12">
-        <div class="card card-primary card-outline mb-4">
-            {{ include('citas_configuraciones/_form.html.twig') }}
+<div class="apple-portal-container">
+    <div class="row justify-content-center">
+        <div class="col-12 col-lg-8 col-xl-7">
+            <div class="apple-table-card apple-form-card shadow-sm mb-4">
+                <div class="apple-table-header d-flex flex-wrap align-items-center justify-content-between gap-3 pb-3 mb-4 border-bottom border-secondary-subtle">
+                    <div class="d-flex align-items-center gap-3 min-width-0">
+                        <div class="apple-header-icon-badge" aria-hidden="true">
+                            <i class="bi bi-pencil-square"></i>
+                        </div>
+                        <div class="min-width-0">
+                            <h3 class="apple-table-title m-0">Editar Configuración #{{ entity.id }}</h3>
+                            <p class="apple-table-subtitle text-muted small m-0">
+                                {{ entity.especialidad.nombre }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <span class="apple-role-pill {{ entity.isActive ? 'text-bg-success' : 'text-bg-secondary' }} flex-shrink-0">
+                        <i class="bi {{ entity.isActive ? 'bi-check-circle-fill' : 'bi-pause-circle-fill' }}" aria-hidden="true"></i>
+                        <span>{{ entity.isActive ? 'Activa' : 'Inactiva' }}</span>
+                    </span>
+                </div>
+
+                {{ include('citas_configuraciones/_form.html.twig', {'button_label': 'Guardar Cambios'}) }}
+            </div>
         </div>
     </div>
+</div>
 {% endblock %}
