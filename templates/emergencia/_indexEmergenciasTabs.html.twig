@@ -1,36 +1,173 @@
-<div class="card-header">
-    <h3 class="card-title"><a href="{{ path('app_emergencia_new') }}" class="btn btn-danger btn-lg"><i class="bi bi-plus-circle-fill"></i> Nueva Emergencia</a></h3>
-</div>
-<div class="card-body"
-     data-controller="mercure-er"
+{% set countTriage = emergencias['WAITING_TRIAGE']|length %}
+{% set countBed = emergencias['WAITING_BED']|length %}
+{% set countTreatment = emergencias['IN_TREATMENT']|length %}
+{% set countTotal = countTriage + countBed + countTreatment %}
+
+<div data-controller="mercure-er"
      data-mercure-er-url-value="{{ mercure('emergencias')|escape('html_attr') }}">
-    <ul class="nav nav-tabs" role="tablist">
-        <li class="nav-item" role="presentation">
-            <button class="nav-link active" id="tabWaitingTriage" data-bs-toggle="tab" data-bs-target="#tabWaitingTriage-pane" type="button" role="tab" aria-controls="tabWaitingTriage-pane" aria-selected="true">
-                En Espera de Triaje
-                <span class="badge bg-danger" data-mercure-er-target="countTriage">
-                    {{ emergencias['WAITING_TRIAGE']|length }}
-                </span>
+
+    {# Cabecera Apple #}
+    <div class="apple-table-header d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3 pb-3 mb-3 border-bottom border-secondary-subtle">
+        <div class="d-flex align-items-center gap-3 min-width-0">
+            <div class="apple-header-icon-badge apple-header-icon-badge--danger" aria-hidden="true">
+                <i class="fa-solid fa-bed-pulse"></i>
+            </div>
+            <div class="min-width-0">
+                <h2 class="apple-table-title h4 m-0">Emergencias en Curso</h2>
+                <p class="apple-table-subtitle text-muted small m-0">
+                    Monitoreo en tiempo real de ingreso, triaje, asignación de cama y atención clínica
+                </p>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
+            <a href="{{ path('app_emergencia_listado') }}"
+               class="btn btn-outline-secondary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+               data-controller="apple-spring">
+                <i class="bi bi-clock-history" aria-hidden="true"></i>
+                <span>Historial</span>
+            </a>
+
+            {% if is_granted('ROLE_INTERNAL') %}
+                <a href="{{ path('app_cama_index') }}"
+                   class="btn btn-outline-primary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+                   data-controller="apple-spring">
+                    <i class="bi bi-grid-1x2-fill" aria-hidden="true"></i>
+                    <span>Mapa de Camas</span>
+                </a>
+            {% endif %}
+
+            <a href="{{ path('app_emergencia_new') }}"
+               class="btn btn-danger rounded-pill px-4 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+               data-controller="apple-spring">
+                <i class="bi bi-plus-circle-fill" aria-hidden="true"></i>
+                <span>Nueva Emergencia</span>
+            </a>
+        </div>
+    </div>
+
+    {# KPIs en tiempo real conectados a Mercure #}
+    <div class="apple-citas-kpis mb-3" aria-label="Resumen operativo de emergencias activas">
+        <div class="apple-metric-tile">
+            <span class="apple-tile-icon apple-tile-icon--red" aria-hidden="true">
+                <i class="bi bi-clipboard2-pulse-fill"></i>
+            </span>
+            <div class="apple-metric-tile__content">
+                <span class="apple-metric-tile__label">Espera de Triaje</span>
+                <div class="apple-metric-tile__value apple-tabular-nums">
+                    <span data-mercure-er-target="countTriage">{{ countTriage }}</span>
+                    <span class="apple-metric-tile__unit">por evaluar</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="apple-metric-tile">
+            <span class="apple-tile-icon apple-tile-icon--amber" aria-hidden="true">
+                <i class="bi bi-hourglass-split"></i>
+            </span>
+            <div class="apple-metric-tile__content">
+                <span class="apple-metric-tile__label">Espera de Cama</span>
+                <div class="apple-metric-tile__value apple-tabular-nums">
+                    <span data-mercure-er-target="countBed">{{ countBed }}</span>
+                    <span class="apple-metric-tile__unit">con triaje</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="apple-metric-tile">
+            <span class="apple-tile-icon apple-tile-icon--green" aria-hidden="true">
+                <i class="bi bi-heart-pulse-fill"></i>
+            </span>
+            <div class="apple-metric-tile__content">
+                <span class="apple-metric-tile__label">En Atención</span>
+                <div class="apple-metric-tile__value apple-tabular-nums">
+                    <span data-mercure-er-target="countTreatment">{{ countTreatment }}</span>
+                    <span class="apple-metric-tile__unit">en cama</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="apple-metric-tile">
+            <span class="apple-tile-icon apple-tile-icon--blue" aria-hidden="true">
+                <i class="bi bi-activity"></i>
+            </span>
+            <div class="apple-metric-tile__content">
+                <span class="apple-metric-tile__label">Total Activas</span>
+                <div class="apple-metric-tile__value apple-tabular-nums">
+                    <span data-mercure-er-target="countTotal">{{ countTotal }}</span>
+                    <span class="apple-metric-tile__unit">en curso</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# Apple Segmented Control para etapas #}
+    <div class="apple-segmented-bar-wrapper mb-3" data-controller="apple-segmented">
+        <button type="button"
+                class="apple-scroll-btn apple-scroll-btn-left"
+                data-apple-segmented-target="prevBtn"
+                data-action="click->apple-segmented#scrollPrev"
+                aria-label="Desplazar etapas a la izquierda">
+            <i class="bi bi-chevron-left" aria-hidden="true"></i>
+        </button>
+
+        <div class="apple-segmented-bar"
+             data-apple-segmented-target="bar"
+             role="tablist"
+             aria-label="Etapas activas de emergencia">
+            <button type="button"
+                    class="apple-segmented-item active"
+                    id="tabWaitingTriage"
+                    data-bs-toggle="tab"
+                    data-bs-target="#tabWaitingTriage-pane"
+                    role="tab"
+                    aria-selected="true"
+                    data-controller="apple-spring"
+                    data-apple-spring-scale-value="0.97">
+                <i class="bi bi-clipboard2-pulse text-danger" aria-hidden="true"></i>
+                <span>En Espera de Triaje</span>
+                <span class="badge rounded-pill text-bg-danger apple-tabular-nums" data-mercure-er-target="countTriage">{{ countTriage }}</span>
             </button>
-        </li>
-        <li class="nav-item" role="presentation">
-            <button class="nav-link" id="tabWaitingBed" data-bs-toggle="tab" data-bs-target="#tabWaitingBed-pane" type="button" role="tab" aria-controls="tabWaitingBed-pane" aria-selected="false">
-                En Espera de Cama
-                <span class="badge bg-warning" data-mercure-er-target="countBed">
-                    {{ emergencias['WAITING_BED']|length }}
-                </span>
+
+            <button type="button"
+                    class="apple-segmented-item"
+                    id="tabWaitingBed"
+                    data-bs-toggle="tab"
+                    data-bs-target="#tabWaitingBed-pane"
+                    role="tab"
+                    aria-selected="false"
+                    data-controller="apple-spring"
+                    data-apple-spring-scale-value="0.97">
+                <i class="bi bi-hourglass-split text-warning" aria-hidden="true"></i>
+                <span>En Espera de Cama</span>
+                <span class="badge rounded-pill text-bg-warning apple-tabular-nums" data-mercure-er-target="countBed">{{ countBed }}</span>
             </button>
-        </li>
-        <li class="nav-item" role="presentation">
-            <button class="nav-link" id="tabTreatment" data-bs-toggle="tab" data-bs-target="#tabTreatment-pane" type="button" role="tab" aria-controls="tabTreatment-pane" aria-selected="false">
-                En Atención
-                <span class="badge bg-success" data-mercure-er-target="countTreatment">
-                    {{ emergencias['IN_TREATMENT']|length }}
-                </span>
+
+            <button type="button"
+                    class="apple-segmented-item"
+                    id="tabTreatment"
+                    data-bs-toggle="tab"
+                    data-bs-target="#tabTreatment-pane"
+                    role="tab"
+                    aria-selected="false"
+                    data-controller="apple-spring"
+                    data-apple-spring-scale-value="0.97">
+                <i class="bi bi-heart-pulse-fill text-success" aria-hidden="true"></i>
+                <span>En Atención</span>
+                <span class="badge rounded-pill text-bg-success apple-tabular-nums" data-mercure-er-target="countTreatment">{{ countTreatment }}</span>
             </button>
-        </li>
-    </ul>
-    <div class="tab-content" id="formTabContent">
+        </div>
+
+        <button type="button"
+                class="apple-scroll-btn apple-scroll-btn-right"
+                data-apple-segmented-target="nextBtn"
+                data-action="click->apple-segmented#scrollNext"
+                aria-label="Desplazar etapas a la derecha">
+            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        </button>
+    </div>
+
+    <div class="tab-content pt-1" id="formTabContent">
         <div class="tab-pane fade show active" id="tabWaitingTriage-pane" role="tabpanel" aria-labelledby="tabWaitingTriage" tabindex="0">
             {{ include('emergencia/tabs/waiting_triage.html.twig') }}
         </div>

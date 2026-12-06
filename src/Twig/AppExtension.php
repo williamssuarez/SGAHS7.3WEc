@@ -16,6 +16,8 @@ class AppExtension extends AbstractExtension
 {
     private RequestStack $requestStack;
     private EntityManagerInterface $entityManager;
+    /** @var array<int, array<string, ?string>|false> */
+    private array $userDisplayCache = [];
 
     public function __construct(RequestStack $requestStack, EntityManagerInterface $entityManager)
     {
@@ -135,6 +137,39 @@ class AppExtension extends AbstractExtension
     }
 
     /**
+     * Resuelve datos escalares del usuario (incluyendo cuentas inactivas/bloqueadas) con memoización por request.
+     *
+     * @return array{email: string, intNombre: ?string, intApellido: ?string, extNombre: ?string, extApellido: ?string}|null
+     */
+    private function resolveUserDisplayData(int $id): ?array
+    {
+        if (array_key_exists($id, $this->userDisplayCache)) {
+            $cached = $this->userDisplayCache[$id];
+            return $cached === false ? null : $cached;
+        }
+
+        $row = $this->entityManager->createQueryBuilder()
+            ->select(
+                'u.email AS email',
+                'ip.nombre AS intNombre',
+                'ip.apellido AS intApellido',
+                'ep.nombre AS extNombre',
+                'ep.apellido AS extApellido'
+            )
+            ->from(User::class, 'u')
+            ->leftJoin('u.internalProfile', 'ip')
+            ->leftJoin('u.externalProfile', 'ep')
+            ->where('u.id = :id')
+            ->setParameter('id', $id)
+            ->getQuery()
+            ->getOneOrNullResult();
+
+        $this->userDisplayCache[$id] = $row ?? false;
+
+        return $row;
+    }
+
+    /**
      * Returns a username string with it's email by a specific id.
      *
      * @param int|null $id The id to search
@@ -146,23 +181,24 @@ class AppExtension extends AbstractExtension
             return 'No encontrado';
         }
 
-        if ($id == -1){
-            $name = 'Sistema';
-        } else {
-            $user = $this->entityManager->getRepository(User::class)->findOneBy([
-                'id' => $id,
-                'status' => $this->entityManager->getRepository(StatusRecord::class)->getActive()
-            ]);
-
-            if ($user->getExternalProfile()) {
-                $name = sprintf('usuario externo %s %s', $user->getExternalProfile()->getNombre(), $user->getExternalProfile()->getApellido());
-            } else {
-                $name = sprintf('usuario %s %s', $user->getInternalProfile()->getNombre(), $user->getInternalProfile()->getApellido());
-            }
+        if ($id == -1) {
+            return 'Sistema';
         }
 
-        // Return the final formatted string
-        return $name;
+        $data = $this->resolveUserDisplayData($id);
+        if (!$data) {
+            return sprintf('Usuario eliminado (#%d)', $id);
+        }
+
+        if ($data['extNombre'] !== null || $data['extApellido'] !== null) {
+            return sprintf('usuario externo %s %s', $data['extNombre'] ?? '', $data['extApellido'] ?? '');
+        }
+
+        if ($data['intNombre'] !== null || $data['intApellido'] !== null) {
+            return sprintf('usuario %s %s', $data['intNombre'] ?? '', $data['intApellido'] ?? '');
+        }
+
+        return (string) ($data['email'] ?? ('Usuario #' . $id));
     }
 
     /**
@@ -177,24 +213,24 @@ class AppExtension extends AbstractExtension
             return 'No encontrado';
         }
 
-        if ($id == -1){
-            $name = 'Sistema';
-        } else {
-            $user = $this->entityManager->getRepository(User::class)->findOneBy([
-                'id' => $id,
-                'status' => $this->entityManager->getRepository(StatusRecord::class)->getActive()
-            ]);
-
-            if ($user->getExternalProfile()) {
-                $name = "El usuario no es un doctor";
-            } else {
-                //$title = ;
-                $name = sprintf('Dr(a). %s %s', $user->getInternalProfile()->getNombre(), $user->getInternalProfile()->getApellido());
-            }
+        if ($id == -1) {
+            return 'Sistema';
         }
 
-        // Return the final formatted string
-        return $name;
+        $data = $this->resolveUserDisplayData($id);
+        if (!$data) {
+            return sprintf('Usuario eliminado (#%d)', $id);
+        }
+
+        if ($data['extNombre'] !== null || $data['extApellido'] !== null) {
+            return 'El usuario no es un doctor';
+        }
+
+        if ($data['intNombre'] !== null || $data['intApellido'] !== null) {
+            return sprintf('Dr(a). %s %s', $data['intNombre'] ?? '', $data['intApellido'] ?? '');
+        }
+
+        return (string) ($data['email'] ?? ('Usuario #' . $id));
     }
 
     /**
@@ -209,31 +245,24 @@ class AppExtension extends AbstractExtension
             return 'No encontrado';
         }
 
-        if ($id == -1){
-            $name = 'Sistema';
-        } else {
-            $user = $this->entityManager->getRepository(User::class)->findOneBy([
-                'id' => $id,
-                'status' => $this->entityManager->getRepository(StatusRecord::class)->getActive()
-            ]);
-
-            if ($user->getExternalProfile()) {
-                $name = sprintf('%s %s (Externo - %s)',
-                    $user->getExternalProfile()->getNombre(),
-                    $user->getExternalProfile()->getApellido(),
-                    $user->getEmail()
-                );
-            } else {
-                $name = sprintf('%s %s (Interno - %s)',
-                    $user->getInternalProfile()->getNombre(),
-                    $user->getInternalProfile()->getApellido(),
-                    $user->getEmail()
-                );
-            }
+        if ($id == -1) {
+            return 'Sistema';
         }
 
-        // Return the final formatted string
-        return $name;
+        $data = $this->resolveUserDisplayData($id);
+        if (!$data) {
+            return sprintf('Usuario eliminado (#%d)', $id);
+        }
+
+        if ($data['extNombre'] !== null || $data['extApellido'] !== null) {
+            return sprintf('%s %s (Externo - %s)', $data['extNombre'] ?? '', $data['extApellido'] ?? '', $data['email'] ?? '');
+        }
+
+        if ($data['intNombre'] !== null || $data['intApellido'] !== null) {
+            return sprintf('%s %s (Interno - %s)', $data['intNombre'] ?? '', $data['intApellido'] ?? '', $data['email'] ?? '');
+        }
+
+        return (string) ($data['email'] ?? ('Usuario #' . $id));
     }
 
     /**

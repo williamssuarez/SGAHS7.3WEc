@@ -1,111 +1,227 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Perfil de Quirófano{% endblock %}
+{% block title %}Panel · {{ quirofano.nombre }}{% endblock %}
 
 {% block titlewrap %}
     Detalle de Quirófano
 {% endblock %}
 
 {% block breadcrumb %}
-    <li class="breadcrumb-item"><a href="{{ path('app_quirofano_index') }}">Quirófanos</a></li>
+    <li class="breadcrumb-item"><a href="{{ path('app_quirofano_index') }}">Salas de Quirófano</a></li>
     <li class="breadcrumb-item active" aria-current="page">{{ quirofano.nombre }}</li>
 {% endblock %}
 
 {% block body %}
+<div class="apple-portal-container">
     <div class="row g-4">
-        {# COLUMNA IZQUIERDA: DETALLES #}
-        <div class="col-md-4">
-            <div class="card shadow-sm border-0">
-                <div class="card-body text-center p-4">
-                    <div class="display-1 text-secondary mb-3">
-                        <i class="bi bi-door-open"></i>
+        {# COLUMNA IZQUIERDA: IDENTIDAD Y ACCIONES #}
+        <div class="col-12 col-lg-4">
+            <div class="apple-table-card shadow-sm h-100 d-flex flex-column">
+                <div class="apple-table-header d-flex align-items-center gap-3 pb-3 mb-3 border-bottom border-secondary-subtle">
+                    <div class="apple-header-icon-badge" aria-hidden="true">
+                        <i class="bi bi-door-open-fill"></i>
                     </div>
-                    <h3 class="fw-bold mb-1">{{ quirofano.nombre }}</h3>
-                    <p class="text-muted mb-4">Sala Quirúrgica #{{ quirofano.id }}</p>
-
-                    {% set isMaintenance = (quirofano.estado == 'maintenance') %}
-                    {% set badgeClass = isMaintenance ? 'bg-warning text-dark' : 'bg-success' %}
-                    {% set badgeText = isMaintenance ? 'EN MANTENIMIENTO' : 'ACTIVO' %}
-
-                    <div class="mb-4">
-                        <span class="badge {{ badgeClass }} p-2 fs-6 w-100">{{ badgeText }}</span>
-                    </div>
-
-                    <div class="d-grid gap-2">
-                        <a href="{{ path('app_quirofano_edit', {'id': quirofano.id}) }}" class="btn btn-primary">
-                            <i class="bi bi-pencil-square"></i> Editar Quirófano
-                        </a>
-
-                        <form method="post" action="{{ path('app_quirofano_delete', {'id': quirofano.id}) }}" onsubmit="return confirm('¿Está seguro de que desea eliminar este quirófano?');" class="d-grid mt-2">
-                            <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ quirofano.id) }}">
-                            <button class="btn btn-outline-danger"><i class="bi bi-trash"></i> Eliminar</button>
-                        </form>
+                    <div class="min-width-0">
+                        <h3 class="apple-table-title m-0 text-break">{{ quirofano.nombre }}</h3>
+                        <p class="apple-table-subtitle text-muted small m-0">Sala Quirúrgica #{{ quirofano.id }}</p>
                     </div>
                 </div>
-            </div>
-        </div>
 
-        {# COLUMNA DERECHA: PRÓXIMAS CIRUGÍAS #}
-        <div class="col-md-8">
-            <div class="card shadow-sm border-0 h-100">
-                <div class="card-header bg-white border-bottom-0 pt-4 pb-0 d-flex justify-content-between align-items-center">
-                    <h5 class="fw-bold mb-0">
-                        <i class="bi bi-calendar-event text-primary me-2"></i> Próximas Cirugías Programadas
-                    </h5>
-                    <a href="{{ path('app_cirugia_agenda') }}" class="btn btn-sm btn-outline-secondary">Ver Agenda General</a>
+                {% set isMaintenance = (quirofano.estado == 'maintenance') %}
+                {% set inProgress = roomStats.inProgress|default(0) > 0 %}
+                {% set pillClass = isMaintenance ? 'text-bg-warning' : (inProgress ? 'text-bg-danger' : 'text-bg-success') %}
+                {% set pillIcon = isMaintenance ? 'bi-wrench-adjustable' : (inProgress ? 'bi-activity' : 'bi-check-circle-fill') %}
+                {% set pillLabel = isMaintenance ? 'En Mantenimiento' : (inProgress ? 'En Uso Ahora' : 'Disponible / Activo') %}
+
+                <div class="apple-detail-surface mb-4">
+                    <span class="text-secondary small fw-semibold text-uppercase d-block mb-2">Estado Operativo</span>
+                    <span class="apple-role-pill {{ pillClass }} px-3 py-2">
+                        <i class="bi {{ pillIcon }}" aria-hidden="true"></i>
+                        <span>{{ pillLabel }}</span>
+                    </span>
                 </div>
-                <div class="card-body">
-                    {#{% set today = date() %}#}
-                    {#{% set upcomingSurgeries = quirofano.cirugias|filter(c => c.fechaHoraProgramada >= today and c.estado.value in ['programada', 'pre_op', 'trans_op', 'post_op'])|sort((a, b) => a.fechaHoraProgramada <=> b.fechaHoraProgramada) %}#}
-                    {% set upcomingSurgeries = quirofano.cirugias %}
 
-                    {% if upcomingSurgeries is empty %}
-                        <div class="text-center text-muted py-5">
-                            <i class="bi bi-calendar-check display-4 mb-3 d-block opacity-50"></i>
-                            <p class="mb-0">No hay cirugías próximas programadas para esta sala.</p>
-                        </div>
+                <div class="d-grid gap-2 mt-auto">
+                    <a href="{{ path('app_quirofano_edit', {'id': quirofano.id}) }}"
+                       class="btn btn-primary apple-btn-primary rounded-pill py-2 d-inline-flex align-items-center justify-content-center gap-2 fw-semibold"
+                       data-controller="apple-spring">
+                        <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                        <span>Editar Quirófano</span>
+                    </a>
+
+                    <a href="{{ path('app_quirofano_index') }}"
+                       class="btn btn-secondary apple-btn-secondary rounded-pill py-2 d-inline-flex align-items-center justify-content-center gap-2 fw-semibold"
+                       data-controller="apple-spring">
+                        <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                        <span>Volver a Salas</span>
+                    </a>
+
+                    {% if canDelete %}
+                        <button type="button"
+                                class="btn btn-outline-danger apple-btn-danger rounded-pill py-2 d-inline-flex align-items-center justify-content-center gap-2 fw-semibold mt-1"
+                                onclick="softDeleteRecord('{{ path('app_quirofano_delete', {'id': quirofano.id}) }}', '{{ csrf_token('delete' ~ quirofano.id) }}')"
+                                data-controller="apple-spring">
+                            <i class="bi bi-trash3" aria-hidden="true"></i>
+                            <span>Eliminar Sala</span>
+                        </button>
                     {% else %}
-                        <div class="table-responsive">
-                            <table class="table table-hover align-middle">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th>Fecha y Hora</th>
-                                        <th>Paciente</th>
-                                        <th>Cirujano</th>
-                                        <th>Estado</th>
-                                        <th>Acción</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {% for cirugia in upcomingSurgeries|slice(0, 10) %}
-                                        <tr>
-                                            <td>
-                                                <div class="fw-bold">{{ cirugia.fechaHoraProgramada|date('d/m/Y') }}</div>
-                                                <small class="text-muted">{{ cirugia.fechaHoraProgramada|date('h:i A') }}</small>
-                                            </td>
-                                            <td>{{ cirugia.paciente.nombre }} {{ cirugia.paciente.apellido }}</td>
-                                            <td>Dr(a). {{ cirugia.cirujanoPrincipal.nombre }}</td>
-                                            <td>
-                                                <span class="badge {{ cirugia.cirugiaEstadosBadgeConfig.class }}">{{ cirugia.cirugiaEstadosBadgeConfig.label|upper }}</span>
-                                            </td>
-                                            <td>
-                                                <a href="{{ path('app_cirugia_ver', {'id': cirugia.id}) }}" class="btn btn-sm btn-outline-primary">
-                                                    <i class="bi bi-eye"></i>
-                                                </a>
-                                            </td>
-                                        </tr>
-                                    {% endfor %}
-                                </tbody>
-                            </table>
-                        </div>
-                        {% if upcomingSurgeries|length > 10 %}
-                            <div class="text-center mt-3">
-                                <small class="text-muted">Mostrando las próximas 10 cirugías. Revisa la Agenda para ver más.</small>
-                            </div>
-                        {% endif %}
+                        <p class="text-secondary small text-center mb-0 mt-2">
+                            <i class="bi bi-lock-fill me-1" aria-hidden="true"></i>
+                            No se puede eliminar mientras existan cirugías programadas o en curso.
+                        </p>
                     {% endif %}
                 </div>
             </div>
         </div>
+
+        {# COLUMNA DERECHA: MÉTRICAS Y CIRUGÍAS DE LA SALA #}
+        <div class="col-12 col-lg-8">
+            <div class="apple-table-card shadow-sm h-100">
+                <div class="apple-table-header d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-3 border-bottom border-secondary-subtle">
+                    <div class="d-flex align-items-center gap-3 min-width-0">
+                        <div class="apple-header-icon-badge" aria-hidden="true">
+                            <i class="bi bi-calendar2-event-fill"></i>
+                        </div>
+                        <div class="min-width-0">
+                            <h3 id="quirofanoSurgeriesTitle" class="apple-table-title m-0">Cirugías de la Sala</h3>
+                            <p class="apple-table-subtitle text-muted small m-0">Registro de intervenciones asignadas a {{ quirofano.nombre }}</p>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="{{ path('app_cirugia_programar') }}"
+                           class="btn btn-sm btn-outline-primary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-1 fw-semibold"
+                           data-controller="apple-spring">
+                            <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                            <span>Programar</span>
+                        </a>
+                        <a href="{{ path('app_cirugia_agenda') }}"
+                           class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-1 fw-semibold"
+                           data-controller="apple-spring">
+                            <i class="bi bi-calendar-check" aria-hidden="true"></i>
+                            <span>Ver Agenda</span>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="apple-citas-kpis mb-4" aria-label="Resumen de actividad de la sala">
+                    <div class="apple-metric-tile">
+                        <span class="apple-tile-icon apple-tile-icon--blue" aria-hidden="true">
+                            <i class="bi bi-clipboard2-pulse-fill"></i>
+                        </span>
+                        <div class="apple-metric-tile__content">
+                            <span class="apple-metric-tile__label">Total Activas</span>
+                            <div class="apple-metric-tile__value apple-tabular-nums">
+                                <span>{{ roomStats.total|default(0) }}</span>
+                                <span class="apple-metric-tile__unit">registros</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="apple-metric-tile">
+                        <span class="apple-tile-icon apple-tile-icon--cyan" aria-hidden="true">
+                            <i class="bi bi-calendar-day-fill"></i>
+                        </span>
+                        <div class="apple-metric-tile__content">
+                            <span class="apple-metric-tile__label">Hoy</span>
+                            <div class="apple-metric-tile__value apple-tabular-nums">
+                                <span>{{ roomStats.today|default(0) }}</span>
+                                <span class="apple-metric-tile__unit">del día</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="apple-metric-tile">
+                        <span class="apple-tile-icon apple-tile-icon--amber" aria-hidden="true">
+                            <i class="bi bi-activity"></i>
+                        </span>
+                        <div class="apple-metric-tile__content">
+                            <span class="apple-metric-tile__label">En Curso</span>
+                            <div class="apple-metric-tile__value apple-tabular-nums">
+                                <span>{{ roomStats.inProgress|default(0) }}</span>
+                                <span class="apple-metric-tile__unit">en pabellón</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="apple-metric-tile">
+                        <span class="apple-tile-icon apple-tile-icon--green" aria-hidden="true">
+                            <i class="bi bi-check2-circle"></i>
+                        </span>
+                        <div class="apple-metric-tile__content">
+                            <span class="apple-metric-tile__label">Finalizadas</span>
+                            <div class="apple-metric-tile__value apple-tabular-nums">
+                                <span>{{ roomStats.completed|default(0) }}</span>
+                                <span class="apple-metric-tile__unit">completadas</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {% if cirugias is empty %}
+                    <div class="apple-detail-surface text-center py-5">
+                        <i class="bi bi-calendar-check display-4 mb-3 d-block text-secondary opacity-75" aria-hidden="true"></i>
+                        <h5 class="fw-bold mb-1">Sin cirugías registradas en esta sala</h5>
+                        <p class="text-secondary small mb-3">Aún no se han asignado intervenciones quirúrgicas a {{ quirofano.nombre }}.</p>
+                        <a href="{{ path('app_cirugia_programar') }}"
+                           class="btn btn-sm btn-primary apple-btn-primary rounded-pill px-4 py-2 d-inline-flex align-items-center gap-2"
+                           data-controller="apple-spring">
+                            <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                            <span>Programar Cirugía</span>
+                        </a>
+                    </div>
+                {% else %}
+                    <div class="table-responsive" tabindex="0" role="region" aria-labelledby="quirofanoSurgeriesTitle">
+                        <table id="quirofanoCirugiasTable" class="table table-hover align-middle dtHere w-100 mb-0" data-order='[[ 0, "desc" ]]'>
+                            <thead>
+                            <tr>
+                                <th>Fecha y Hora</th>
+                                <th>Paciente</th>
+                                <th>Cirujano / Procedimiento</th>
+                                <th>Estado</th>
+                                <th class="text-end text-nowrap">Acción</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {% for cirugia in cirugias %}
+                                {% set badge = cirugia.cirugiaEstadosBadgeConfig %}
+                                {% set isTerminated = cirugia.estado and cirugia.estado.value in ['finalizada', 'cancelada'] %}
+                                {% set targetRoute = isTerminated ? path('app_cirugia_show', {'id': cirugia.id}) : path('app_cirugia_ver', {'id': cirugia.id}) %}
+                                <tr>
+                                    <td class="text-nowrap apple-tabular-nums" data-order="{{ cirugia.fechaHoraProgramada|date('U') }}">
+                                        <div class="fw-semibold">{{ cirugia.fechaHoraProgramada|date('d/m/Y') }}</div>
+                                        <small class="text-secondary">{{ cirugia.fechaHoraProgramada|date('h:i A') }}</small>
+                                    </td>
+                                    <td class="fw-semibold text-break">
+                                        {{ cirugia.paciente ? (cirugia.paciente.nombre ~ ' ' ~ cirugia.paciente.apellido) : 'Paciente no especificado' }}
+                                    </td>
+                                    <td class="text-break">
+                                        <div class="small fw-semibold">
+                                            {{ cirugia.procedimientoPropuesto|default('Sin procedimiento') }}
+                                        </div>
+                                        <small class="text-secondary">
+                                            {{ cirugia.cirujanoPrincipal ? ('Dr(a). ' ~ cirugia.cirujanoPrincipal.nombre ~ ' ' ~ cirugia.cirujanoPrincipal.apellido) : 'Cirujano por asignar' }}
+                                        </small>
+                                    </td>
+                                    <td>
+                                        <span class="badge rounded-pill {{ badge.class }}">{{ badge.label|upper }}</span>
+                                    </td>
+                                    <td class="text-end text-nowrap">
+                                        <a href="{{ targetRoute }}"
+                                           class="btn btn-sm btn-outline-primary rounded-pill px-3 d-inline-flex align-items-center gap-1"
+                                           title="Ver cirugía">
+                                            <i class="bi bi-eye" aria-hidden="true"></i>
+                                            <span>Ver</span>
+                                        </a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
     </div>
+</div>
 {% endblock %}

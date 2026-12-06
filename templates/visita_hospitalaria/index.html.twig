@@ -1,113 +1,248 @@
-{# templates/visitas/dashboard.html.twig #}
 {% extends 'base.html.twig' %}
 
-{% block title %}Control de Visitantes{% endblock %}
+{% block title %}Control de Visitas Hospitalarias{% endblock %}
+
+{% block titlewrap %}
+    Visitas Hospitalarias
+{% endblock %}
+
+{% block breadcrumb %}
+    <li class="breadcrumb-item"><a href="{{ path('app_hospitalizacion_en_curso') }}">Hospitalizaciones</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Visitas Activas</li>
+{% endblock %}
 
 {% block body %}
+<div class="apple-portal-container">
     {% for label, messages in app.flashes %}
+        {% set alertVariant = label == 'error' ? 'danger' : label %}
+        {% set alertIcon = alertVariant == 'success' ? 'bi-check-circle-fill' : (alertVariant == 'danger' ? 'bi-exclamation-octagon-fill' : (alertVariant == 'warning' ? 'bi-exclamation-triangle-fill' : 'bi-info-circle-fill')) %}
         {% for message in messages %}
-            <div class="alert alert-{{ label }} alert-dismissible fade show" role="alert">
-                <i class="bi bi-info-circle-fill me-2"></i> {{ message }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <div class="apple-alert apple-alert-{{ alertVariant }} alert-dismissible fade show mb-4" role="alert">
+                <i class="bi {{ alertIcon }}" aria-hidden="true"></i>
+                <div class="flex-grow-1">{{ message }}</div>
+                <button type="button" class="btn-close apple-alert-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
             </div>
         {% endfor %}
     {% endfor %}
 
-    <div class="container-fluid px-4">
-        <div class="d-flex justify-content-between align-items-center mb-4 mt-3">
-            <h2 class="text-dark fw-bold"><i class="bi bi-people-fill"></i> Visitantes Activos</h2>
-            <div>
-                <a href="{{ path('app_visita_hospitalaria_historial') }}" class="btn btn-outline-secondary me-2">
-                    <i class="bi bi-clock-history"></i> Historial
+    <div class="apple-table-card shadow-sm mb-4">
+        {# Cabecera Apple #}
+        <div class="apple-table-header d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3 pb-3 mb-3 border-bottom border-secondary-subtle">
+            <div class="d-flex align-items-center gap-3 min-width-0">
+                <div class="apple-header-icon-badge" aria-hidden="true">
+                    <i class="bi bi-people-fill"></i>
+                </div>
+                <div class="min-width-0">
+                    <h2 class="apple-table-title h4 m-0">Visitantes Activos en Planta</h2>
+                    <p class="apple-table-subtitle text-muted small m-0">
+                        Control de pases de entrada, validación de horarios por área y registro de salida
+                    </p>
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
+                <a href="{{ path('app_visita_hospitalaria_historial') }}"
+                   class="btn btn-outline-secondary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+                   data-controller="apple-spring">
+                    <i class="bi bi-clock-history" aria-hidden="true"></i>
+                    <span>Historial</span>
                 </a>
-                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newVisitorModal">
-                    <i class="bi bi-person-plus-fill"></i> Registrar Nuevo Visitante
+
+                <button type="button"
+                        class="btn btn-primary apple-btn-primary rounded-pill px-4 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+                        data-controller="apple-spring"
+                        data-bs-toggle="modal"
+                        data-bs-target="#newVisitorModal">
+                    <i class="bi bi-person-plus-fill" aria-hidden="true"></i>
+                    <span>Registrar Visitante</span>
                 </button>
             </div>
         </div>
 
-        <div class="card shadow-sm border-top border-info border-4 mb-4">
-            <div class="card-body p-0">
-                <table class="table table-hover align-middle mb-0 dtHere">
-                    <thead class="table-light">
+        {# KPIs de Recepción #}
+        <div class="apple-citas-kpis mb-3" aria-label="Resumen operativo de visitas">
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--green" aria-hidden="true">
+                    <i class="bi bi-person-check-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Visitantes Activos</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ metrics.activas }}</span>
+                        <span class="apple-metric-tile__unit">en planta</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--cyan" aria-hidden="true">
+                    <i class="bi bi-clock-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Áreas Abiertas Ahora</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ metrics.areasAbiertas }}</span>
+                        <span class="apple-metric-tile__unit">en horario vigente</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--blue" aria-hidden="true">
+                    <i class="bi bi-calendar-check-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Ingresos Hoy</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ metrics.hoy }}</span>
+                        <span class="apple-metric-tile__unit">registrados</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {# Chips de Áreas Abiertas Ahora #}
+        <div class="apple-detail-surface mb-3">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <span class="apple-citas-presets__label me-1">Áreas con horario abierto ahora</span>
+                    {% for area in openAreas %}
+                        <span class="apple-chip text-success border-success-subtle bg-success-subtle">
+                            <i class="bi bi-door-open-fill" aria-hidden="true"></i>
+                            <span>{{ area.nombre }}</span>
+                        </span>
+                    {% else %}
+                        <span class="apple-chip text-warning border-warning-subtle bg-warning-subtle">
+                            <i class="bi bi-moon-stars-fill" aria-hidden="true"></i>
+                            <span>Ninguna área en franja de visita en este momento ({{ 'now'|date('h:i A') }})</span>
+                        </span>
+                    {% endfor %}
+                </div>
+                {% if is_granted('ROLE_ADMIN') %}
+                    <a href="{{ path('app_horario_visitas_index') }}" class="small fw-semibold text-decoration-none">
+                        Configurar horarios <i class="bi bi-arrow-right-short" aria-hidden="true"></i>
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="table-responsive" tabindex="0" role="region" aria-label="Visitantes activos en hospitalización">
+            <table class="table table-hover align-middle mb-0 dtHere w-100" data-order='[[ 0, "desc" ]]'>
+                <thead>
+                <tr>
+                    <th>Hora Entrada</th>
+                    <th>Visitante</th>
+                    <th>Parentesco</th>
+                    <th>Visitando a (Paciente)</th>
+                    <th>Ubicación</th>
+                    <th class="text-end">Acción</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for visita in entities %}
+                    {% set docVal = visita.identificacionVisitante %}
                     <tr>
-                        <th>Hora Entrada</th>
-                        <th>Visitante</th>
-                        <th>Parentesco</th>
-                        <th>Visitando a (Paciente)</th>
-                        <th>Ubicación</th>
-                        <th class="text-end">Acción</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    {# Loop through all VisitaHospitalaria entities where estado == 'ACTIVA' #}
-                    {% for visita in entities %}
-                        <tr>
-                            <td>
-                                <span class="fw-bold text-success"><i class="bi bi-box-arrow-in-right"></i> {{ visita.fechaHoraEntrada|date('H:i') }}</span><br>
-                                <small class="text-muted">{{ visita.fechaHoraEntrada|time_ago }}</small>
-                            </td>
-                            <td>
-                                <strong>{{ visita.nombreVisitante }}</strong><br>
-                                <small class="text-muted">CI: {{ visita.identificacionVisitante|number_format(0, ',', '.') }}</small>
-                            </td>
-                            <td><span class="badge bg-secondary">{{ visita.parentesco }}</span></td>
-                            <td>{{ visita.hospitalizacion.paciente.nombre }} {{ visita.hospitalizacion.paciente.apellido }}</td>
-                            <td>
-                                {{ visita.hospitalizacion.camaActual.habitacion.area.nombre }}<br>
-                                <strong>Hab: {{ visita.hospitalizacion.camaActual.habitacion.nombre }}</strong>
-                            </td>
-                            <td class="text-end">
+                        <td data-order="{{ visita.fechaHoraEntrada|date('U') }}">
+                            <span class="badge rounded-pill text-bg-success apple-tabular-nums">
+                                <i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i>{{ visita.fechaHoraEntrada|date('h:i A') }}
+                            </span><br>
+                            <small class="text-muted apple-tabular-nums">{{ visita.fechaHoraEntrada|time_ago }}</small>
+                        </td>
+                        <td>
+                            <strong>{{ visita.nombreVisitante }}</strong><br>
+                            <small class="text-muted apple-tabular-nums">
+                                CI: {{ docVal matches '/^\\d+$/' ? docVal|number_format(0, ',', '.') : docVal }}
+                            </small>
+                        </td>
+                        <td>
+                            <span class="badge rounded-pill text-bg-secondary">{{ visita.parentesco }}</span>
+                        </td>
+                        <td>
+                            <strong>{{ visita.hospitalizacion.paciente.nombre }} {{ visita.hospitalizacion.paciente.apellido }}</strong>
+                        </td>
+                        <td>
+                            {% if visita.hospitalizacion.camaActual %}
+                                <span class="badge rounded-pill text-bg-info bg-opacity-25 text-body mb-1">
+                                    {{ visita.hospitalizacion.camaActual.habitacion.area.nombre }}
+                                </span><br>
+                                <small class="text-muted apple-tabular-nums">
+                                    {{ visita.hospitalizacion.camaActual.habitacion.nombre }} · Cama {{ visita.hospitalizacion.camaActual.codigo }}
+                                </small>
+                            {% else %}
+                                <span class="text-muted fst-italic">Sin ubicación</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+                                <a href="{{ path('app_visita_hospitalaria_show', {'id': visita.id}) }}"
+                                   class="btn btn-outline-secondary btn-sm rounded-pill px-3 d-inline-flex align-items-center gap-1"
+                                   data-controller="apple-spring"
+                                   title="Ver pase">
+                                    <i class="bi bi-eye" aria-hidden="true"></i>
+                                    <span>Detalle</span>
+                                </a>
+
                                 <form action="{{ path('app_visitas_marcar_salida', {'id': visita.id}) }}"
                                       method="POST"
+                                      class="d-inline"
                                       data-controller="confirm-finalizar"
                                       data-action="submit->confirm-finalizar#confirm"
                                       data-confirm-finalizar-title-value="¿Marcar Salida?"
-                                      data-confirm-finalizar-text-value="¿Desea marcar la salida de esta persona '{{ visita.nombreVisitante }}'?"
-                                      data-confirm-finalizar-confirm-button-text-value="Sí, marcar">
-
+                                      data-confirm-finalizar-text-value="¿Desea registrar la salida del visitante '{{ visita.nombreVisitante }}'?"
+                                      data-confirm-finalizar-confirm-button-text-value="Sí, Marcar Salida">
                                     <input type="hidden" name="_token" value="{{ csrf_token('checkout' ~ visita.id) }}">
-
-                                    <button type="submit" class="btn btn-outline-danger btn-sm shadow-sm" title="Marcar Salida">
-                                        <i class="bi bi-box-arrow-right"></i> Marcar Salida
+                                    <button type="submit"
+                                            class="btn btn-outline-danger btn-sm rounded-pill px-3 d-inline-flex align-items-center gap-1 fw-semibold"
+                                            data-controller="apple-spring">
+                                        <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                                        <span>Marcar Salida</span>
                                     </button>
                                 </form>
-                            </td>
-                        </tr>
-                    {% endfor %}
-                    </tbody>
-                </table>
-            </div>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
         </div>
     </div>
 
-    <!-- Modal Nuevo Visitante -->
+    {# Modal Nuevo Visitante #}
     <div class="modal fade" id="newVisitorModal" tabindex="-1" aria-labelledby="newVisitorModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header bg-primary text-white">
-                    <h5 class="modal-title fw-bold" id="newVisitorModalLabel"><i class="bi bi-search"></i> Seleccionar Paciente</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            <div class="modal-content apple-modal border-0 shadow-lg rounded-4">
+                <div class="modal-header border-bottom border-secondary-subtle">
+                    <h5 class="modal-title fw-bold d-flex align-items-center gap-2" id="newVisitorModalLabel">
+                        <i class="bi bi-search text-primary" aria-hidden="true"></i>
+                        <span>Seleccionar Paciente Hospitalizado</span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
-                <form action="{{ path('app_visitas_pre_registrar') }}" method="POST">
+
+                <form action="{{ path('app_visitas_pre_registrar') }}" method="POST" data-controller="submit-once" data-action="submit->submit-once#disable">
+                    <input type="hidden" name="_token" value="{{ csrf_token('pre_registrar_visita') }}">
                     <div class="modal-body p-4">
-                        <div class="mb-3">
-                            <label for="paciente_id" class="form-label fw-bold">Paciente Hospitalizado</label>
-                            <!-- ajaxSrchSelect already initialized globally in app.js -->
-                            <select name="paciente_id" id="paciente_id" class="ajaxSrchSelect" style="width: 100%" required>
-                                <option value="">Buscar paciente...</option>
+                        <div class="mb-2">
+                            <label for="paciente_id" class="form-label fw-semibold mb-2">Paciente Ingresado</label>
+                            <select name="paciente_id" id="paciente_id" class="form-select ajaxSrchSelect w-100" data-width="100%" required>
+                                <option value="">Buscar por nombre o cédula...</option>
                             </select>
                             <div class="form-text mt-2">
-                                Ingrese el nombre o cédula. Si el paciente no tiene un ingreso activo, no podrá registrar visitas.
+                                Si el paciente no está hospitalizado actualmente, tiene restricción médica o su área está fuera de horario, el sistema lo notificará al continuar.
                             </div>
                         </div>
                     </div>
-                    <div class="modal-footer bg-light">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                        <button type="submit" class="btn btn-primary">Siguiente <i class="bi bi-arrow-right"></i></button>
+
+                    <div class="modal-footer border-top border-secondary-subtle">
+                        <button type="button" class="btn apple-modal-cancel-btn rounded-pill px-3" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary apple-btn-primary rounded-pill px-4 fw-semibold" data-controller="apple-spring" data-submit-once-target="submitButton">
+                            <span>Siguiente</span>
+                            <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
+                        </button>
                     </div>
                 </form>
             </div>
         </div>
     </div>
+</div>
 {% endblock %}

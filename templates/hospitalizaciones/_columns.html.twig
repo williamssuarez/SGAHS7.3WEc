@@ -1,36 +1,85 @@
 {% if column.name == 'id' %}
-    <strong>#{{ row.id }}</strong>
+    <span class="fw-semibold text-secondary apple-tabular-nums">#{{ row.id }}</span>
 
 {% elseif column.name == 'fechaIngreso' %}
-    {{ row.fechaIngreso|date('d/m/Y H:i A') }}<br>
+    <div class="fw-semibold apple-tabular-nums">{{ row.fechaIngreso|date('d/m/Y h:i A') }}</div>
     {% if row.fechaEgreso %}
-        <small class="text-muted">Alta: {{ row.fechaEgreso|date('d/m/Y H:i A') }}</small>
+        <small class="text-muted apple-tabular-nums">Alta: {{ row.fechaEgreso|date('d/m/Y h:i A') }}</small>
     {% endif %}
 
 {% elseif column.name == 'paciente' %}
     <strong>{{ row.paciente.nombre }} {{ row.paciente.apellido }}</strong><br>
-    <small class="text-muted">{{ row.paciente.tipoDocumento }} - {{ row.paciente.cedula|number_format(0, ',', '.') }}</small>
+    <small class="text-muted apple-tabular-nums">{{ row.paciente.tipoDocumento }}-{{ row.paciente.cedula|number_format(0, ',', '.') }}</small>
 
 {% elseif column.name == 'medicoTratante' %}
     {% if row.medicoTratante %}
-        Dr(a). {{ row.medicoTratante.internalProfile.nombre }}
+        <span>Dr(a). {{ row.medicoTratante.internalProfile.nombre }} {{ row.medicoTratante.internalProfile.apellido }}</span>
     {% else %}
         <span class="text-muted fst-italic">Sin asignar</span>
     {% endif %}
 
+{% elseif column.name == 'ubicacion' %}
+    {% if row.camaActual %}
+        <span class="badge rounded-pill text-bg-info bg-opacity-25 text-body mb-1">
+            {{ row.camaActual.habitacion.area.nombre }}
+        </span><br>
+        <small class="text-muted apple-tabular-nums">
+            {{ row.camaActual.habitacion.nombre }} · Cama {{ row.camaActual.codigo }}
+        </small>
+    {% else %}
+        <span class="text-muted fst-italic">Sin cama asignada</span>
+    {% endif %}
+
 {% elseif column.name == 'estado' %}
     {% if row.estado.value == 'discharged' %}
-        <span class="badge bg-secondary"><i class="bi bi-check-all"></i> Alta Medica</span>
+        <span class="badge rounded-pill text-bg-secondary">
+            <i class="bi bi-check-all me-1" aria-hidden="true"></i>Alta Médica
+        </span>
     {% elseif row.estado.value == 'pending_bed' %}
-        <span class="badge bg-warning text-dark"><i class="bi bi-clock"></i> Pendiente</span>
+        <span class="badge rounded-pill text-bg-warning">
+            <i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>En Espera
+        </span>
     {% else %}
-        <span class="badge bg-success"><i class="bi bi-heart-pulse"></i> Ingresado</span>
+        <span class="badge rounded-pill text-bg-success">
+            <i class="bi bi-heart-pulse me-1" aria-hidden="true"></i>Ingresado
+        </span>
     {% endif %}
 
 {% elseif column.name == 'accion' %}
-    <a href="{{ path('app_hospitalizacion_expediente', {'id': row.id}) }}" class="btn btn-outline-primary btn-sm shadow-sm">
-        <i class="bi bi-folder2-open"></i> Ver Expediente
-    </a>
+    {% if row.estado.value == 'pending_bed' %}
+        {% if is_granted('ROLE_NURSE') %}
+            <button type="button"
+                    class="btn btn-primary apple-btn-primary btn-sm rounded-pill px-3 d-inline-flex align-items-center gap-1 fw-semibold"
+                    data-controller="assign-bed apple-spring"
+                    data-assign-bed-url-value="{{ path('app_hospitalizacion_assign_bed', {id: row.id}) }}"
+                    data-assign-bed-reload-value="true"
+                    data-action="click->assign-bed#openModal">
+                <i class="bi bi-door-open-fill" aria-hidden="true"></i>
+                <span>Asignar Cama</span>
+            </button>
+        {% else %}
+            <span class="text-muted small">En espera de cama</span>
+        {% endif %}
+    {% else %}
+        <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+            {% if is_granted('ROLE_DOCTOR') or is_granted('ROLE_NURSE') %}
+                <a href="{{ path('app_hospitalizacion_expediente', {'id': row.id}) }}"
+                   class="btn btn-outline-primary btn-sm rounded-pill px-3 d-inline-flex align-items-center gap-1 fw-semibold"
+                   data-controller="apple-spring">
+                    <i class="bi bi-folder2-open" aria-hidden="true"></i>
+                    <span>Expediente</span>
+                </a>
+            {% endif %}
+            {% if row.estado.value == 'admitted' and is_granted('ROLE_RECEPTIONIST') %}
+                <a href="{{ path('app_visitas_registrar', {'id': row.id}) }}"
+                   class="btn btn-outline-secondary btn-sm rounded-pill px-3 d-inline-flex align-items-center gap-1 fw-semibold"
+                   data-controller="apple-spring">
+                    <i class="bi bi-person-plus-fill" aria-hidden="true"></i>
+                    <span>Visita</span>
+                </a>
+            {% endif %}
+        </div>
+    {% endif %}
 
 {% else %}
     {{ value }}

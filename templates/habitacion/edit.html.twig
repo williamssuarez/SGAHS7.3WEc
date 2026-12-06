@@ -1,20 +1,12 @@
-{% extends 'base.html.twig' %}
+{% extends 'catalog/_base_form.html.twig' %}
 
-{% block title %}Editar Habitacion{% endblock %}
+{% set nombre_actual = entity.nombre|default('')|trim %}
+{% set catalog_title = 'Habitaciones de Hospitalización' %}
+{% set form_title = 'Editar Habitación' %}
+{% set form_subtitle = nombre_actual ? 'Actualiza la ubicación o área de «' ~ nombre_actual ~ '»' : 'Actualiza los datos de la habitación seleccionada' %}
+{% set catalog_icon = 'bi-pencil-square' %}
+{% set index_route = 'app_habitacion_index' %}
 
-{% block titlewrap %}
-    Editar Habitacion
-{% endblock %}
-
-{% block breadcrumb %}
-    <li class="breadcrumb-item"><a href="{{ path('app_habitacion_index') }}">Habitaciones</a></li>
-    <li class="breadcrumb-item active" aria-current="page">Editar Habitacion</li>
-{% endblock %}
-
-{% block body %}
-    <div class="col-md-6">
-        <div class="card card-primary card-outline mb-4">
-            {{ include('habitacion/_form.html.twig') }}
-        </div>
-    </div>
+{% block form_content %}
+    {{ include('habitacion/_form.html.twig', {'button_label': 'Actualizar'}) }}
 {% endblock %}

@@ -3,13 +3,12 @@
 namespace App\DataTable\Type;
 
 use App\Entity\Audit;
+use App\Repository\AuditRepository;
 use Doctrine\ORM\QueryBuilder;
+use Omines\DataTablesBundle\Adapter\Doctrine\ORMAdapter;
+use Omines\DataTablesBundle\Column\TwigColumn;
 use Omines\DataTablesBundle\DataTable;
 use Omines\DataTablesBundle\DataTableTypeInterface;
-use Omines\DataTablesBundle\Adapter\Doctrine\ORMAdapter;
-use Omines\DataTablesBundle\Column\TextColumn;
-use Omines\DataTablesBundle\Column\TwigColumn;
-use App\Repository\AuditRepository;
 
 class AuditoriaTableType implements DataTableTypeInterface
 {
@@ -68,19 +67,24 @@ class AuditoriaTableType implements DataTableTypeInterface
                 'field' => 'u.created',
                 'searchable' => false,
             ])
+            ->addOrderBy('id', DataTable::SORT_DESCENDING)
             ->createAdapter(ORMAdapter::class, [
                 'entity' => Audit::class,
                 'query' => function (QueryBuilder $builder) use ($options) {
-                    $startDate = $options['startDate'];
-                    $endDate = $options['endDate'];
-                    $state = $options['state'];
-                    $userId = $options['userId'];
+                    $startDate = $options['startDate'] ?? null;
+                    $endDate = $options['endDate'] ?? null;
+                    $state = $options['state'] ?? 'all';
+                    $userId = $options['userId'] ?? null;
+                    $scope = $options['scope'] ?? 'all';
 
-                    if ($state == 'all') {
-                        $this->auditRepository->createDataTablesDateOnlyQueryBuilder($builder, $startDate, $endDate, $userId);
-                    } else {
-                        $this->auditRepository->createDataTablesStateQueryBuilder($builder, $state, $startDate, $endDate, $userId);
-                    }
+                    $this->auditRepository->createDataTablesQueryBuilder(
+                        $builder,
+                        $startDate,
+                        $endDate,
+                        $state,
+                        $userId !== null ? (string) $userId : null,
+                        (string) $scope
+                    );
                 },
             ]);
     }

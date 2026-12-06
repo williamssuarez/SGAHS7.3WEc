@@ -1,62 +1,60 @@
 {{ form_start(form, {'attr': {'id': 'discharge-form'}}) }}
-<div data-controller="discharge-routing">
-    <div class="alert alert-primary text-start small">
-        <i class="bi bi-exclamation-triangle-fill"></i> Al confirmar, el paciente será retirado de la emergencia y la cama actual quedará libre. Esta acción finaliza el registro.
+<div data-controller="discharge-routing" class="text-start">
+    <div class="apple-alert apple-alert-warning mb-3" role="note">
+        <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+        <div>Al confirmar, el paciente será retirado de la emergencia y la cama actual quedará libre. Esta acción finaliza el registro.</div>
     </div>
 
-    <div class="mb-3 text-start">
-        {{ form_label(form.condicionAlta, null, {'label_attr': {'class': 'fw-bold mb-1'}}) }}
+    <div class="mb-3">
+        {{ form_label(form.condicionAlta, null, {'label_attr': {'class': 'form-label fw-semibold mb-1'}}) }}
         {{ form_widget(form.condicionAlta) }}
     </div>
 
-    <div class="mb-3 text-start">
-        {{ form_label(form.diagnosticoFinal, null, {'label_attr': {'class': 'fw-bold mb-1'}}) }}
+    <div class="mb-3">
+        {{ form_label(form.diagnosticoFinal, null, {'label_attr': {'class': 'form-label fw-semibold mb-1'}}) }}
         {{ form_widget(form.diagnosticoFinal) }}
     </div>
 
     {# DYNAMIC: TRANSFER SECTION #}
-    <div class="alert alert-warning border rounded mb-3 d-none text-start" data-discharge-routing-target="transferSection">
-        <h6><i class="fa-solid fa-truck-medical"></i> Datos de Traslado</h6>
+    <div class="border border-warning-subtle rounded-4 p-3 mb-3 d-none text-start" data-discharge-routing-target="transferSection">
+        <h6 class="fw-semibold mb-2 text-warning-emphasis"><i class="fa-solid fa-truck-medical me-1" aria-hidden="true"></i> Datos de Traslado</h6>
         <div class="mb-2">
-            {{ form_label(form.hospitalDestino) }}
+            {{ form_label(form.hospitalDestino, null, {'label_attr': {'class': 'form-label fw-semibold small'}}) }}
             {{ form_widget(form.hospitalDestino) }}
         </div>
         <div>
-            {{ form_label(form.motivoTraslado) }}
+            {{ form_label(form.motivoTraslado, null, {'label_attr': {'class': 'form-label fw-semibold small'}}) }}
             {{ form_widget(form.motivoTraslado) }}
         </div>
     </div>
 
     {# DYNAMIC: ADMISSION SECTION #}
-    <div class="alert alert-info border rounded mb-3 d-none text-start" data-discharge-routing-target="admissionSection">
-        <h6><i class="bi bi-hospital"></i> Datos de Ingreso</h6>
+    <div class="border border-info-subtle rounded-4 p-3 mb-3 d-none text-start" data-discharge-routing-target="admissionSection">
+        <h6 class="fw-semibold mb-2 text-info-emphasis"><i class="bi bi-hospital me-1" aria-hidden="true"></i> Datos de Ingreso</h6>
         <div>
-            {{ form_label(form.areaHospitalizacion) }}
+            {{ form_label(form.areaHospitalizacion, null, {'label_attr': {'class': 'form-label fw-semibold small'}}) }}
             {{ form_widget(form.areaHospitalizacion) }}
         </div>
     </div>
 
     {# DYNAMIC: DECEASED SECTION #}
-    <div class="alert alert-dark border rounded mb-3 d-none text-start" data-discharge-routing-target="deceasedSection">
-        <h6><i class="fa-solid fa-skull"></i> Datos de Fallecimiento</h6>
+    <div class="border border-secondary-subtle rounded-4 p-3 mb-3 d-none text-start" data-discharge-routing-target="deceasedSection">
+        <h6 class="fw-semibold mb-2"><i class="fa-solid fa-heart-crack me-1 text-danger" aria-hidden="true"></i> Datos de Fallecimiento</h6>
         <div>
-            {{ form_label(form.fechaMuerte) }}
+            {{ form_label(form.fechaMuerte, null, {'label_attr': {'class': 'form-label fw-semibold small'}}) }}
             {{ form_widget(form.fechaMuerte) }}
         </div>
     </div>
 
     {# DYNAMIC: INSTRUCTIONS SECTION #}
-    <div class="mb-3 text-start" data-discharge-routing-target="instructionsSection">
-        {{ form_label(form.indicacionesMedicas, null, {'label_attr': {'class': 'fw-bold mb-1'}}) }}
+    <div class="mb-3" data-discharge-routing-target="instructionsSection">
+        {{ form_label(form.indicacionesMedicas, null, {'label_attr': {'class': 'form-label fw-semibold mb-1'}}) }}
         {{ form_widget(form.indicacionesMedicas) }}
     </div>
 
-    <div class="mb-3 text-start">
-        {{ form_label(form.needsCleaning, null, {'label_attr': {'class': 'fw-bold mb-1'}}) }}
-        &nbsp;
-        &nbsp;
-        &nbsp;
+    <div class="form-check form-switch mb-1">
         {{ form_widget(form.needsCleaning) }}
+        {{ form_label(form.needsCleaning, null, {'label_attr': {'class': 'form-check-label fw-semibold'}}) }}
     </div>
 </div>
 {{ form_end(form) }}

@@ -181,6 +181,7 @@ class EmergenciaTriageType extends AbstractType
         $formModifier = function (\Symfony\Component\Form\FormInterface $form, ?Especialidades $especialidad = null) {
             $form->add('doctor', EntityType::class, [
                 'mapped' => false,
+                'required' => false,
                 'class' => \App\Entity\InternalProfile::class,
                 'label' => 'Doctor (Turno Activo)',
                 'label_attr' => [

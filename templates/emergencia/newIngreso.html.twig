@@ -1,20 +1,11 @@
-{% extends 'base.html.twig' %}
+{% extends 'catalog/_base_form.html.twig' %}
 
-{% block title %}Nueva Emergencia{% endblock %}
+{% set catalog_title = 'Emergencias' %}
+{% set form_title = 'Nueva Emergencia' %}
+{% set form_subtitle = 'Registra el ingreso de un paciente identificado o describe un ingreso temporal urgente' %}
+{% set catalog_icon = 'bi-heart-pulse-fill' %}
+{% set index_route = 'app_emergencia_index' %}
 
-{% block titlewrap %}
-    Nueva Emergencia
-{% endblock %}
-
-{% block breadcrumb %}
-    <li class="breadcrumb-item"><a href="{{ path('app_emergencia_index') }}">Emergencias</a></li>
-    <li class="breadcrumb-item active" aria-current="page">Nueva Emergencia</li>
-{% endblock %}
-
-{% block body %}
-    <div class="col-md-6">
-        <div class="card card-primary card-outline mb-4">
-            {{ include('emergencia/forms/_ingresoEr_form.html.twig') }}
-        </div>
-    </div>
+{% block form_content %}
+    {{ include('emergencia/forms/_ingresoEr_form.html.twig') }}
 {% endblock %}

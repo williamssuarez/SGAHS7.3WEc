@@ -1,36 +1,84 @@
-<div class="text-start">
-    <div class="mb-3">
-        <strong>Prioridad:</strong>
+<div class="text-start apple-table-card p-0 border-0 shadow-none bg-transparent">
+    <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+        <span class="text-secondary small fw-semibold text-uppercase">Nivel de Prioridad</span>
         {% set badge = triage.triageNivelesPrioridadBadgeConfig %}
-        <span class="badge {{ badge.class }} fs-6">
-            {{ badge.label }}
-        </span>
+        <span class="apple-role-pill {{ badge.class }}">{{ badge.label }}</span>
     </div>
 
-    <div class="mb-3">
-        <strong>Motivo de Consulta:</strong>
-        <p class="text-muted border p-2 rounded bg-light">{{ triage.motivoIngreso }}</p>
+    <div class="apple-detail-surface mb-3">
+        <span class="apple-metric-tile__label text-uppercase fw-semibold">Motivo de Consulta</span>
+        <p class="mb-0 text-body text-break">{{ triage.motivoIngreso }}</p>
     </div>
 
-    <h5 class="border-bottom pb-2">Signos Vitales</h5>
-    <div class="row g-2">
-        <div class="col-6">
-            <strong>Glasgow:</strong> {{ triage.escalaGlasgow ?: 'N/A' }}
+    <div class="apple-metric-tiles">
+        <div class="apple-metric-tile">
+            <span class="apple-tile-icon apple-tile-icon--blue" aria-hidden="true">
+                <i class="bi bi-speedometer2"></i>
+            </span>
+            <div class="apple-metric-tile__content">
+                <span class="apple-metric-tile__label">Glasgow</span>
+                <div class="apple-metric-tile__value">{{ triage.escalaGlasgow ?: 'N/A' }}</div>
+            </div>
         </div>
-        <div class="col-6 {{ triage.statusColor('temp') }}">
-            <strong>Temperatura:</strong> {{ triage.temperatura ? triage.temperatura ~ ' °C' : 'N/A' }}
+
+        <div class="apple-metric-tile">
+            <span class="apple-tile-icon apple-tile-icon--amber" aria-hidden="true">
+                <i class="bi bi-thermometer-half"></i>
+            </span>
+            <div class="apple-metric-tile__content">
+                <span class="apple-metric-tile__label">Temperatura</span>
+                <div class="apple-metric-tile__value {{ triage.statusColor('temp') }}">
+                    {{ triage.temperatura ? triage.temperatura ~ ' °C' : 'N/A' }}
+                </div>
+            </div>
         </div>
-        <div class="col-6 {{ triage.statusColor('presi') }}">
-            <strong>Presión:</strong> {{ triage.paSistolica ?: '--' }} / {{ triage.paDiastolica ?: '--' }} mmHg
+
+        <div class="apple-metric-tile">
+            <span class="apple-tile-icon apple-tile-icon--blue" aria-hidden="true">
+                <i class="bi bi-activity"></i>
+            </span>
+            <div class="apple-metric-tile__content">
+                <span class="apple-metric-tile__label">Presión Arterial</span>
+                <div class="apple-metric-tile__value {{ triage.statusColor('presi') }}">
+                    {{ triage.paSistolica ?: '--' }}/{{ triage.paDiastolica ?: '--' }} mmHg
+                </div>
+            </div>
         </div>
-        <div class="col-6 {{ triage.statusColor('fc') }}">
-            <strong>Frec. Cardíaca:</strong> {{ triage.frecuenciaCardiaca ? triage.frecuenciaCardiaca ~ ' lpm' : 'N/A' }}
+
+        <div class="apple-metric-tile">
+            <span class="apple-tile-icon apple-tile-icon--red" aria-hidden="true">
+                <i class="bi bi-heart-pulse"></i>
+            </span>
+            <div class="apple-metric-tile__content">
+                <span class="apple-metric-tile__label">Frec. Cardíaca</span>
+                <div class="apple-metric-tile__value {{ triage.statusColor('fc') }}">
+                    {{ triage.frecuenciaCardiaca ? triage.frecuenciaCardiaca ~ ' lpm' : 'N/A' }}
+                </div>
+            </div>
         </div>
-        <div class="col-6 {{ triage.statusColor('fr') }}">
-            <strong>Frec. Respiratoria:</strong> {{ triage.frecuenciaRespiratoria ? triage.frecuenciaRespiratoria ~ ' rpm' : 'N/A' }}
+
+        <div class="apple-metric-tile">
+            <span class="apple-tile-icon apple-tile-icon--cyan" aria-hidden="true">
+                <i class="bi bi-lungs"></i>
+            </span>
+            <div class="apple-metric-tile__content">
+                <span class="apple-metric-tile__label">Frec. Respiratoria</span>
+                <div class="apple-metric-tile__value {{ triage.statusColor('fr') }}">
+                    {{ triage.frecuenciaRespiratoria ? triage.frecuenciaRespiratoria ~ ' rpm' : 'N/A' }}
+                </div>
+            </div>
         </div>
-        <div class="col-6 {{ triage.statusColor('spo2') }}">
-            <strong>SpO2:</strong> {{ triage.spo2 ? triage.spo2 ~ ' %' : 'N/A' }}
+
+        <div class="apple-metric-tile">
+            <span class="apple-tile-icon apple-tile-icon--green" aria-hidden="true">
+                <i class="bi bi-moisture"></i>
+            </span>
+            <div class="apple-metric-tile__content">
+                <span class="apple-metric-tile__label">SpO2</span>
+                <div class="apple-metric-tile__value {{ triage.statusColor('spo2') }}">
+                    {{ triage.spo2 ? triage.spo2 ~ ' %' : 'N/A' }}
+                </div>
+            </div>
         </div>
     </div>
 </div>

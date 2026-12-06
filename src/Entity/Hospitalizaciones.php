@@ -342,9 +342,9 @@ class Hospitalizaciones
         return $this;
     }
 
-    public function isVisitasPermitidas(): ?bool
+    public function isVisitasPermitidas(): bool
     {
-        return $this->visitasPermitidas;
+        return $this->visitasPermitidas ?? true;
     }
 
     public function setVisitasPermitidas(?bool $visitasPermitidas): static

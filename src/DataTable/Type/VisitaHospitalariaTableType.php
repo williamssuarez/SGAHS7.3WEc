@@ -3,13 +3,12 @@
 namespace App\DataTable\Type;
 
 use App\Entity\VisitaHospitalaria;
+use App\Repository\VisitaHospitalariaRepository;
 use Doctrine\ORM\QueryBuilder;
+use Omines\DataTablesBundle\Adapter\Doctrine\ORMAdapter;
+use Omines\DataTablesBundle\Column\TwigColumn;
 use Omines\DataTablesBundle\DataTable;
 use Omines\DataTablesBundle\DataTableTypeInterface;
-use Omines\DataTablesBundle\Adapter\Doctrine\ORMAdapter;
-use Omines\DataTablesBundle\Column\TextColumn;
-use Omines\DataTablesBundle\Column\TwigColumn;
-use App\Repository\VisitaHospitalariaRepository;
 
 class VisitaHospitalariaTableType implements DataTableTypeInterface
 {
@@ -67,32 +66,49 @@ class VisitaHospitalariaTableType implements DataTableTypeInterface
                 'label' => 'Ubicación',
                 'template' => 'visita_hospitalaria/_columns.html.twig',
                 'className' => 'align-middle',
-                'searchable' => false,
+                'field' => 'a.nombre',
+                'searchable' => true,
+                'globalSearchable' => true,
                 'orderable' => false,
             ])
             ->add('horaEntrada', TwigColumn::class, [
-                'label' => 'Hora Entrada',
+                'label' => 'Entrada',
                 'template' => 'visita_hospitalaria/_columns.html.twig',
                 'className' => 'align-middle',
                 'field' => 'v.fechaHoraEntrada',
                 'searchable' => false,
             ])
             ->add('horaSalida', TwigColumn::class, [
-                'label' => 'Hora Salida',
+                'label' => 'Salida',
                 'template' => 'visita_hospitalaria/_columns.html.twig',
                 'className' => 'align-middle',
                 'field' => 'v.fechaHoraSalida',
                 'searchable' => false,
             ])
+            ->add('estado', TwigColumn::class, [
+                'label' => 'Estado',
+                'template' => 'visita_hospitalaria/_columns.html.twig',
+                'className' => 'align-middle',
+                'field' => 'v.estado',
+                'searchable' => false,
+                'orderable' => false,
+            ])
+            ->add('accion', TwigColumn::class, [
+                'label' => 'Acción',
+                'template' => 'visita_hospitalaria/_columns.html.twig',
+                'className' => 'align-middle text-end',
+                'searchable' => false,
+                'orderable' => false,
+            ])
             ->createAdapter(ORMAdapter::class, [
                 'entity' => VisitaHospitalaria::class,
                 'query' => function (QueryBuilder $builder) use ($options) {
-                    $startDate = $options['startDate'];
-                    $endDate = $options['endDate'];
+                    $startDate = $options['startDate'] ?? null;
+                    $endDate = $options['endDate'] ?? null;
+                    $state = $options['state'] ?? 'all';
 
-                    $this->visitaRepository->createDataTablesDateOnlyQueryBuilder($builder, $startDate, $endDate);
+                    $this->visitaRepository->createDataTablesQueryBuilder($builder, $startDate, $endDate, $state);
 
-                    // Eager loading & Joins for search fields
                     $builder
                         ->leftJoin('v.hospitalizacion', 'h')
                         ->leftJoin('h.paciente', 'p')

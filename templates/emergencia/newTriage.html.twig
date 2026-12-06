@@ -3,26 +3,57 @@
 {% block title %}Nuevo Triaje{% endblock %}
 
 {% block titlewrap %}
-    Nuevo Triaje
+    Evaluación de Triaje
 {% endblock %}
 
 {% block breadcrumb %}
     <li class="breadcrumb-item"><a href="{{ path('app_emergencia_index') }}">Emergencias</a></li>
-    <li class="breadcrumb-item active" aria-current="page">Nuevo Triaje</li>
+    <li class="breadcrumb-item active" aria-current="page">Triaje</li>
 {% endblock %}
 
 {% block body %}
+<div class="apple-portal-container">
     {% for label, messages in app.flashes %}
+        {% set alertVariant = label == 'error' ? 'danger' : label %}
+        {% set alertIcon = alertVariant == 'success' ? 'bi-check-circle-fill' : (alertVariant == 'danger' ? 'bi-exclamation-octagon-fill' : (alertVariant == 'warning' ? 'bi-exclamation-triangle-fill' : 'bi-info-circle-fill')) %}
         {% for message in messages %}
-            <div class="alert alert-{{ label }} alert-dismissible fade show" role="alert">
-                <i class="bi bi-info-circle-fill me-2"></i> {{ message }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <div class="apple-alert apple-alert-{{ alertVariant }} alert-dismissible fade show mb-4" role="alert">
+                <i class="bi {{ alertIcon }}" aria-hidden="true"></i>
+                <div>{{ message }}</div>
+                <button type="button" class="btn-close apple-alert-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
             </div>
         {% endfor %}
     {% endfor %}
-    <div class="col-md-12">
-        <div class="card card-primary card-outline mb-4">
-            {{ include('emergencia/forms/_triage_form.html.twig') }}
+
+    <div class="row justify-content-center">
+        <div class="col-12 col-xl-10 mx-auto">
+            <div class="apple-table-card apple-form-card shadow-sm mb-4" style="max-width: 960px;">
+                <div class="apple-table-header d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3 pb-3 mb-3 border-bottom border-secondary-subtle">
+                    <div class="d-flex align-items-center gap-3 min-width-0">
+                        <div class="apple-header-icon-badge apple-header-icon-badge--danger" aria-hidden="true">
+                            <i class="bi bi-clipboard2-pulse"></i>
+                        </div>
+                        <div class="min-width-0">
+                            <h2 class="apple-table-title h4 m-0">Evaluación de Triaje</h2>
+                            <p class="apple-table-subtitle text-muted small m-0">
+                                Registra los signos vitales iniciales y clasifica la prioridad clínica del ingreso
+                            </p>
+                        </div>
+                    </div>
+
+                    {% if emergencia is defined and emergencia %}
+                        <span class="apple-chip chip-primary flex-shrink-0">
+                            <i class="bi bi-person-badge" aria-hidden="true"></i>
+                            <span>
+                                {{ emergencia.paciente ? (emergencia.paciente.nombre ~ ' ' ~ emergencia.paciente.apellido) : emergencia.pacienteTemporal }}
+                            </span>
+                        </span>
+                    {% endif %}
+                </div>
+
+                {{ include('emergencia/forms/_triage_form.html.twig') }}
+            </div>
         </div>
     </div>
+</div>
 {% endblock %}

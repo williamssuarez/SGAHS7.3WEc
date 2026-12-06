@@ -11,24 +11,24 @@ El proyecto implementa una **arquitectura visual híbrida y coexistente** que eq
 
 ```mermaid
 graph TD
-    User["SGAHS: Sistema de Gestión Hospitalaria"] --> OpsCore["Núcleo Operativo Masivo"]
+    User["SGAHS: Sistema de Gestión Hospitalaria"] --> OpsCore["Vistas Clínicas / Formularios Densos"]
     User --> ModernExp["Experiencia Moderna Apple (Health HIG Web)"]
     
-    OpsCore --> IntStack["AdminLTE 4 + Bootstrap 5.3 + DataTables"]
-    IntStack --> IntDesc["• Alta densidad de registros clínicos\n• Tablas dinámicas DataTables masivas (.dtHere)\n• Formularios y hojas clínicas tradicionales\n• Módulos: /pacientes, /citas, /er, /triage, quirófano operativo"]
+    OpsCore --> IntStack["AdminLTE 4 + Bootstrap 5.3 + Formularios"]
+    IntStack --> IntDesc["• Formularios extensos y CRUDs clásicos\n• Tablas DataTables operativas (.dtHere)\n• Programación quirúrgica (/cirugia/programar)\n• Cascarón institucional (base.html.twig)"]
     
-    ModernExp --> ExtPortal["Portal del Paciente (Exterior)"]
-    ModernExp --> ModernAdmin["Módulos Modernizados de Gestión (Interior)"]
+    ModernExp --> ExtPortal["Portal del Paciente (ROLE_EXTERNAL)"]
+    ModernExp --> ModernAdmin["Módulos Modernizados (ROLE_INTERNAL)"]
     
-    ExtPortal --> ExtDesc["• Perfil del Paciente (/my_profile)\n• Historial y Solicitudes de Citas\n• Gestión de Alergias y Documentos Médicos"]
+    ExtPortal --> ExtDesc["• Perfil del Paciente (/my_profile)\n• Historial y Solicitudes de Citas\n• Alergias, Documentos y Comprobantes PDF"]
     
-    ModernAdmin --> AdminDesc["• Dashboards Ejecutivos (/dashboard/*)\n• Gestión de Usuarios Internos (/user_internal/*)\n• Flujos de Auditoría de Seguridad (claves, estados)\n• Pantalla de Inicio de Sesión (/login) y Popovers"]
+    ModernAdmin --> AdminDesc["• Dashboards (/dashboard/*) y Usuarios (/user_internal/*)\n• Hospitalizaciones (index, en_curso, censo, expediente, camas, visitas)\n• Consultas/Citas (index, show, estadísticas, agenda)\n• Emergencias (index, triage, en_atencion + Mercure)\n• Quirófano/Cirugía (pizarra, agenda, index, ver vivo Mercure, show)\n• Inventario Lotes (index, show + PDF) y Auditoría (/auditoria)"]
 ```
 
 ### 1.1. Coexistencia Armónica entre AdminLTE y Apple Design
-- **AdminLTE v4** proporciona la estructura de cascarón institucional (`templates/base.html.twig`), barra lateral retráctil y barra de navegación superior.
-- **Apple Design System (Health HIG Web)** se integra **dentro** de AdminLTE o en vistas dedicadas a través del namespace `.apple-portal-container` y tarjetas `.apple-form-card`, `.apple-table-card` y `.apple-auth-card`.
-- Esta separación modular garantiza que las vistas modernizadas disfruten de micro-interacciones táctiles, resortes elásticos y estética de vidrio esmerilado (*frosted glass*) **sin romper ni desestabilizar** los componentes tradicionales de alta densidad de datos utilizados por el personal asistencial.
+- **AdminLTE v4** proporciona la estructura de cascarón institucional (`templates/base.html.twig`), barra lateral retráctil y barra de navegación superior con selector de tema (`theme_toggle_controller.js`).
+- **Apple Design System (Health HIG Web)** se integra **dentro** de AdminLTE o en vistas dedicadas a través del namespace `.apple-portal-container` y tarjetas `.apple-form-card`, `.apple-table-card`, `.apple-detail-surface` y `.apple-auth-card`.
+- Esta separación modular garantiza que todas las vistas modernizadas —tanto externas como internas— disfruten de micro-interacciones táctiles, resortes elásticos, controles segmentados, KPIs (`.apple-citas-kpis`) y estética de vidrio esmerilado (*frosted glass*) en Light y Dark Mode **sin romper ni desestabilizar** los formularios o tablas tradicionales que aún permanecen en AdminLTE.
 
 ---
 
@@ -36,9 +36,7 @@ graph TD
 
 > [!IMPORTANT]
 > **REGLA ESTRICTA DE DISEÑO:**  
-> Cualquier modificación, planificación, propuesta o implementación de código sobre vistas modernizadas —incluyendo el perfil del paciente `/my_profile`, dashboards ejecutivos `/dashboard/*`, gestión de usuarios `/user_internal/*`, vistas de auditoría de seguridad y autenticación `/login`— **DEBE regirse obligatoriamente por las directrices y principios de la skill `apple-design`** localizada en:
-> 
-> 👉 `.agent/skills/apple-design/SKILL.md`
+> Cualquier vista **nueva**, modificación sobre vistas de **`ROLE_EXTERNAL`** (`/my_profile`) o **modernización/intervención visual en vistas de `ROLE_INTERNAL`** (Hospitalizaciones, Consultas/Citas, Emergencias, Quirófano/Cirugía, Inventario, Auditoría, Dashboards, Usuarios y `/login`) **DEBE regirse obligatoriamente por la skill `apple-design`** (`.agent/skills/apple-design/SKILL.md`), encapsulada dentro de `.apple-portal-container` sin alterar selectores globales de Bootstrap/AdminLTE:
 
 ### Principios Fundamentales Obligatorios de Apple Design:
 1. **Física de Resortes (Spring Motion):** Todo elemento interactivo que se mueva o reaccione al toque debe usar curvas físicas elásticas reales (`type: 'spring'`), evitando transiciones lineales rígidas (`linear`) o genéricas (`ease-in-out`).
@@ -101,11 +99,11 @@ En `assets/controllers/` residen los controladores dedicados a la experiencia vi
 - **Función:** Inicializa `@formkit/auto-animate` en contenedores de contenido dinámico (como `.tab-content` o listas de tarjetas). Permite transiciones suaves entre pestañas sin requerir reglas CSS manuales de entrada/salida.
 
 ### 4.3. `apple_segmented_controller.js`
-- **Uso:** `data-controller="apple-segmented"`
-- **Función:** Maneja el comportamiento interactivo del *Segmented Control*:
+- **Uso:** `data-controller="apple-segmented"` (opcional `data-apple-segmented-sync-hash-value="true"`)
+- **Función:** Maneja el comportamiento interactivo del *Segmented Control* tanto para pestañas Bootstrap (`<button data-bs-toggle="tab">`) como para enlaces de filtro servidor (`<a>` en Hospitalizaciones, Cirugías y Auditoría):
   - **Móvil / Pantallas Táctiles:** No interfiere con el scroll táctil nativo (`pointerType !== 'mouse'`), garantizando respuesta instantánea al toque a 60/120fps.
   - **Escritorio con Ratón:** Traduce la rueda vertical del ratón en desplazamiento horizontal (`wheel`) y permite arrastre (*drag-to-scroll*) con cursor `grab`/`grabbing`.
-  - **Auto-centrado:** Al activarse una pestaña (`shown.bs.tab`), la barra se desplaza suavemente para centrar la pastilla seleccionada.
+  - **Auto-centrado y `#hash`:** Al activar una pestaña (`shown.bs.tab`) centra la pastilla seleccionada; si `syncHash` está activo, sincroniza y restaura automáticamente la pestaña activa con el `#hash` de la URL (`#consumos`, `#protocolo`, etc.).
   - **Flechas Chevrons Flotantes:** Muestra botones circulares translúcidos en escritorio cuando hay desbordamiento horizontal.
 
 ### 4.4. `password_toggle_controller.js`
@@ -148,6 +146,13 @@ En `assets/controllers/` residen los controladores dedicados a la experiencia vi
 - **Uso:** `data-controller="apple-citas-filter"`
 - **Función:** Filtrado rápido de citas médicas mediante pastillas segmentadas interactivas.
 
+### 4.10. Controladores de Tiempo Real (Mercure) y UI Clínica Activa
+- **`cirugia_ver_live_controller.js`:** Conecta `EventSource` a `mercure('cirugia/{id}')` en el Expediente Quirúrgico en Vivo (`cirugia/ver.html.twig`), actualizando selectivamente `kardexList`, `kardexCount`, `resumenTimes`, `stepper`, `headerBadge`, `headerControls` y `protocoloPane` al recibir eventos JSON `kardex` o `state` sin recargar la página ni perder inputs activos.
+- **`cirugia_agenda_controller.js` y `mercure_er_controller.js`:** Suscripciones `EventSource` que refrescan de forma desacoplada los parciales de tablero (`_agenda_board.html.twig`, `_pizarra_board.html.twig`, tableros ER) ante cambios concurrentes de otros usuarios.
+- **`theme_toggle_controller.js`:** Alterna `data-bs-theme` (`light`/`dark`), persiste en `localStorage.theme` y emite el evento global `theme:changed`.
+- **`confirm_action_controller.js` y `confirm_finalizar_controller.js`:** Diálogos SweetAlert2 con estilo integrado para acciones críticas (exportación PDF masiva, cierre quirúrgico).
+- **`hybrid_supply_controller.js`, `apple_inline_edit_controller.js` y `apple_popover_controller.js`:** Formularios híbridos de insumos Kardex (Hospital vs Paciente), edición inline y popovers Apple en barra superior.
+
 ---
 
 ## 5. Reglas Técnicas Críticas y Patrones de Arquitectura Frontend
@@ -163,8 +168,8 @@ Cualquier agente de IA o desarrollador que genere o modifique código frontend e
   - `.apple-table-card` (Tarjetas de tablas modernizadas).
 - ❌ **PROHIBIDO:** Sobrescribir selectores globales de Bootstrap (`.btn`, `.card`, `.table`, `.nav-tabs`) sin encapsulación, ya que esto rompería la interfaz clínica tradicional de AdminLTE utilizada en el back-office asistencial.
 
-### Regla 2: Integridad de DataTables (`.dtHere`)
-- En las tablas HTML que serán inicializadas por DataTables (marcadas comúnmente con la clase `.dtHere`), **NUNCA** debes colocar una fila con `colspan` en el bloque `{% else %}` de Twig:
+### Regla 2: Integridad y Contratos de DataTables (`.dtHere` y `.dtHereServer`)
+- En las tablas HTML inicializadas por DataTables (`.dtHere` o `.dtHereServer`), **NUNCA** debes colocar una fila con `colspan` en el bloque `{% else %}` de Twig:
   ```twig
   {# ❌ INCORRECTO - Provoca error DataTables warning tn/4 #}
   {% for item in items %}
@@ -174,11 +179,15 @@ Cualquier agente de IA o desarrollador que genere o modifique código frontend e
   {% endfor %}
   ```
   ```twig
-  {#  CORRECTO - Dejar vacío para que DataTables gestione el emptyTable #}
+  {# ✅ CORRECTO - Dejar vacío para que DataTables gestione el emptyTable #}
   {% for item in items %}
       <tr>...</tr>
   {% endfor %}
   ```
+- **Tablas Server-Side (`.dtHereServer` en `assets/app.js`):**
+  - Usar `data-dt-config="{{ datatable_settings(datatable)|escape('html_attr') }}"` y sincronizar `data-page-length="<N>"` con `['pageLength' => N]` en el controlador (si se omite `data-page-length`, `assets/app.js` fuerza `5`).
+  - En historiales cronológicos (Cirugías, Auditoría, Consultas), configurar explícitamente `->addOrderBy('...', DataTable::SORT_DESCENDING)` en el `*TableType` para evitar que Omines ordene ascendente por la columna `0`.
+  - No sobrescribir `rightExpr` en columnas `TwigColumn` eliminando `%...%` del `LIKE`.
 
 ### Regla 3: Diferenciación de Punteros (Touch vs Mouse)
 - Al programar interacciones avanzadas o emulaciones de arrastre en JavaScript/Stimulus, **siempre** verifica el tipo de puntero:
@@ -187,13 +196,15 @@ Cualquier agente de IA o desarrollador que genere o modifique código frontend e
   ```
 - No añadas listeners bloqueantes (`preventDefault()` o `stopPropagation()`) en fases de captura globales que puedan anular los clics legítimos de Bootstrap en dispositivos táctiles.
 
-### Regla 4: Compatibilidad con Modo Oscuro
-- El sistema soporta tema claro y oscuro mediante el atributo `[data-bs-theme="dark"]`.
-- En componentes de Apple Design, define siempre los valores equivalentes para modo oscuro:
+### Regla 4: Compatibilidad Total con Modo Oscuro
+- El sistema soporta tema claro y oscuro mediante `[data-bs-theme="dark"]` (`theme_toggle_controller.js`).
+- En vistas bajo `.apple-portal-container`, queda **PROHIBIDO** usar utilidades Bootstrap ligadas a modo claro (`text-dark`, `btn-outline-dark`, `bg-white`, `bg-light`, `text-muted`, `<span class="badge">` plano):
+  - Usar siempre `text-secondary`, `.apple-role-pill {{ badge.class }}`, `.apple-detail-surface`, `.apple-consulta-context-*` y `.btn-outline-primary` / `.btn-outline-secondary`.
+- Valores canónicos en oscuro:
   - Fondo de tarjeta clara: `#ffffff` con borde `rgba(0,0,0,0.07)` y sombra suave.
   - Fondo de tarjeta oscura: `#1c1c1e` con borde `rgba(255,255,255,0.08)` y sombra profunda.
-  - Fondo de inputs en oscuro: `#242426` con texto `#f5f5f7` y placeholder `#8e8e93`.
-  - Texto secundario en modo oscuro: tonos legibles con contraste adecuado (`#8e8e93`, `#a1a1a6`).
+  - Fondo de inputs en oscuro: `#242426` / `#1c1c1e` con texto `#f5f5f7` y placeholder `#8e8e93`.
+- **Verificación visual en QA:** al conmutar de claro a oscuro en caliente, recargar la página (o esperar a que finalicen transiciones CSS) antes de validar contraste en sidebar AdminLTE e `<input type="date">`.
 
 ### Regla 5: Contención Global contra Desbordamiento de AdminLTE (`.app-main`)
 - **Descubrimiento Técnico:** AdminLTE v4 define en `.sidebar-expand-lg.layout-fixed .app-main { flex: 1 1 auto; overflow: auto; }`. Esta regla genera barras de desplazamiento horizontal indeseadas a lo largo de toda la ventana cuando un elemento hijo tiene márgenes negativos (`.row`) o anchos no contenidos.
@@ -299,4 +310,17 @@ Tras modificar cualquier archivo en `assets/styles/`, `assets/controllers/` o pl
 ### Regla 12: Contención de `<fieldset>/<legend>` y Paridad de Selectores (`Select2`)
 - **Prohibido desflotar `<legend>` dentro de tarjetas con borde/fondo (`<fieldset class="apple-detail-surface">`):** Bootstrap 5 aplica `legend { float: left; }` precisamente para evitar que el borde y el fondo del `<fieldset>` inicien a mitad vertical del `<legend>`. Nunca usar `float: none` sobre un `<legend>` hijo directo de `<fieldset>` estilizado; mantener `float: left`, `clear: both` en el contenedor de campos siguiente y `min-width: 0; width: 100%;` en el `<fieldset>`. Usar `flex-wrap` en cabeceras `.apple-table-header` con badges para evitar compresión en `320px`.
 - **Paridad de `<select>` en vistas Apple:** Todo selector `<select>` agregado en vistas modernizadas (incluidos filtros dinámicos Stimulus fuera de Symfony Forms) debe integrar el componente de la casa **Select2** (`theme: 'bootstrap-5'`) gestionado en su controlador Stimulus tras poblar opciones (`trigger('change.select2')` y `select2('destroy')` en `disconnect()`), manteniendo `color-scheme` y colores de `<option>` como respaldo base en `.apple-portal-container .form-select`.
-- **Filtros reseteables vs. `data-placeholder` (`HidePlaceholder`) en Select2:** En filtros opcionales con `<option value="">Todos...</option>`, **NO** colocar `data-placeholder` ni pasar `placeholder` a Select2 (salvo que se configure `placeholder` + `allowClear: true` explícitamente), porque Select2 activa el decorador `HidePlaceholder` y oculta la opción vacía dentro del desplegable abierto impidiendo limpiar el filtro. Si el selector corresponde a un catálogo con búsqueda esperada incluso con pocos registros en desarrollo (ej. médicos), fijar `minimumResultsForSearch: 0`.
+- **Filtros reseteables vs. `data-placeholder` (`HidePlaceholder`) en Select2:** En filtros opcionales con `<option value="">Todos...</option>`, **NO** colocar `data-placeholder` ni pasar `placeholder` a Select2 (salvo que se configure `placeholder` + `allowClear: true` explícitamente, como en el filtro AJAX de Auditoría), porque Select2 activa el decorador `HidePlaceholder` y oculta la opción vacía dentro del desplegable abierto impidiendo limpiar el filtro. Si el selector corresponde a un catálogo con búsqueda esperada incluso con pocos registros en desarrollo (ej. médicos), fijar `minimumResultsForSearch: 0`.
+- **Select2 AJAX Escalable para Catálogos Crecientes (`.ajaxSrchSelect`):** **PROHIBIDO** renderizar listados completos (`User`, `Paciente`) en `<select>` del servidor. Usar `.ajaxSrchSelect` en `assets/app.js` con `data-ajax-url`, `data-scope` opcional, `data-min-input` (`2` o `3`) y endpoint JSON limitado (`LIMIT 20`, retornando `{'results': [{'id', 'text'}]}`). En recargas de filtro `GET`, hidratar únicamente la única opción seleccionada.
+
+### Regla 13: Fechas, Zonas Horarias (`America/Caracas`) y Formato Twig
+- **Zona horaria explícita en PHP:** Todo cálculo de rangos diarios o presets (`Hoy`, `Ayer`, `Últimos 7 días`, `Últimos 30 días`, `Este mes`, `Todo` via `?range=all`) debe usar `new \DateTimeZone('America/Caracas')`, fijar `start` en `00:00:00` y `end` en `23:59:59`, e invertir automáticamente si `$startDate > $endDate`. Nunca confiar en `new \DateTime('today')` sin timezone ni dejar `endDate` en `00:00:00`.
+- **Prohibido `|date('H:i A')` en Twig:** Mezclar reloj 24h (`H`) con indicador `A` produce horas erróneas (`16:24 PM`). Usar `|date('h:i A')` para 12h o `|date('H:i')` para 24h, añadiendo `, false` al mostrar fechas programadas almacenadas en hora local y `.apple-tabular-nums` en celdas numéricas.
+
+### Regla 14: Tiempo Real con Mercure y Reutilización Parametrizada de Parciales
+- Las actualizaciones en vivo con Mercure (`EventSource`) deben reemplazar únicamente nodos `target` específicos con HTML parcial emitido por el servidor, sin destruir formularios activos ni provocar recargas completas de página.
+- Bajo Ponytail, al compartir vistas parciales entre modos en vivo y solo lectura (ej. `_ver_resumen_times`, `_ver_kardex_table`, `_ver_protocolo_pane`), parametrizar el comportamiento mediante variables Twig con valores por defecto seguros (`timeFormat|default('H:i')`, `readOnly|default(false)`) en lugar de duplicar plantillas.
+
+### Regla 15: Generación de PDFs con Dompdf
+- Las plantillas para `Dompdf` (`*_pdf.html.twig`) deben usar CSS autónomo compatible con CSS 2.1 basado en `<table>` (sin `flexbox`, `grid` ni variables CSS), fuente `Helvetica` vía `Dompdf\Options`, `page-break-inside: avoid` en filas/firmas y zona horaria `America/Caracas` en la fecha de emisión.
+- En reportes exportables masivos (ej. Auditoría), ejecutar siempre un `SELECT COUNT(...)` **antes** de hidratar entidades en memoria para aplicar límites seguros (ej. `<= 1,000`).

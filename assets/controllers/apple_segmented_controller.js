@@ -2,6 +2,9 @@ import { Controller } from '@hotwired/stimulus';
 
 export default class extends Controller {
     static targets = ['bar', 'prevBtn', 'nextBtn'];
+    static values = {
+        syncHash: { type: Boolean, default: false }
+    };
 
     connect() {
         this.isMouseDown = false;
@@ -36,8 +39,16 @@ export default class extends Controller {
         // Bootstrap 5 tab integration: scroll into view when a tab is shown
         this.bar.addEventListener('shown.bs.tab', this.onTabShown);
 
+        if (this.syncHashValue) {
+            this.onHashChange = () => this.activateFromHash();
+            window.addEventListener('hashchange', this.onHashChange);
+        }
+
         // Initial check after DOM render
         requestAnimationFrame(() => {
+            if (this.syncHashValue) {
+                this.activateFromHash();
+            }
             this.updateScrollButtons();
             const activeTab = this.bar.querySelector('.apple-segmented-item.active');
             if (activeTab) {
@@ -57,6 +68,9 @@ export default class extends Controller {
         this.bar.removeEventListener('scroll', this.onScroll);
         window.removeEventListener('resize', this.onResize);
         this.bar.removeEventListener('shown.bs.tab', this.onTabShown);
+        if (this.onHashChange) {
+            window.removeEventListener('hashchange', this.onHashChange);
+        }
     }
 
     handleWheel(e) {
@@ -118,6 +132,23 @@ export default class extends Controller {
     handleTabShown(e) {
         if (e.target) {
             this.scrollItemIntoView(e.target, true);
+            if (this.syncHashValue) {
+                const targetHash = e.target.dataset?.bsTarget;
+                if (targetHash && targetHash.startsWith('#') && window.location.hash !== targetHash) {
+                    history.replaceState(null, '', targetHash);
+                }
+            }
+        }
+    }
+
+    activateFromHash() {
+        if (!this.bar || !window.location.hash) return;
+        const hash = window.location.hash;
+        if (!/^#[A-Za-z0-9_-]+$/.test(hash)) return;
+
+        const targetBtn = this.bar.querySelector(`[data-bs-toggle="tab"][data-bs-target="${hash}"]`);
+        if (targetBtn && !targetBtn.classList.contains('active')) {
+            targetBtn.click();
         }
     }
 

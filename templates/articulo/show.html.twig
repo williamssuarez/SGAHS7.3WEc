@@ -1,46 +1,251 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Articulo{% endblock %}
+{% block title %}Ficha · {{ articulo.nombre }}{% endblock %}
+
+{% block titlewrap %}
+    Detalle de Artículo
+{% endblock %}
+
+{% block breadcrumb %}
+    <li class="breadcrumb-item"><a href="{{ path('app_articulo_index') }}">Artículos</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ articulo.nombre }}</li>
+{% endblock %}
 
 {% block body %}
-    <h1>Articulo</h1>
+<div class="apple-portal-container">
+    <div class="row g-4">
+        <div class="col-12 col-lg-4">
+            <div class="apple-table-card shadow-sm h-100 d-flex flex-column">
+                <div class="apple-table-header d-flex align-items-center gap-3 pb-3 mb-3 border-bottom border-secondary-subtle">
+                    <div class="apple-header-icon-badge" aria-hidden="true">
+                        <i class="bi bi-capsule-pill"></i>
+                    </div>
+                    <div class="min-width-0">
+                        <h3 class="apple-table-title m-0 text-break">{{ articulo.nombre }}</h3>
+                        <p class="apple-table-subtitle text-muted small m-0">{{ articulo.categoria.readableText }}</p>
+                    </div>
+                </div>
 
-    <table class="table">
-        <tbody>
-            <tr>
-                <th>Id</th>
-                <td>{{ articulo.id }}</td>
-            </tr>
-            <tr>
-                <th>Nombre</th>
-                <td>{{ articulo.nombre }}</td>
-            </tr>
-            <tr>
-                <th>Descripcion</th>
-                <td>{{ articulo.descripcion }}</td>
-            </tr>
-            <tr>
-                <th>CodigoBarras</th>
-                <td>{{ articulo.codigoBarras }}</td>
-            </tr>
-            <tr>
-                <th>Categoria</th>
-                <td>{{ articulo.categoria }}</td>
-            </tr>
-            <tr>
-                <th>UnidadMedida</th>
-                <td>{{ articulo.unidadMedida }}</td>
-            </tr>
-            <tr>
-                <th>StockMinimo</th>
-                <td>{{ articulo.stockMinimo }}</td>
-            </tr>
-        </tbody>
-    </table>
+                <div class="apple-detail-surface mb-4">
+                    <div class="mb-3">
+                        <span class="text-secondary small fw-semibold text-uppercase d-block mb-1">Código de Barras</span>
+                        <span class="badge rounded-pill text-bg-secondary bg-opacity-25 text-body font-monospace px-3 py-2">
+                            <i class="bi bi-upc-scan me-1" aria-hidden="true"></i>{{ articulo.codigoBarras }}
+                        </span>
+                    </div>
 
-    <a href="{{ path('app_articulo_index') }}">back to list</a>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <span class="text-secondary small fw-semibold text-uppercase d-block mb-1">Unidad</span>
+                            <div class="fw-semibold text-break">{{ articulo.unidadMedida }}</div>
+                        </div>
+                        <div class="col-6">
+                            <span class="text-secondary small fw-semibold text-uppercase d-block mb-1">Stock Mínimo</span>
+                            <div class="fw-semibold apple-tabular-nums">{{ articulo.stockMinimo }}</div>
+                        </div>
+                    </div>
 
-    <a href="{{ path('app_articulo_edit', {'id': articulo.id}) }}">edit</a>
+                    <div>
+                        <span class="text-secondary small fw-semibold text-uppercase d-block mb-1">Descripción</span>
+                        <div class="text-body small text-break">{{ articulo.descripcion|default('Sin descripción registrada.') }}</div>
+                    </div>
+                </div>
 
-    {{ include('articulo/_delete_form.html.twig') }}
+                <div class="d-grid gap-2 mt-auto">
+                    <a href="{{ path('app_inventario_lote_new', {'articulo': articulo.id}) }}"
+                       class="btn btn-success rounded-pill py-2 d-inline-flex align-items-center justify-content-center gap-2 fw-semibold"
+                       data-controller="apple-spring">
+                        <i class="bi bi-plus-circle-fill" aria-hidden="true"></i>
+                        <span>Ingresar Lote</span>
+                    </a>
+
+                    <a href="{{ path('app_articulo_edit', {'id': articulo.id}) }}"
+                       class="btn btn-primary apple-btn-primary rounded-pill py-2 d-inline-flex align-items-center justify-content-center gap-2 fw-semibold"
+                       data-controller="apple-spring">
+                        <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                        <span>Editar Artículo</span>
+                    </a>
+
+                    <a href="{{ path('app_articulo_index') }}"
+                       class="btn btn-secondary apple-btn-secondary rounded-pill py-2 d-inline-flex align-items-center justify-content-center gap-2 fw-semibold"
+                       data-controller="apple-spring">
+                        <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                        <span>Volver al Catálogo</span>
+                    </a>
+
+                    {% if canDelete %}
+                        <button type="button"
+                                class="btn btn-outline-danger apple-btn-danger rounded-pill py-2 d-inline-flex align-items-center justify-content-center gap-2 fw-semibold mt-1"
+                                onclick="softDeleteRecord('{{ path('app_articulo_delete', {'id': articulo.id}) }}', '{{ csrf_token('delete' ~ articulo.id) }}')"
+                                data-controller="apple-spring">
+                            <i class="bi bi-trash3" aria-hidden="true"></i>
+                            <span>Eliminar Artículo</span>
+                        </button>
+                    {% else %}
+                        <p class="text-secondary small text-center mb-0 mt-2">
+                            <i class="bi bi-lock-fill me-1" aria-hidden="true"></i>
+                            No se puede eliminar mientras existan lotes activos en inventario.
+                        </p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-8">
+            <div class="apple-table-card shadow-sm h-100">
+                <div class="apple-table-header d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-3 border-bottom border-secondary-subtle">
+                    <div class="d-flex align-items-center gap-3 min-width-0">
+                        <div class="apple-header-icon-badge" aria-hidden="true">
+                            <i class="bi bi-boxes"></i>
+                        </div>
+                        <div class="min-width-0">
+                            <h3 id="articuloBatchesTitle" class="apple-table-title m-0">Lotes en Inventario</h3>
+                            <p class="apple-table-subtitle text-muted small m-0">Existencias registradas para {{ articulo.nombre }}</p>
+                        </div>
+                    </div>
+
+                    <a href="{{ path('app_inventario_lote_index') }}"
+                       class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-1 fw-semibold"
+                       data-controller="apple-spring">
+                        <i class="bi bi-box-seam" aria-hidden="true"></i>
+                        <span>Ver Todo el Inventario</span>
+                    </a>
+                </div>
+
+                {% set isLowGlobal = totalStock <= articulo.stockMinimo %}
+                <div class="apple-citas-kpis mb-4" aria-label="Indicadores de stock del artículo">
+                    <div class="apple-metric-tile">
+                        <span class="apple-tile-icon {{ totalStock <= 0 ? 'apple-tile-icon--red' : (isLowGlobal ? 'apple-tile-icon--amber' : 'apple-tile-icon--green') }}" aria-hidden="true">
+                            <i class="bi bi-box2-fill"></i>
+                        </span>
+                        <div class="apple-metric-tile__content">
+                            <span class="apple-metric-tile__label">Stock Consolidado</span>
+                            <div class="apple-metric-tile__value apple-tabular-nums">
+                                <span>{{ totalStock }}</span>
+                                <span class="apple-metric-tile__unit">{{ articulo.unidadMedida }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="apple-metric-tile">
+                        <span class="apple-tile-icon apple-tile-icon--blue" aria-hidden="true">
+                            <i class="bi bi-boxes"></i>
+                        </span>
+                        <div class="apple-metric-tile__content">
+                            <span class="apple-metric-tile__label">Lotes Activos</span>
+                            <div class="apple-metric-tile__value apple-tabular-nums">
+                                <span>{{ lotes|length }}</span>
+                                <span class="apple-metric-tile__unit">registrado(s)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="apple-metric-tile">
+                        <span class="apple-tile-icon apple-tile-icon--cyan" aria-hidden="true">
+                            <i class="bi bi-shield-check"></i>
+                        </span>
+                        <div class="apple-metric-tile__content">
+                            <span class="apple-metric-tile__label">Stock Mínimo</span>
+                            <div class="apple-metric-tile__value apple-tabular-nums">
+                                <span>{{ articulo.stockMinimo }}</span>
+                                <span class="apple-metric-tile__unit">umbral</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="apple-metric-tile">
+                        <span class="apple-tile-icon {{ (expiredCount + expiringCount) > 0 ? 'apple-tile-icon--red' : 'apple-tile-icon--green' }}" aria-hidden="true">
+                            <i class="bi bi-calendar-x-fill"></i>
+                        </span>
+                        <div class="apple-metric-tile__content">
+                            <span class="apple-metric-tile__label">Alertas Vencimiento</span>
+                            <div class="apple-metric-tile__value apple-tabular-nums">
+                                <span>{{ expiredCount + expiringCount }}</span>
+                                <span class="apple-metric-tile__unit">lote(s)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {% if lotes is empty %}
+                    <div class="apple-detail-surface text-center py-5">
+                        <i class="bi bi-inbox display-4 mb-3 d-block text-secondary opacity-75" aria-hidden="true"></i>
+                        <h5 class="fw-bold mb-1">Sin lotes ingresados</h5>
+                        <p class="text-secondary small mb-3">Aún no se han registrado entradas físicas para este artículo.</p>
+                        <a href="{{ path('app_inventario_lote_new', {'articulo': articulo.id}) }}"
+                           class="btn btn-sm btn-success rounded-pill px-4 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+                           data-controller="apple-spring">
+                            <i class="bi bi-plus-circle-fill" aria-hidden="true"></i>
+                            <span>Ingresar Primer Lote</span>
+                        </a>
+                    </div>
+                {% else %}
+                    <div class="table-responsive" tabindex="0" role="region" aria-labelledby="articuloBatchesTitle">
+                        <table id="articuloLotesTable" class="table table-hover align-middle dtHere w-100 mb-0" data-order='[[ 1, "asc" ]]'>
+                            <thead>
+                            <tr>
+                                <th>Lote</th>
+                                <th>Caducidad</th>
+                                <th>Existencia</th>
+                                <th>Costo / Venta</th>
+                                <th class="text-end text-nowrap">Acciones</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {% for lote in lotes %}
+                                {% set isExpired = date(lote.fechaCaducidad) < date('today') %}
+                                {% set isExpiring = not isExpired and date(lote.fechaCaducidad) <= date('+90 days') %}
+                                <tr>
+                                    <td>
+                                        <span class="badge rounded-pill text-bg-secondary bg-opacity-25 text-body font-monospace">
+                                            {{ lote.lote }}
+                                        </span>
+                                    </td>
+                                    <td class="text-nowrap apple-tabular-nums" data-order="{{ lote.fechaCaducidad|date('U') }}">
+                                        <div class="fw-semibold {{ isExpired ? 'text-danger' : (isExpiring ? 'text-warning' : 'text-success') }}">
+                                            {{ lote.fechaCaducidad|date('d/m/Y') }}
+                                        </div>
+                                        {% if isExpired %}
+                                            <span class="badge rounded-pill text-bg-danger">CADUCADO</span>
+                                        {% elseif isExpiring %}
+                                            <span class="badge rounded-pill text-bg-warning">Por vencer</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="apple-tabular-nums fw-bold">
+                                        {{ lote.cantidadActual }}
+                                        <small class="text-secondary fw-normal">{{ articulo.unidadMedida }}</small>
+                                    </td>
+                                    <td class="apple-tabular-nums small">
+                                        <div>C: ${{ lote.precioCompra|number_format(2, '.', ',') }}</div>
+                                        <div class="text-secondary">V: ${{ lote.precioVenta|number_format(2, '.', ',') }}</div>
+                                    </td>
+                                    <td class="text-end text-nowrap">
+                                        <div class="btn-group btn-group-sm rounded-pill shadow-sm" role="group" aria-label="Acciones de lote">
+                                            <a href="{{ path('app_inventario_lote_show', {'id': lote.id}) }}"
+                                               class="btn btn-outline-primary rounded-start-pill px-2"
+                                               title="Ver Historial">
+                                                <i class="bi bi-clock-history" aria-hidden="true"></i>
+                                            </a>
+                                            <a href="{{ path('app_inventario_lote_ajuste', {'id': lote.id}) }}"
+                                               class="btn btn-outline-warning px-2"
+                                               title="Ajustar Stock">
+                                                <i class="bi bi-sliders" aria-hidden="true"></i>
+                                            </a>
+                                            <a href="{{ path('app_inventario_lote_edit', {'id': lote.id}) }}"
+                                               class="btn btn-outline-secondary rounded-end-pill px-2"
+                                               title="Editar Lote">
+                                                <i class="bi bi-pencil" aria-hidden="true"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
 {% endblock %}

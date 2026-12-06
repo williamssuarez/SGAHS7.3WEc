@@ -1,30 +1,94 @@
-{% extends 'base.html.twig' %}
+{% extends 'catalog/_base_show.html.twig' %}
 
-{% block title %}CamaHospitalizacion{% endblock %}
+{% set catalog_title = 'Mapa de Camas' %}
+{% set catalog_singular = 'Cama' %}
+{% set show_title = cama.codigo %}
+{% set catalog_icon = 'fa-solid fa-bed' %}
+{% set index_route = 'app_hospitalizacioncama_index' %}
+{% set index_params = cama.habitacion and cama.habitacion.area ? {'area': cama.habitacion.area.id} : {} %}
+{% set edit_route = 'app_hospitalizacioncama_edit' %}
+{% set delete_route = 'app_hospitalizacioncama_delete' %}
+{% set allow_delete = (cama.estado.value != 'ocupied') %}
 
-{% block body %}
-    <h1>CamaHospitalizacion</h1>
+{% set badge = cama.estadosBadgeConfig %}
 
-    <table class="table">
-        <tbody>
-            <tr>
-                <th>Id</th>
-                <td>{{ cama_hospitalizacion.id }}</td>
-            </tr>
-            <tr>
-                <th>Codigo</th>
-                <td>{{ cama_hospitalizacion.codigo }}</td>
-            </tr>
-            <tr>
-                <th>CamaEstados</th>
-                <td>{{ cama_hospitalizacion.CamaEstados }}</td>
-            </tr>
-        </tbody>
-    </table>
+{% block detail_content %}
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+        <span class="apple-role-pill {{ badge.class }}">
+            <i class="bi bi-activity" aria-hidden="true"></i>
+            <span>{{ badge.label }}</span>
+        </span>
 
-    <a href="{{ path('app_cama_hospitalizacion_index') }}">back to list</a>
+        {% if cama.habitacion %}
+            <a href="{{ path('app_habitacion_show', {'id': cama.habitacion.id}) }}"
+               class="apple-role-pill text-bg-secondary text-decoration-none">
+                <i class="bi bi-door-open" aria-hidden="true"></i>
+                <span>Habitación: {{ cama.habitacion.nombre }}</span>
+            </a>
 
-    <a href="{{ path('app_cama_hospitalizacion_edit', {'id': cama_hospitalizacion.id}) }}">edit</a>
+            {% if cama.habitacion.area %}
+                <a href="{{ path('app_area_show', {'id': cama.habitacion.area.id}) }}"
+                   class="apple-role-pill text-bg-info text-decoration-none">
+                    <i class="bi bi-building" aria-hidden="true"></i>
+                    <span>Área: {{ cama.habitacion.area.nombre }}</span>
+                </a>
+            {% endif %}
+        {% endif %}
+    </div>
 
-    {{ include('cama_hospitalizacion/_delete_form.html.twig') }}
+    <div class="apple-detail-surface">
+        <div class="apple-detail-surface__header">
+            <div class="apple-detail-surface__title">
+                <i class="bi bi-info-circle text-primary" aria-hidden="true"></i>
+                <span>Ficha Operativa de Cama</span>
+            </div>
+        </div>
+
+        <div class="apple-metric-tiles">
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--blue" aria-hidden="true">
+                    <i class="bi bi-upc-scan"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Código Identificador</span>
+                    <div class="apple-metric-tile__value text-break">{{ cama.codigo }}</div>
+                </div>
+            </div>
+
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--green" aria-hidden="true">
+                    <i class="bi bi-shield-check"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Estado Actual</span>
+                    <div class="apple-metric-tile__value">{{ cama.estado.readableText }}</div>
+                </div>
+            </div>
+        </div>
+
+        {% if activeHospitalizacion and activeHospitalizacion.paciente %}
+            <div class="apple-detail-surface__footer justify-content-between">
+                <div>
+                    <span class="text-secondary small d-block">Paciente Admitido</span>
+                    <strong class="text-body">{{ activeHospitalizacion.paciente.nombre }} {{ activeHospitalizacion.paciente.apellido }}</strong>
+                    {% if activeHospitalizacion.fechaIngreso %}
+                        <span class="text-secondary small ms-2 apple-tabular-nums">· Ingreso {{ activeHospitalizacion.fechaIngreso|date('d/m/Y H:i') }}</span>
+                    {% endif %}
+                </div>
+
+                {% if is_granted('ROLE_HOSPITALIZATION') %}
+                    <a href="{{ path('app_hospitalizacion_expediente', {'id': activeHospitalizacion.id}) }}"
+                       class="btn btn-sm btn-primary apple-btn-primary rounded-pill px-3 d-inline-flex align-items-center gap-1"
+                       data-controller="apple-spring">
+                        <i class="bi bi-journal-medical" aria-hidden="true"></i>
+                        <span>Abrir Expediente</span>
+                    </a>
+                {% endif %}
+            </div>
+        {% elseif cama.estado.value == 'ocupied' %}
+            <p class="apple-detail-surface__empty text-secondary mt-3">
+                La cama figura como ocupada; su edición y eliminación permanecen bloqueadas hasta el alta del paciente.
+            </p>
+        {% endif %}
+    </div>
 {% endblock %}

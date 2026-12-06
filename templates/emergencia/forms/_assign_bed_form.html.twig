@@ -2,8 +2,8 @@
 
 {{ form_start(form, {'attr': {'id': 'assign-bed-form'}}) }}
 <div class="mb-3 text-start">
-    {{ form_label(form.camaActual, null, {'label_attr': {'class': 'fw-bold mb-2'}}) }}
-    {{ form_widget(form.camaActual, {'attr': {'class': 'form-select srchSelect w-100'}}) }}
+    {{ form_label(form.camaActual, null, {'label_attr': {'class': 'form-label fw-semibold mb-2'}}) }}
+    {{ form_widget(form.camaActual, {'attr': {'class': 'form-select srchSelect w-100', 'data-width': '100%'}}) }}
 </div>
 
 {#

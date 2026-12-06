@@ -32,18 +32,22 @@ Este documento define las directrices técnicas para el desarrollo en **SGAHS**.
    - **Roles de Cargo (Staff):** `ROLE_RECEPTIONIST`, `ROLE_NURSE`, `ROLE_DOCTOR`.
    - **Roles de Módulo:** `ROLE_ER` (Emergencias), `ROLE_OR` (Quirófano), `ROLE_HOSPITALIZATION` (Hospitalización).
    - **Roles Compuestos y Admin:** `ROLE_ER_NURSE`, `ROLE_ER_DOCTOR`, `ROLE_ANESTHESIOLOGIST`, `ROLE_SURGEON`, `ROLE_ADMIN_QUIROFANO`, `ROLE_ADMIN`.
+5. **Integridad de Fechas, Rendimiento y Nulos:**
+   - **Zonas horarias y rangos:** Resolver todo filtro o cálculo de fechas de negocio en `new \DateTimeZone('America/Caracas')` (`00:00:00`..`23:59:59`, swap si `start > end`). En Twig, usar `'h:i A'` o `'H:i'` (**prohibido** `'H:i A'`).
+   - **Cero cargas masivas ni N+1:** Prohibido cargar tablas crecientes (`User`, `Paciente`) completas en `<select>` o hidratar listados sin límite para PDF; usar `.ajaxSrchSelect` (`LIMIT 20`) y `COUNT()` previo a `Dompdf`.
+   - **Defensivo ante nulos y cuentas inactivas:** Proteger relaciones opcionales (`?->` / `if`) y consultar autores históricos (`AppExtension`, auditoría) sin excluir cuentas inactivas/bloqueadas, usando caché escalar por petición.
 
 ---
 
-## 3. Arquitectura Visual Dual (`STACK_VISUAL.md`)
-El proyecto separa estrictamente la experiencia visual según el tipo de usuario:
-1. **Usuario Interno (`ROLE_INTERNAL` - Personal Médico/Administrativo):**
-   - Basado en **AdminLTE 4 + Bootstrap 5** (`templates/base.html.twig`).
-   - En tablas inicializadas con DataTables (clase `.dtHere`), **PROHIBIDO** agregar filas `<tr><td colspan="...">` en bloques `{% else %}` de Twig (causa el error `DataTables warning tn/4`).
-2. **Usuario Externo (`ROLE_EXTERNAL` - Portal del Paciente `/my_profile`, citas externas):**
-   - **MANDATO OBLIGATORIO:** Cualquier cambio visual debe seguir las directrices de `.agent/skills/apple-design/SKILL.md` y `STACK_VISUAL.md` (física de resortes con `motion` en `apple_spring_controller.js`, transiciones DOM con `@formkit/auto-animate` en `auto_animate_controller.js`, navegación con `apple_segmented_controller.js`).
-   - **Encapsulación Estricta:** Todo estilo SCSS del portal externo debe ubicarse en `assets/styles/patient_portal_apple.scss` anidado bajo `.apple-portal-container` para no contaminar las vistas de AdminLTE.
-   - **Táctil vs Ratón:** Filtrar manipulaciones de arrastre con `if (e.pointerType !== 'mouse') return;` y respetar `prefers-reduced-motion`.
+## 3. Arquitectura Visual Híbrida (`STACK_VISUAL.md`)
+El proyecto unifica progresivamente su interfaz bajo el sistema de diseño Apple encapsulado dentro de la estructura base:
+1. **Cascarón Base y Vistas Heredadas (`ROLE_INTERNAL`):**
+   - AdminLTE 4 + Bootstrap 5 (`templates/base.html.twig`) provee la barra lateral y cabecera global para formularios densos aún no migrados.
+   - En tablas inicializadas con DataTables (`.dtHere` / `.dtHereServer`), **PROHIBIDO** agregar filas `<tr><td colspan="...">` en `{% else %}` de Twig (causa `DataTables warning tn/4`).
+2. **Estándar Apple Design (`ROLE_EXTERNAL` y Módulos Internos Nuevos o Modernizados):**
+   - **MANDATO OBLIGATORIO:** Toda vista de `ROLE_EXTERNAL` (`/my_profile`), toda vista nueva y toda modernización/intervención visual sobre vistas `ROLE_INTERNAL` (Hospitalizaciones, Consultas/Citas, Emergencias, Quirófano/Cirugía, Inventario Lotes, Auditoría, Dashboards, Usuarios) debe implementar `.agent/skills/apple-design/SKILL.md` y `STACK_VISUAL.md` (física `motion` en `apple_spring_controller.js`, `@formkit/auto-animate` en `auto_animate_controller.js`, `apple_segmented_controller.js`, KPIs, pills y soporte completo Dark Mode).
+   - **Encapsulación Estricta:** Todo estilo SCSS Apple reside en `assets/styles/patient_portal_apple.scss` bajo `.apple-portal-container` (`.apple-table-card`, `.apple-form-card`, `.apple-detail-surface`) sin sobrescribir clases globales de Bootstrap ni romper AdminLTE.
+   - **Táctil vs Ratón:** Filtrar arrastres con `if (e.pointerType !== 'mouse') return;` y respetar `prefers-reduced-motion`.
 
 ---
 

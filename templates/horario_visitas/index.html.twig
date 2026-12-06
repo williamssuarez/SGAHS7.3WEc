@@ -7,62 +7,298 @@
 {% endblock %}
 
 {% block breadcrumb %}
+    <li class="breadcrumb-item"><a href="{{ path('app_area_index') }}">Áreas</a></li>
     <li class="breadcrumb-item active" aria-current="page">Horarios de Visitas</li>
 {% endblock %}
 
 {% block body %}
+<div class="apple-portal-container">
     {% for label, messages in app.flashes %}
+        {% set alertVariant = label == 'error' or label == 'danger' ? 'danger' : label %}
+        {% set alertIcon = alertVariant == 'success' ? 'bi-check-circle-fill' : (alertVariant == 'danger' ? 'bi-exclamation-octagon-fill' : (alertVariant == 'warning' ? 'bi-exclamation-triangle-fill' : 'bi-info-circle-fill')) %}
         {% for message in messages %}
-            <div class="alert alert-{{ label }} alert-dismissible fade show" role="alert">
-                <i class="bi bi-info-circle-fill me-2"></i> {{ message }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <div class="apple-alert apple-alert-{{ alertVariant }} alert-dismissible fade show mb-4" role="alert">
+                <i class="bi {{ alertIcon }}" aria-hidden="true"></i>
+                <div>{{ message }}</div>
+                <button type="button" class="btn-close apple-alert-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
             </div>
         {% endfor %}
     {% endfor %}
-    <div class="card card-primary card-outline mb-4">
-        <div class="card-header">
-            <h3 class="card-title">Horarios de Visitas</h3>
+
+    <div class="apple-table-card shadow-sm mb-4">
+        <div class="apple-table-header d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3 pb-3 mb-3 border-bottom border-secondary-subtle">
+            <div class="d-flex align-items-center gap-3 min-width-0">
+                <div class="apple-header-icon-badge" aria-hidden="true">
+                    <i class="bi bi-calendar2-week"></i>
+                </div>
+                <div class="min-width-0">
+                    <h2 class="apple-table-title h4 m-0">Agenda Semanal de Visitas</h2>
+                    <p class="apple-table-subtitle text-muted small m-0">
+                        Horarios autorizados por área clínica y control diario de acceso a hospitalización
+                    </p>
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
+                <a href="{{ path('app_area_index') }}"
+                   class="btn btn-outline-secondary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+                   data-controller="apple-spring">
+                    <i class="bi bi-buildings" aria-hidden="true"></i>
+                    <span>Áreas</span>
+                </a>
+                <a href="{{ path('app_horario_visitas_new', activeAreaId ? {'area': activeAreaId} : {}) }}"
+                   class="btn btn-primary apple-btn-primary rounded-pill px-4 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+                   data-controller="apple-spring">
+                    <i class="bi bi-plus-circle-fill" aria-hidden="true"></i>
+                    <span>Nuevo Horario</span>
+                </a>
+            </div>
         </div>
 
-        <div class="card-body">
-            <table class="table table-striped dtHere">
-                <thead>
-                <tr>
-                    <th>Area</th>
-                    <th>Dia</th>
-                    <th>Inicio-Fin</th>
-                    <th>Acciones</th>
-                </tr>
-                </thead>
-                <tbody>
-                {% for entity in entities %}
-                    <tr class="align-middle">
-                        <td>{{ entity.area.nombre }}</td>
-                        <td>
-                            <ul>
-                                <li>{{ entity.readableDias }}</li>
-                            </ul>
-                        </td>
-                        <td>{{ entity.horaInicio|date('H:i', false) }} - {{ entity.horaFin|date('H:i', false) }}</td>
-                        <td>
-                            <a class="btn btn-success" href="{{ path('app_horario_visitas_edit', {'id': entity.id}) }}">Editar</a>
+        {# KPIs globales #}
+        <div class="apple-citas-kpis mb-3" aria-label="Resumen semanal de horarios de visita">
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--blue" aria-hidden="true">
+                    <i class="bi bi-calendar-check-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Horarios Activos</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ kpis.total }}</span>
+                        <span class="apple-metric-tile__unit">franjas</span>
+                    </div>
+                </div>
+            </div>
 
-                            <button class="btn btn-danger"
-                                    onclick="softDeleteRecord(
-                                        '{{ path('app_horario_visitas_delete', {'id': entity.id}) }}',
-                                        '{{ csrf_token('delete' ~ entity.id) }}'
-                                        )">
-                                <i class="bi bi-trash"></i> Eliminar
-                            </button>
-                        </td>
-                    </tr>
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--cyan" aria-hidden="true">
+                    <i class="bi bi-buildings-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Áreas Cubiertas</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ kpis.areasCubiertas }}</span>
+                        <span class="apple-metric-tile__unit">de {{ kpis.totalAreas }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--green" aria-hidden="true">
+                    <i class="bi bi-door-open-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Abiertas Ahora</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ kpis.abiertasAhora }}</span>
+                        <span class="apple-metric-tile__unit">en curso</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% if areas is not empty %}
+            <div class="apple-segmented-bar-wrapper mb-3" data-controller="apple-segmented">
+                <button type="button"
+                        class="apple-scroll-btn apple-scroll-btn-left"
+                        data-apple-segmented-target="prevBtn"
+                        data-action="click->apple-segmented#scrollPrev"
+                        aria-label="Desplazar áreas a la izquierda">
+                    <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                </button>
+
+                <div class="apple-segmented-bar"
+                     id="visitasAreaTabs"
+                     data-apple-segmented-target="bar"
+                     role="tablist"
+                     aria-label="Filtrar agenda semanal de visitas por área">
+                    {% for area in areas %}
+                        {% set areaDays = horariosByArea[area.id]|default({}) %}
+                        {% set configuredCount = areaDays|length %}
+                        {% set isActiveArea = (area.id == activeAreaId) %}
+                        {% set pillClass = configuredCount > 0 ? 'text-bg-primary' : 'text-bg-secondary' %}
+
+                        <button type="button"
+                                class="apple-segmented-item {{ isActiveArea ? 'active' : '' }}"
+                                id="tab-visita-area-{{ area.id }}"
+                                data-bs-toggle="tab"
+                                data-bs-target="#content-visita-area-{{ area.id }}"
+                                role="tab"
+                                aria-selected="{{ isActiveArea ? 'true' : 'false' }}"
+                                data-controller="apple-spring"
+                                data-apple-spring-scale-value="0.97">
+                            <i class="bi bi-building" aria-hidden="true"></i>
+                            <span>{{ area.nombre }}</span>
+                            <span class="badge rounded-pill {{ pillClass }} apple-tabular-nums">
+                                {{ configuredCount }}/7
+                            </span>
+                        </button>
+                    {% endfor %}
+                </div>
+
+                <button type="button"
+                        class="apple-scroll-btn apple-scroll-btn-right"
+                        data-apple-segmented-target="nextBtn"
+                        data-action="click->apple-segmented#scrollNext"
+                        aria-label="Desplazar áreas a la derecha">
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <div class="tab-content pt-1" id="visitasAreaTabsContent">
+                {% for area in areas %}
+                    {% set isActiveArea = (area.id == activeAreaId) %}
+                    {% set areaDays = horariosByArea[area.id]|default({}) %}
+
+                    <div class="tab-pane fade {{ isActiveArea ? 'show active' : '' }}"
+                         id="content-visita-area-{{ area.id }}"
+                         role="tabpanel"
+                         aria-labelledby="tab-visita-area-{{ area.id }}">
+
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 px-1">
+                            <div class="small text-secondary">
+                                <span class="fw-semibold text-body">{{ area.nombre }}</span>
+                                {% if area.descripcion %}
+                                    <span>· {{ area.descripcion }}</span>
+                                {% endif %}
+                                <span class="ms-1 apple-tabular-nums">({{ areaDays|length }} de 7 días configurados)</span>
+                            </div>
+
+                            <a href="{{ path('app_area_show', {'id': area.id}) }}"
+                               class="btn btn-sm btn-outline-secondary rounded-pill px-3 d-inline-flex align-items-center gap-1 fw-semibold"
+                               data-controller="apple-spring">
+                                <i class="bi bi-eye" aria-hidden="true"></i>
+                                <span>Ver Área</span>
+                            </a>
+                        </div>
+
+                        <div class="apple-bed-grid">
+                            {% for diaNum, diaLabel in diasMap %}
+                                {% set horario = areaDays[diaNum]|default(null) %}
+                                {% set isToday = (diaNum == currentDay) %}
+                                {% if horario %}
+                                    {% set inicioStr = horario.horaInicio|date('H:i:s', false) %}
+                                    {% set finStr = horario.horaFin|date('H:i:s', false) %}
+                                    {% set isOpenNow = (isToday and inicioStr <= currentTimeStr and finStr >= currentTimeStr) %}
+                                    {% set cardModifier = isOpenNow ? 'apple-bed-card--available' : 'apple-bed-card--ocupied' %}
+
+                                    <article class="apple-bed-card {{ cardModifier }}">
+                                        <header class="apple-bed-card__header">
+                                            <a href="{{ path('app_horario_visitas_show', {'id': horario.id}) }}"
+                                               class="apple-bed-card__code text-decoration-none">
+                                                <i class="bi bi-calendar-event" aria-hidden="true"></i>
+                                                <span>{{ diaLabel }}</span>
+                                            </a>
+                                            {% if isOpenNow %}
+                                                <span class="apple-role-pill text-bg-success">Abierto ahora</span>
+                                            {% elseif isToday %}
+                                                <span class="apple-role-pill text-bg-info">Hoy</span>
+                                            {% else %}
+                                                <span class="apple-role-pill text-bg-primary">Programado</span>
+                                            {% endif %}
+                                        </header>
+
+                                        <div class="apple-bed-card__body">
+                                            <div class="apple-bed-card__emblem {{ isOpenNow ? 'apple-bed-card__emblem--available' : 'apple-bed-card__emblem--ocupied' }}" aria-hidden="true">
+                                                <i class="bi bi-clock-fill"></i>
+                                            </div>
+                                            <div class="apple-bed-card__patient apple-tabular-nums">
+                                                {{ horario.horaInicio|date('H:i', false) }} – {{ horario.horaFin|date('H:i', false) }}
+                                            </div>
+                                            <div class="apple-bed-card__meta">
+                                                Franja autorizada en {{ area.nombre }}
+                                            </div>
+                                        </div>
+
+                                        <footer class="apple-bed-card__footer">
+                                            <div class="flex-grow-1 min-width-0">
+                                                <a href="{{ path('app_horario_visitas_edit', {'id': horario.id}) }}"
+                                                   class="btn btn-sm btn-outline-primary rounded-pill w-100 d-inline-flex align-items-center justify-content-center gap-1 fw-semibold"
+                                                   data-controller="apple-spring">
+                                                    <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                                                    <span>Editar</span>
+                                                </a>
+                                            </div>
+
+                                            <div class="dropdown flex-shrink-0">
+                                                <button type="button"
+                                                        class="btn btn-sm btn-outline-secondary rounded-pill apple-bed-card__more-btn"
+                                                        data-bs-toggle="dropdown"
+                                                        aria-expanded="false"
+                                                        aria-label="Más acciones para {{ diaLabel }} en {{ area.nombre }}">
+                                                    <i class="bi bi-three-dots" aria-hidden="true"></i>
+                                                </button>
+                                                <ul class="dropdown-menu dropdown-menu-end apple-dropdown-menu shadow border-0">
+                                                    <li>
+                                                        <a class="dropdown-item py-2 d-flex align-items-center gap-2"
+                                                           href="{{ path('app_horario_visitas_show', {'id': horario.id}) }}">
+                                                            <i class="bi bi-eye text-secondary" aria-hidden="true"></i>
+                                                            <span>Ver Detalles</span>
+                                                        </a>
+                                                    </li>
+                                                    <li><hr class="dropdown-divider my-1"></li>
+                                                    <li>
+                                                        <button type="button"
+                                                                class="dropdown-item py-2 d-flex align-items-center gap-2 text-danger"
+                                                                onclick="softDeleteRecord('{{ path('app_horario_visitas_delete', {'id': horario.id}) }}', '{{ csrf_token('delete' ~ horario.id) }}')">
+                                                            <i class="bi bi-trash3" aria-hidden="true"></i>
+                                                            <span>Eliminar</span>
+                                                        </button>
+                                                    </li>
+                                                </ul>
+                                            </div>
+                                        </footer>
+                                    </article>
+                                {% else %}
+                                    <article class="apple-bed-card">
+                                        <header class="apple-bed-card__header">
+                                            <span class="apple-bed-card__code">
+                                                <i class="bi bi-calendar-x text-secondary" aria-hidden="true"></i>
+                                                <span>{{ diaLabel }}</span>
+                                            </span>
+                                            <span class="apple-role-pill text-bg-secondary">{{ isToday ? 'Hoy · Cerrado' : 'Sin horario' }}</span>
+                                        </header>
+
+                                        <div class="apple-bed-card__body">
+                                            <div class="apple-bed-card__emblem" style="background: rgba(120, 120, 128, 0.12); color: var(--bs-secondary-color);" aria-hidden="true">
+                                                <i class="bi bi-clock"></i>
+                                            </div>
+                                            <div class="apple-bed-card__status-text text-secondary">Sin visitas programadas</div>
+                                            <div class="apple-bed-card__meta">No admite ingreso en este día</div>
+                                        </div>
+
+                                        <footer class="apple-bed-card__footer">
+                                            <a href="{{ path('app_horario_visitas_new', {'area': area.id, 'dia': diaNum}) }}"
+                                               class="btn btn-sm btn-outline-primary rounded-pill w-100 d-inline-flex align-items-center justify-content-center gap-1 fw-semibold"
+                                               data-controller="apple-spring">
+                                                <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                                                <span>Configurar {{ diaLabel }}</span>
+                                            </a>
+                                        </footer>
+                                    </article>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
                 {% endfor %}
-                </tbody>
-            </table>
-        </div>
-
-        <div class="card-footer clearfix">
-            <a href="{{ path('app_horario_visitas_new') }}" class="btn btn-primary btn-lg"><i class="bi bi-plus-circle-fill"></i> Nuevo</a>
-        </div>
+            </div>
+        {% else %}
+            <div class="apple-empty-state">
+                <div class="apple-empty-icon">
+                    <i class="bi bi-buildings" aria-hidden="true"></i>
+                </div>
+                <h3 class="h5 fw-bold mb-1">No hay áreas activas registradas</h3>
+                <p class="text-secondary small mb-3">
+                    Crea al menos un área de hospitalización antes de configurar horarios de visita.
+                </p>
+                <a href="{{ path('app_area_new') }}"
+                   class="btn btn-primary apple-btn-primary rounded-pill px-4 py-2 d-inline-flex align-items-center gap-2"
+                   data-controller="apple-spring">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                    <span>Crear Primera Área</span>
+                </a>
+            </div>
+        {% endif %}
     </div>
+</div>
 {% endblock %}

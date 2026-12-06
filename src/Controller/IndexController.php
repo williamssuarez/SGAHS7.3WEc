@@ -282,7 +282,8 @@ class IndexController extends AbstractController
             ->getSingleScalarResult();
 
         // Card 4: Quirófanos Totales
-        $quirofanosTotales = $em->getRepository(\App\Entity\Quirofano::class)->count([]);
+        $activeStatus = $em->getRepository(\App\Entity\StatusRecord::class)->getActive();
+        $quirofanosTotales = $em->getRepository(\App\Entity\Quirofano::class)->count(['status' => $activeStatus]);
 
         // Chart 1 (Pie): Distribución de Cirugías Hoy
         $cirugiasHoyRaw = $em->getRepository(Cirugia::class)->createQueryBuilder('c')

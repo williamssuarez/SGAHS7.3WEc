@@ -7,53 +7,250 @@
 {% endblock %}
 
 {% block breadcrumb %}
-    <li class="breadcrumb-item active" aria-current="page">Cirugías</li>
+    <li class="breadcrumb-item"><a href="{{ path('app_cirugia_agenda') }}">Quirófano</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Historial de Cirugías</li>
 {% endblock %}
 
 {% block body %}
-    <div class="card shadow-sm mb-4">
-        <div class="card-body bg-light rounded">
-            <form method="get" action="{{ path('app_cirugia') }}" class="row g-3 align-items-end">
-                <div class="col-md-3">
-                    <label class="form-label fw-bold text-muted">Desde</label>
-                    <input type="date" name="start_date" class="form-control" value="{{ startDate }}">
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label fw-bold text-muted">Hasta</label>
-                    <input type="date" name="end_date" class="form-control" value="{{ endDate }}">
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label fw-bold text-muted">Estado</label>
-                    <select name="estado_filtro" class="form-select noSrchSelect">
-                        <option value="TODAS" {% if estadoFiltro == 'TODAS' %}selected{% endif %}>Todas las Cirugías</option>
-                        {% for st in estadosDisponibles %}
-                            <option value="{{ st.value }}" {% if estadoFiltro == st.value %}selected{% endif %}>{{ st.value|replace({'_': ' '})|title }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-                <div class="col-md-2">
-                    <button type="submit" class="btn btn-primary w-100">
-                        <i class="bi bi-funnel-fill"></i> Filtrar
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
+{% set isTodayActive = not isAllRange and startDate == presetDates.today and endDate == presetDates.today %}
+{% set isLast7Active = not isAllRange and startDate == presetDates.last7Start and endDate == presetDates.today %}
+{% set isLast30Active = not isAllRange and startDate == presetDates.last30Start and endDate == presetDates.today %}
+{% set isMonthActive = not isAllRange and startDate == presetDates.monthStart and endDate == presetDates.today %}
 
-    <div class="card shadow-sm border-0 mb-4">
-        <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
-            <h5 class="mb-0 fw-bold"><i class="bi bi-journal-medical text-info"></i> Registro Histórico de Cirugías</h5>
-            <span class="text-white-50 small ms-auto me-3"><i class="bi bi-info-circle"></i> Puedes buscar por <strong>Paciente, Cedula, Procedimiento, Quirofano o Cirujano</strong></span><a href="{{ path('app_cirugia_programar') }}" class="btn btn-primary btn-sm">
-                <i class="bi bi-plus-lg"></i> Programar Nueva
-            </a>
-        </div>
+<div class="apple-portal-container">
+    {% for label, messages in app.flashes %}
+        {% set alertVariant = label == 'error' ? 'danger' : label %}
+        {% set alertIcon = alertVariant == 'success' ? 'bi-check-circle-fill' : (alertVariant == 'danger' ? 'bi-exclamation-octagon-fill' : (alertVariant == 'warning' ? 'bi-exclamation-triangle-fill' : 'bi-info-circle-fill')) %}
+        {% for message in messages %}
+            <div class="apple-alert apple-alert-{{ alertVariant }} alert-dismissible fade show mb-4" role="alert">
+                <i class="bi {{ alertIcon }}" aria-hidden="true"></i>
+                <div>{{ message }}</div>
+                <button type="button" class="btn-close apple-alert-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+            </div>
+        {% endfor %}
+    {% endfor %}
 
-        <div class="card-body">
-            <div class="table-responsive">
-                <div class="dtHereServer table-responsive" data-dt-config="{{ datatable_settings(datatable)|escape('html_attr') }}">Cargando registros...</div>
+    <div class="apple-table-card shadow-sm mb-4">
+        {# Cabecera Apple #}
+        <div class="apple-table-header d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3 pb-3 mb-3 border-bottom border-secondary-subtle">
+            <div class="d-flex align-items-center gap-3 min-width-0">
+                <div class="apple-header-icon-badge" aria-hidden="true">
+                    <i class="bi bi-journal-medical"></i>
+                </div>
+                <div class="min-width-0">
+                    <h2 class="apple-table-title h4 m-0">Historial de Cirugías</h2>
+                    <p class="apple-table-subtitle text-secondary small m-0">
+                        Consulta histórica de cirugías programadas, intervenciones en quirófano y egresos quirúrgicos
+                    </p>
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
+                <a href="{{ path('app_cirugia_programar') }}"
+                   class="btn btn-primary apple-btn-primary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+                   data-controller="apple-spring">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                    <span>Programar Cirugía</span>
+                </a>
+
+                <a href="{{ path('app_cirugia_agenda') }}"
+                   class="btn btn-outline-primary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+                   data-controller="apple-spring">
+                    <i class="bi bi-calendar2-week-fill" aria-hidden="true"></i>
+                    <span>Agenda</span>
+                </a>
+
+                <a href="{{ path('app_cirugia_pizarra') }}"
+                   class="btn btn-outline-secondary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+                   data-controller="apple-spring">
+                    <i class="bi bi-display-fill" aria-hidden="true"></i>
+                    <span>Pizarra</span>
+                </a>
             </div>
         </div>
+
+        {# KPIs del Período #}
+        <div class="apple-citas-kpis mb-3" aria-label="Resumen de cirugías en el período">
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--blue" aria-hidden="true">
+                    <i class="bi bi-collection-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Total Período</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ counts.all }}</span>
+                        <span class="apple-metric-tile__unit">cirugías</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--amber" aria-hidden="true">
+                    <i class="bi bi-calendar2-check-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Programadas</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ counts.programada }}</span>
+                        <span class="apple-metric-tile__unit">en agenda</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--green" aria-hidden="true">
+                    <i class="bi bi-heart-pulse-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">En Quirófano</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ counts.en_quirofano }}</span>
+                        <span class="apple-metric-tile__unit">activas</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--cyan" aria-hidden="true">
+                    <i class="bi bi-check-circle-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Cerradas</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ counts.cerradas }}</span>
+                        <span class="apple-metric-tile__unit">finaliz. / cancel.</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {# Apple Segmented Control por Estado #}
+        <div class="mb-3">
+            <nav aria-label="Filtrar historial por estado quirúrgico" class="apple-segmented-bar-wrapper" data-controller="apple-segmented">
+                <button type="button" class="apple-scroll-btn apple-scroll-btn-left" data-apple-segmented-target="prevBtn" data-action="click->apple-segmented#scrollPrev" aria-label="Desplazar estados a la izquierda">
+                    <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                </button>
+
+                <div class="apple-segmented-bar" data-apple-segmented-target="bar">
+                    {% set stateLinks = [
+                        {'key': 'all', 'label': 'Todas', 'count': counts.all, 'icon': 'bi-grid-fill text-primary'},
+                        {'key': 'programada', 'label': 'Programadas', 'count': counts.programada, 'icon': 'bi-calendar-event-fill text-secondary'},
+                        {'key': 'en_sala', 'label': 'En Sala', 'count': counts.en_sala, 'icon': 'bi-door-open-fill text-info'},
+                        {'key': 'pre_op', 'label': 'Pre-Op', 'count': counts.pre_op, 'icon': 'bi-clipboard2-pulse-fill text-warning'},
+                        {'key': 'trans_op', 'label': 'Trans-Op', 'count': counts.trans_op, 'icon': 'bi-activity text-danger'},
+                        {'key': 'post_op', 'label': 'URPA', 'count': counts.post_op, 'icon': 'bi-heart-pulse-fill text-primary'},
+                        {'key': 'finalizada', 'label': 'Finalizadas', 'count': counts.finalizada, 'icon': 'bi-check-circle-fill text-success'},
+                        {'key': 'cancelada', 'label': 'Canceladas', 'count': counts.cancelada, 'icon': 'bi-x-circle-fill text-danger'}
+                    ] %}
+                    {% for item in stateLinks %}
+                        {% set isActiveState = estadoFiltro == item.key %}
+                        {% set routeParams = {'estado': item.key} %}
+                        {% if isAllRange %}
+                            {% set routeParams = routeParams|merge({'range': 'all'}) %}
+                        {% elseif startDate is not empty and endDate is not empty %}
+                            {% set routeParams = routeParams|merge({'startDate': startDate, 'endDate': endDate}) %}
+                        {% endif %}
+                        <a href="{{ path('app_cirugia', routeParams) }}"
+                           class="apple-segmented-item {{ isActiveState ? 'active' : '' }}"
+                           {% if isActiveState %}aria-current="page"{% endif %}>
+                            <i class="{{ item.icon }}" aria-hidden="true"></i>
+                            <span>{{ item.label }}</span>
+                            <span class="badge rounded-pill text-bg-secondary bg-opacity-25 text-body apple-tabular-nums">{{ item.count }}</span>
+                        </a>
+                    {% endfor %}
+                </div>
+
+                <button type="button" class="apple-scroll-btn apple-scroll-btn-right" data-apple-segmented-target="nextBtn" data-action="click->apple-segmented#scrollNext" aria-label="Desplazar estados a la derecha">
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+            </nav>
+        </div>
+
+        {# Barra de Filtros de Fecha Apple #}
+        <search class="apple-citas-filter-bar mb-3">
+            <div class="d-flex flex-column flex-xl-row align-items-stretch align-items-xl-end justify-content-between gap-3">
+                <nav aria-label="Atajos rápidos de período" class="apple-citas-presets">
+                    <span class="apple-citas-presets__label">Período rápido</span>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="{{ path('app_cirugia', {'estado': estadoFiltro, 'startDate': presetDates.today, 'endDate': presetDates.today}) }}"
+                           class="apple-citas-preset-chip {{ isTodayActive ? 'is-active' : '' }}"
+                           {% if isTodayActive %}aria-current="page"{% endif %}>
+                            Hoy
+                        </a>
+                        <a href="{{ path('app_cirugia', {'estado': estadoFiltro, 'startDate': presetDates.last7Start, 'endDate': presetDates.today}) }}"
+                           class="apple-citas-preset-chip {{ isLast7Active ? 'is-active' : '' }}"
+                           {% if isLast7Active %}aria-current="page"{% endif %}>
+                            Últimos 7 días
+                        </a>
+                        <a href="{{ path('app_cirugia', {'estado': estadoFiltro, 'startDate': presetDates.last30Start, 'endDate': presetDates.today}) }}"
+                           class="apple-citas-preset-chip {{ isLast30Active ? 'is-active' : '' }}"
+                           {% if isLast30Active %}aria-current="page"{% endif %}>
+                            Últimos 30 días
+                        </a>
+                        <a href="{{ path('app_cirugia', {'estado': estadoFiltro, 'startDate': presetDates.monthStart, 'endDate': presetDates.today}) }}"
+                           class="apple-citas-preset-chip {{ isMonthActive ? 'is-active' : '' }}"
+                           {% if isMonthActive %}aria-current="page"{% endif %}>
+                            Este mes
+                        </a>
+                        <a href="{{ path('app_cirugia', {'estado': estadoFiltro, 'range': 'all'}) }}"
+                           class="apple-citas-preset-chip {{ isAllRange ? 'is-active' : '' }}"
+                           {% if isAllRange %}aria-current="page"{% endif %}>
+                            Todo
+                        </a>
+                    </div>
+                </nav>
+
+                <form method="get" action="{{ path('app_cirugia') }}" class="apple-citas-date-form">
+                    <input type="hidden" name="estado" value="{{ estadoFiltro }}">
+
+                    <div class="apple-citas-date-field">
+                        <label for="cirugiaStartDate" class="form-label mb-1">Desde</label>
+                        <input type="date"
+                               id="cirugiaStartDate"
+                               name="startDate"
+                               value="{{ startDate }}"
+                               class="form-control apple-date-input">
+                    </div>
+
+                    <div class="apple-citas-date-field">
+                        <label for="cirugiaEndDate" class="form-label mb-1">Hasta</label>
+                        <input type="date"
+                               id="cirugiaEndDate"
+                               name="endDate"
+                               value="{{ endDate }}"
+                               class="form-control apple-date-input">
+                    </div>
+
+                    <div class="apple-citas-date-actions">
+                        <button type="submit"
+                                class="btn btn-primary apple-btn-primary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2"
+                                data-controller="apple-spring">
+                            <i class="bi bi-funnel-fill" aria-hidden="true"></i>
+                            <span>Aplicar</span>
+                        </button>
+                        <a href="{{ path('app_cirugia', {'estado': estadoFiltro}) }}"
+                           class="btn btn-outline-secondary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2"
+                           title="Volver al rango predeterminado de Últimos 30 días">
+                            <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                            <span>Restablecer</span>
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </search>
+
+        <div class="d-flex justify-content-end mb-2">
+            <span class="text-secondary small">
+                <i class="bi bi-search me-1" aria-hidden="true"></i> Busca por <strong>Paciente</strong>, <strong>Cédula</strong>, <strong>Procedimiento</strong>, <strong>Cirujano</strong> o <strong>Quirófano</strong>
+            </span>
+        </div>
+
+        <div class="dtHereServer table-responsive"
+             tabindex="0"
+             role="region"
+             aria-label="Historial de cirugías"
+             data-page-length="10"
+             data-dt-config="{{ datatable_settings(datatable)|escape('html_attr') }}">Cargando registros...</div>
     </div>
+</div>
 {% endblock %}
-
-

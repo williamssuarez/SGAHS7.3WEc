@@ -7,14 +7,16 @@ export default class extends Controller {
         text: String,
         icon: String,
         confirmButtonText: String,
-        cancelButtonText: String
+        cancelButtonText: String,
+        inputLabel: String,
+        inputName: String,
+        inputPlaceholder: String
     }
 
     confirm(event) {
-        // Stop the form from submitting immediately
         event.preventDefault();
 
-        Swal.fire({
+        const swalOptions = {
             title: this.titleValue || '¿Estás seguro?',
             text: this.textValue || 'Una vez cerrada, no podrás modificar los datos de esta consulta.',
             icon: this.iconValue || 'warning',
@@ -24,8 +26,36 @@ export default class extends Controller {
             confirmButtonText: this.confirmButtonTextValue || 'Sí, finalizar',
             cancelButtonText: this.cancelButtonTextValue || 'Cancelar',
             reverseButtons: false
-        }).then((result) => {
+        };
+
+        if (this.hasInputLabelValue && this.inputLabelValue.trim() !== '') {
+            swalOptions.input = 'textarea';
+            swalOptions.inputLabel = this.inputLabelValue;
+            swalOptions.inputPlaceholder = this.inputPlaceholderValue || '';
+            swalOptions.inputAttributes = {
+                rows: '2',
+                'aria-label': this.inputLabelValue
+            };
+        }
+
+        Swal.fire(swalOptions).then((result) => {
             if (result.isConfirmed) {
+                if (this.hasInputLabelValue && this.hasInputNameValue) {
+                    const note = typeof result.value === 'string' ? result.value.trim() : '';
+                    let hiddenInput = this.element.querySelector(`input[name="${this.inputNameValue}"]`);
+                    if (note !== '') {
+                        if (!hiddenInput) {
+                            hiddenInput = document.createElement('input');
+                            hiddenInput.type = 'hidden';
+                            hiddenInput.name = this.inputNameValue;
+                            this.element.appendChild(hiddenInput);
+                        }
+                        hiddenInput.value = note;
+                    } else if (hiddenInput) {
+                        hiddenInput.remove();
+                    }
+                }
+
                 Swal.fire({
                     title: 'Cargando...',
                     allowOutsideClick: false,
@@ -34,7 +64,7 @@ export default class extends Controller {
                         Swal.showLoading();
                     }
                 });
-                // If confirmed, submit the form manually
+
                 this.element.submit();
             }
         });

@@ -3,7 +3,6 @@
 namespace App\Entity;
 
 use App\Entity\Traits\SoftDeletetableTrait;
-use App\Enum\CitasEstados;
 use App\Repository\HorarioVisitasRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -12,6 +11,16 @@ use Doctrine\ORM\Mapping as ORM;
 class HorarioVisitas
 {
     use SoftDeletetableTrait;
+
+    public const DIAS_SEMANA = [
+        1 => 'Lunes',
+        2 => 'Martes',
+        3 => 'Miércoles',
+        4 => 'Jueves',
+        5 => 'Viernes',
+        6 => 'Sábado',
+        7 => 'Domingo',
+    ];
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -86,21 +95,6 @@ class HorarioVisitas
 
     public function getReadableDias(): ?string
     {
-        switch ($this->getDiaSemana()) {
-            case 1:
-                return 'Lunes';
-            case 2:
-                return 'Martes';
-            case 3:
-                return 'Miercoles';
-            case 4:
-                return 'Jueves';
-            case 5:
-                return 'Viernes';
-            case 6:
-                return 'Sábado';
-            case 7:
-                return 'Domingo';
-        }
+        return self::DIAS_SEMANA[$this->getDiaSemana()] ?? null;
     }
 }

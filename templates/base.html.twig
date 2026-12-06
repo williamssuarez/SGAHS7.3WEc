@@ -70,18 +70,18 @@
         </main>
         <!--end::App Main-->
         <!--begin::Footer-->
-        <footer class="app-footer">
-            <!--begin::To the end-->
-            <div class="float-end d-none d-sm-inline">Gestion de informacion con un click</div>
-            <!--end::To the end-->
-            <!--begin::Copyright-->
-            <strong>
-                Copyright &copy; 2025-{{ 'now' | date('Y') }}&nbsp;
-                {#<a href="https://adminlte.io" class="text-decoration-none">AdminLTE.io</a>.#}
-                <a href="{{ path('app_dashboard') }}" class="text-decoration-none">SGAHS</a>.
-            </strong>
-            Se reservan todos los derechos.
-            <!--end::Copyright-->
+        <footer class="app-footer apple-footer">
+            <div class="apple-tabular-nums">
+                <strong>
+                    Copyright &copy; 2025-{{ 'now' | date('Y') }}
+                    <a href="{{ path('app_dashboard') }}" class="apple-footer-link">SGAHS</a>.
+                </strong>
+                <span>Se reservan todos los derechos.</span>
+            </div>
+            <div class="d-none d-sm-inline-flex align-items-center gap-2 opacity-75">
+                <i class="bi bi-heart-pulse text-primary" aria-hidden="true"></i>
+                <span>Gestión de información con un clic</span>
+            </div>
         </footer>
         <!--end::Footer-->
     </div>

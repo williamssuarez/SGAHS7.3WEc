@@ -1,0 +1,162 @@
+{# templates/cirugia/_ver_protocolo_pane.html.twig #}
+{% set stateVal = cirugia.estado.value %}
+{% set fmt = timeFormat|default('H:i') %}
+
+{% if cirugia.protocoloOperatorio %}
+    <section class="apple-detail-surface mb-0">
+        <div class="apple-detail-surface__header">
+            <div class="apple-detail-surface__title">
+                <i class="bi bi-file-earmark-medical-fill text-info" aria-hidden="true"></i>
+                <span>Protocolo Quirúrgico Oficial</span>
+            </div>
+            <span class="apple-role-pill text-bg-info">Firmado · Inmutable</span>
+        </div>
+
+        <div class="apple-consulta-context-grid apple-consulta-context-grid--2 mb-4">
+            <div class="apple-consulta-context-item">
+                <span class="apple-consulta-context-label">Redactado y Firmado por</span>
+                <span class="apple-consulta-context-val">{{ cirugia.protocoloOperatorio.uidCreate|doctor_username }}</span>
+            </div>
+            <div class="apple-consulta-context-item">
+                <span class="apple-consulta-context-label">Fecha y Hora de Firma</span>
+                <span class="apple-consulta-context-val apple-tabular-nums">{{ cirugia.protocoloOperatorio.created|date('d/m/Y · ' ~ fmt) }}</span>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <span class="apple-consulta-context-label mb-1">1. Hallazgos Quirúrgicos</span>
+            <div class="apple-inset-list p-3">{{ cirugia.protocoloOperatorio.hallazgos|nl2br }}</div>
+        </div>
+
+        <div class="mb-3">
+            <span class="apple-consulta-context-label mb-1">2. Técnica Quirúrgica</span>
+            <div class="apple-inset-list p-3">{{ cirugia.protocoloOperatorio.tecnicaQuirurgica|nl2br }}</div>
+        </div>
+
+        <div class="apple-consulta-context-grid">
+            <div class="apple-consulta-context-item">
+                <span class="apple-consulta-context-label">Sangrado Estimado</span>
+                <span class="apple-consulta-context-val apple-tabular-nums">{{ cirugia.protocoloOperatorio.sangradoEstimado }} cc</span>
+            </div>
+            <div class="apple-consulta-context-item">
+                <span class="apple-consulta-context-label">Complicaciones</span>
+                <span class="apple-consulta-context-val">{{ cirugia.protocoloOperatorio.complicaciones|default('Ninguna reportada') }}</span>
+            </div>
+            <div class="apple-consulta-context-item">
+                <span class="apple-consulta-context-label">Muestra a Patología</span>
+                <span class="apple-consulta-context-val">
+                    <span class="apple-role-pill {{ cirugia.protocoloOperatorio.envioPatologia ? 'text-bg-success' : 'text-bg-secondary' }}">
+                        {{ cirugia.protocoloOperatorio.envioPatologia ? 'SÍ ENVIADA' : 'NO' }}
+                    </span>
+                </span>
+            </div>
+        </div>
+    </section>
+{% elseif readOnly|default(false) %}
+    <section class="apple-detail-surface text-center py-5 mb-0">
+        <i class="bi bi-file-earmark-x display-4 text-secondary d-block mb-3 opacity-75" aria-hidden="true"></i>
+        <h4 class="fw-bold mb-1">Sin Protocolo Registrado</h4>
+        <p class="text-secondary mb-0">
+            No se elaboró un protocolo quirúrgico para este procedimiento.
+        </p>
+    </section>
+{% elseif stateVal in ['programada', 'cancelada'] %}
+    <section class="apple-detail-surface text-center py-5 mb-0" data-protocolo-locked="true">
+        <i class="bi bi-lock-fill display-4 text-warning d-block mb-3" aria-hidden="true"></i>
+        <h4 class="fw-bold mb-1">Protocolo Bloqueado</h4>
+        <p class="text-secondary mb-0">
+            El protocolo quirúrgico solo puede redactarse una vez que la cirugía haya ingresado a sala o finalizado.
+        </p>
+    </section>
+{% else %}
+    <section class="apple-detail-surface mb-0">
+        <div class="apple-detail-surface__header">
+            <div class="apple-detail-surface__title">
+                <i class="bi bi-pen-fill text-primary" aria-hidden="true"></i>
+                <span>Redactar Protocolo Operatorio</span>
+            </div>
+        </div>
+
+        <div class="apple-alert apple-alert-info mb-4">
+            <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+            <div>
+                <strong>Atención Cirujano:</strong> Una vez firmado y guardado, este documento adquiere carácter legal y no podrá modificarse.
+            </div>
+        </div>
+
+        {% if not is_granted('ROLE_DOCTOR') %}
+            <div class="apple-alert apple-alert-warning mb-0">
+                <i class="bi bi-shield-lock-fill" aria-hidden="true"></i>
+                <div>
+                    Solo un usuario con rol médico (<strong>ROLE_DOCTOR</strong>) puede firmar y guardar el Protocolo Operatorio.
+                </div>
+            </div>
+        {% else %}
+            {{ form_start(protocoloForm, {
+                'attr': {'data-controller': 'submit-once', 'data-action': 'submit->submit-once#disable'},
+                'action': path('app_cirugia_redactar_protocolo', {'id': cirugia.id})
+            }) }}
+
+            <div class="apple-form-group mb-3">
+                <label for="{{ protocoloForm.hallazgos.vars.id }}" class="apple-field-label">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <span>{{ protocoloForm.hallazgos.vars.label }} <span class="text-danger">*</span></span>
+                </label>
+                {{ form_widget(protocoloForm.hallazgos) }}
+                {{ form_errors(protocoloForm.hallazgos) }}
+            </div>
+
+            <div class="apple-form-group mb-3">
+                <label for="{{ protocoloForm.tecnicaQuirurgica.vars.id }}" class="apple-field-label">
+                    <i class="bi bi-list-ol" aria-hidden="true"></i>
+                    <span>{{ protocoloForm.tecnicaQuirurgica.vars.label }} <span class="text-danger">*</span></span>
+                </label>
+                {{ form_widget(protocoloForm.tecnicaQuirurgica) }}
+                {{ form_errors(protocoloForm.tecnicaQuirurgica) }}
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-md-6">
+                    <div class="apple-form-group">
+                        <label for="{{ protocoloForm.complicaciones.vars.id }}" class="apple-field-label">
+                            <i class="bi bi-exclamation-diamond" aria-hidden="true"></i>
+                            <span>{{ protocoloForm.complicaciones.vars.label }}</span>
+                        </label>
+                        {{ form_widget(protocoloForm.complicaciones) }}
+                        {{ form_errors(protocoloForm.complicaciones) }}
+                    </div>
+                </div>
+                <div class="col-12 col-md-3">
+                    <div class="apple-form-group">
+                        <label for="{{ protocoloForm.sangradoEstimado.vars.id }}" class="apple-field-label">
+                            <i class="bi bi-droplet-half" aria-hidden="true"></i>
+                            <span>{{ protocoloForm.sangradoEstimado.vars.label }} <span class="text-danger">*</span></span>
+                        </label>
+                        {{ form_widget(protocoloForm.sangradoEstimado) }}
+                        {{ form_errors(protocoloForm.sangradoEstimado) }}
+                    </div>
+                </div>
+                <div class="col-12 col-md-3 d-flex align-items-end">
+                    <div class="apple-inset-list p-3 w-100">
+                        <div class="form-check form-switch m-0">
+                            {{ form_widget(protocoloForm.envioPatologia) }}
+                            {{ form_label(protocoloForm.envioPatologia) }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end">
+                <button type="submit"
+                        class="btn btn-primary apple-btn-primary btn-lg rounded-pill px-5 fw-semibold"
+                        data-submit-once-target="submitButton"
+                        data-controller="apple-spring">
+                    <i class="bi bi-shield-lock me-2" aria-hidden="true"></i>
+                    {{ button_label|default('Firmar y Guardar Protocolo') }}
+                </button>
+            </div>
+
+            {{ form_end(protocoloForm) }}
+        {% endif %}
+    </section>
+{% endif %}

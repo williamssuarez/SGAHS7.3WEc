@@ -2,136 +2,239 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Expediente Quirúrgico</title>
+    <title>Expediente Quirúrgico · #{{ entity.id }}</title>
     <style>
-        body { font-family: Helvetica, Arial, sans-serif; font-size: 11px; color: #333; line-height: 1.4; }
-        .header { text-align: center; border-bottom: 2px solid #2c3e50; padding-bottom: 10px; margin-bottom: 15px; }
-        .hospital-name { font-size: 16px; font-weight: bold; color: #2c3e50; text-transform: uppercase; }
-        .doc-title { font-size: 14px; font-weight: bold; margin-top: 5px; }
+        @page { margin: 16mm 14mm 18mm 14mm; }
+        body { font-family: Helvetica, Arial, sans-serif; font-size: 10.5px; color: #1d1d1f; line-height: 1.4; margin: 0; }
+        .doc-header { width: 100%; border-collapse: collapse; border-bottom: 2px solid #0071e3; margin-bottom: 14px; }
+        .doc-header td { border: none; padding: 0 0 10px 0; vertical-align: bottom; }
+        .inst-name { font-size: 14px; font-weight: bold; color: #0071e3; text-transform: uppercase; letter-spacing: 0.3px; }
+        .dept-name { font-size: 10px; color: #6e6e73; margin-top: 2px; }
+        .doc-title { font-size: 15px; font-weight: bold; color: #1d1d1f; margin-top: 5px; }
+        .meta-right { text-align: right; font-size: 9.5px; color: #6e6e73; }
+        .ref-badge { display: inline-block; background-color: #f5f5f7; border: 1px solid #d2d2d7; color: #1d1d1f; font-weight: bold; padding: 3px 8px; font-size: 9.5px; margin-bottom: 4px; }
 
-        .section-title { background-color: #f2f2f2; font-weight: bold; padding: 4px; border: 1px solid #ccc; margin-top: 10px; margin-bottom: 5px; text-transform: uppercase; font-size: 10px;}
+        .cancel-banner { background-color: #fdebec; border: 1px solid #f5c2c7; border-left: 4px solid #c91d22; padding: 8px 10px; margin-bottom: 12px; color: #7f1215; page-break-inside: avoid; }
+        .section-bar { background-color: #f5f5f7; border-left: 3px solid #0071e3; padding: 5px 8px; font-weight: bold; font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.4px; color: #1d1d1f; margin-top: 12px; margin-bottom: 6px; }
 
-        table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
-        td, th { border: 1px solid #ddd; padding: 4px; text-align: left; vertical-align: top; }
-        th { background-color: #fafafa; width: 20%; color: #555; font-size: 10px;}
-        td { font-size: 10px; }
+        table.data-table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
+        table.data-table th, table.data-table td { border: 1px solid #e5e5ea; padding: 5px 7px; text-align: left; vertical-align: top; font-size: 9.5px; }
+        table.data-table th { background-color: #f5f5f7; color: #6e6e73; font-weight: bold; font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.3px; }
+        table.data-table tr { page-break-inside: avoid; }
+        .meta-label { width: 22%; background-color: #fafafa; color: #6e6e73; font-weight: bold; }
 
-        .footer { margin-top: 40px; text-align: center; page-break-inside: avoid; }
-        .signature-line { border-top: 1px solid #000; width: 250px; margin: 0 auto; padding-top: 5px; }
+        .pill { display: inline-block; padding: 2px 8px; font-size: 8.5px; font-weight: bold; border: 1px solid transparent; }
+        .pill-success { background-color: #eaf7ee; color: #1a7e37; border-color: #b7e4c7; }
+        .pill-danger { background-color: #fdebec; color: #c91d22; border-color: #f5c2c7; }
+        .pill-warning { background-color: #fff6e5; color: #a15c07; border-color: #ffe0a3; }
+        .pill-info { background-color: #eaf3ff; color: #005bb5; border-color: #b6d4fe; }
+        .pill-secondary { background-color: #f2f2f7; color: #515154; border-color: #d2d2d7; }
+
+        .footer-sig { margin-top: 30px; page-break-inside: avoid; width: 100%; border-collapse: collapse; }
+        .footer-sig td { border: none; padding-top: 8px; vertical-align: bottom; font-size: 8.5px; color: #6e6e73; }
+        .sig-box { border-top: 1px solid #1d1d1f; width: 240px; text-align: center; padding-top: 4px; color: #1d1d1f; margin-left: auto; }
     </style>
 </head>
 <body>
+{% set badge = entity.cirugiaEstadosBadgeConfig %}
+{% set stateVal = entity.estado.value %}
+{% set statusPill = stateVal == 'finalizada' ? 'pill-success' : (stateVal in ['cancelada', 'trans_op'] ? 'pill-danger' : (stateVal == 'pre_op' ? 'pill-warning' : (stateVal in ['en_sala', 'post_op'] ? 'pill-info' : 'pill-secondary'))) %}
 
-<div class="header">
-    <div class="hospital-name">{{ mainConfig.nombreInstitucion }}</div>
-    <div>Centro Quirúrgico</div>
-    <div class="doc-title">EXPEDIENTE DE PROCEDIMIENTO QUIRÚRGICO</div>
-    <div style="font-size: 10px; color: #777; margin-top: 5px;">
-        Generado el: {{ 'now'|date('d/m/Y H:i') }} | Ref: #{{ entity.id }}
+{% set roomMin = (entity.horaIngresoSala and entity.horaSalidaSala and entity.horaSalidaSala.timestamp >= entity.horaIngresoSala.timestamp)
+    ? ((entity.horaSalidaSala.timestamp - entity.horaIngresoSala.timestamp) // 60) : null %}
+{% set surgMin = (entity.horaIncision and entity.horaCierre and entity.horaCierre.timestamp >= entity.horaIncision.timestamp)
+    ? ((entity.horaCierre.timestamp - entity.horaIncision.timestamp) // 60) : null %}
+
+{% set consumos = entity.consumoQuirurgicos|sort((a, b) => b.created <=> a.created) %}
+{% set hospitalCount = 0 %}
+{% set patientCount = 0 %}
+{% for c in consumos %}
+    {% if c.aportadoPorPaciente %}
+        {% set patientCount = patientCount + 1 %}
+    {% else %}
+        {% set hospitalCount = hospitalCount + 1 %}
+    {% endif %}
+{% endfor %}
+
+<table class="doc-header">
+    <tr>
+        <td style="width: 65%;">
+            <div class="inst-name">{{ mainConfig ? mainConfig.nombreInstitucion : 'SGAHS' }}</div>
+            <div class="dept-name">Centro Quirúrgico · Expediente Clínico</div>
+            <div class="doc-title">EXPEDIENTE DE PROCEDIMIENTO QUIRÚRGICO</div>
+        </td>
+        <td style="width: 35%;" class="meta-right">
+            <div class="ref-badge">Expediente #{{ entity.id }}</div><br>
+            <span class="pill {{ statusPill }}">{{ badge.label|upper }}</span>
+            <div style="margin-top: 4px;">
+                Emitido: {{ 'now'|date('d/m/Y · h:i A', 'America/Caracas') }}
+            </div>
+        </td>
+    </tr>
+</table>
+
+{% if stateVal == 'cancelada' %}
+    <div class="cancel-banner">
+        <strong>CIRUGÍA CANCELADA</strong><br>
+        <strong>Motivo:</strong> {{ entity.motivoCancelacion|default('No especificado') }}
     </div>
-</div>
+{% endif %}
 
-<div class="section-title">Datos del Paciente</div>
-<table>
+<div class="section-bar">Datos del Paciente</div>
+<table class="data-table">
     <tr>
-        <th>Nombre Completo:</th>
-        <td>{{ entity.paciente.nombre ~ ' ' ~ entity.paciente.apellido }}</td>
-        <th>Documento (CI):</th>
-        <td>{{ entity.paciente.tipoDocumento }} - {{ entity.paciente.cedula|number_format(0, '', '.') }}</td>
+        <td class="meta-label">Nombre Completo:</td>
+        <td style="width: 34%;"><strong>{{ entity.paciente.nombre ~ ' ' ~ entity.paciente.apellido }}</strong></td>
+        <td class="meta-label">Documento (CI):</td>
+        <td style="width: 22%;">{{ entity.paciente.tipoDocumento }} - {{ entity.paciente.cedula|number_format(0, '', '.') }}</td>
     </tr>
 </table>
 
-<div class="section-title">Datos de la Cirugía</div>
-<table>
+<div class="section-bar">Datos de la Cirugía y Equipo</div>
+<table class="data-table">
     <tr>
-        <th>Quirófano:</th>
-        <td>{{ entity.quirofano ? entity.quirofano.nombre : 'No asignado' }}</td>
-        <th>Lateralidad:</th>
-        <td>{{ entity.lateralidad|default('N/A') }}</td>
+        <td class="meta-label">Quirófano:</td>
+        <td style="width: 28%;">{{ entity.quirofano ? entity.quirofano.nombre : 'No asignado' }}</td>
+        <td class="meta-label">Lateralidad:</td>
+        <td style="width: 28%;">{{ entity.lateralidad|default('N/A') }}</td>
     </tr>
     <tr>
-        <th>Cirujano Principal:</th>
-        <td>{{ entity.cirujanoPrincipal ? entity.cirujanoPrincipal.nombre ~ ' ' ~ entity.cirujanoPrincipal.apellido : 'N/A' }}</td>
-        <th>Anestesiólogo:</th>
-        <td>{{ entity.anestesiologo ? entity.anestesiologo.nombre ~ ' ' ~ entity.anestesiologo.apellido : 'N/A' }}</td>
+        <td class="meta-label">Cirujano Principal:</td>
+        <td>{{ entity.cirujanoPrincipal ? 'Dr(a). ' ~ entity.cirujanoPrincipal.nombre ~ ' ' ~ entity.cirujanoPrincipal.apellido : 'No asignado' }}</td>
+        <td class="meta-label">Anestesiólogo:</td>
+        <td>{{ entity.anestesiologo ? 'Dr(a). ' ~ entity.anestesiologo.nombre ~ ' ' ~ entity.anestesiologo.apellido : 'No asignado' }}</td>
     </tr>
     <tr>
-        <th>Fecha Programada:</th>
-        <td colspan="3">{{ entity.fechaHoraProgramada|date('d/m/Y h:i A') }}</td>
-    </tr>
-    <tr>
-        <th>Entrada a Sala:</th>
-        <td>{{ entity.horaIngresoSala ? entity.horaIngresoSala|date('d/m/Y h:i A') : 'N/A' }}</td>
-        <th>Salida de Sala:</th>
-        <td>{{ entity.horaSalidaSala ? entity.horaSalidaSala|date('d/m/Y h:i A') : 'N/A' }}</td>
-    </tr>
-</table>
-
-<div class="section-title">Resumen Clínico</div>
-<table>
-    <tr>
-        <th>Diagnóstico Preoperatorio:</th>
+        <td class="meta-label">Diagnóstico Pre-Op:</td>
         <td colspan="3">{{ entity.diagnosticoPreoperatorio|default('N/A') }}</td>
     </tr>
     <tr>
-        <th>Procedimiento Propuesto:</th>
-        <td colspan="3">{{ entity.procedimientoPropuesto|default('N/A') }}</td>
+        <td class="meta-label">Procedimiento Propuesto:</td>
+        <td colspan="3"><strong>{{ entity.procedimientoPropuesto|default('N/A') }}</strong></td>
     </tr>
 </table>
 
-{% if entity.protocoloOperatorio %}
-    <div class="section-title">Protocolo Operatorio</div>
-    <table>
+<div class="section-bar">Tiempos Quirúrgicos</div>
+<table class="data-table">
+    <tr>
+        <td class="meta-label">Fecha Programada:</td>
+        <td style="width: 28%;">{{ entity.fechaHoraProgramada|date('d/m/Y · h:i A', false) }}</td>
+        <td class="meta-label">Entrada a Sala:</td>
+        <td style="width: 28%;">{{ entity.horaIngresoSala ? entity.horaIngresoSala|date('d/m/Y · h:i A') : '--:--' }}</td>
+    </tr>
+    <tr>
+        <td class="meta-label">Inicio Anestesia:</td>
+        <td>{{ entity.horaInicioAnestesia ? entity.horaInicioAnestesia|date('h:i A') : '--:--' }}</td>
+        <td class="meta-label">Incisión (Corte):</td>
+        <td>{{ entity.horaIncision ? entity.horaIncision|date('h:i A') : '--:--' }}</td>
+    </tr>
+    <tr>
+        <td class="meta-label">Cierre:</td>
+        <td>{{ entity.horaCierre ? entity.horaCierre|date('h:i A') : '--:--' }}</td>
+        <td class="meta-label">Salida a URPA:</td>
+        <td>{{ entity.horaSalidaSala ? entity.horaSalidaSala|date('d/m/Y · h:i A') : '--:--' }}</td>
+    </tr>
+    {% if roomMin is not null or surgMin is not null %}
         <tr>
-            <th>Hallazgos Quirúrgicos:</th>
-            <td>{{ entity.protocoloOperatorio.hallazgos|nl2br }}</td>
+            <td class="meta-label">Duración en Sala:</td>
+            <td>{{ roomMin is not null ? (roomMin >= 60 ? ((roomMin // 60) ~ 'h ' ~ (roomMin % 60) ~ 'm') : (roomMin ~ ' min')) : '--' }}</td>
+            <td class="meta-label">Tiempo Quirúrgico:</td>
+            <td>{{ surgMin is not null ? (surgMin >= 60 ? ((surgMin // 60) ~ 'h ' ~ (surgMin % 60) ~ 'm') : (surgMin ~ ' min')) : '--' }}</td>
         </tr>
-        <tr>
-            <th>Técnica Quirúrgica:</th>
-            <td>{{ entity.protocoloOperatorio.tecnicaQuirurgica|nl2br }}</td>
-        </tr>
-        <tr>
-            <th>Complicaciones:</th>
-            <td>{{ entity.protocoloOperatorio.complicaciones ? entity.protocoloOperatorio.complicaciones|nl2br : 'Ninguna reportada' }}</td>
-        </tr>
-        <tr>
-            <th>Sangrado Estimado:</th>
-            <td>{{ entity.protocoloOperatorio.sangradoEstimado }} ml</td>
-        </tr>
-        <tr>
-            <th>Envío a Patología:</th>
-            <td>{{ entity.protocoloOperatorio.envioPatologia ? 'Sí' : 'No' }}</td>
-        </tr>
-    </table>
-{% endif %}
+    {% endif %}
+</table>
 
-<div class="section-title">Insumos y Consumos Registrados</div>
-{% if entity.consumoQuirurgicos|length > 0 %}
-    <table>
+<div class="section-bar">Protocolo Operatorio</div>
+{% if entity.protocoloOperatorio %}
+    <table class="data-table">
         <tr>
-            <th style="width: 50%">Artículo / Insumo</th>
-            <th style="width: 20%">Cantidad</th>
-            <th style="width: 30%">Origen</th>
+            <td class="meta-label">Redactado y Firmado:</td>
+            <td style="width: 28%;">{{ entity.protocoloOperatorio.uidCreate|doctor_username }}</td>
+            <td class="meta-label">Fecha de Firma:</td>
+            <td style="width: 28%;">{{ entity.protocoloOperatorio.created|date('d/m/Y · h:i A') }}</td>
         </tr>
-        {% for consumo in entity.consumoQuirurgicos %}
-            <tr>
-                <td>{{ consumo.aportadoPorPaciente ? consumo.descripcionArticuloExterno : consumo.articuloInventario.nombre }}</td>
-                <td>{{ consumo.cantidad }}</td>
-                <td>{{ consumo.aportadoPorPaciente ? 'Aportado por Paciente' : 'Suministrado por Hospital' }}</td>
-            </tr>
-        {% endfor %}
+        <tr>
+            <td class="meta-label">Hallazgos Quirúrgicos:</td>
+            <td colspan="3">{{ entity.protocoloOperatorio.hallazgos|nl2br }}</td>
+        </tr>
+        <tr>
+            <td class="meta-label">Técnica Quirúrgica:</td>
+            <td colspan="3">{{ entity.protocoloOperatorio.tecnicaQuirurgica|nl2br }}</td>
+        </tr>
+        <tr>
+            <td class="meta-label">Complicaciones:</td>
+            <td colspan="3">{{ entity.protocoloOperatorio.complicaciones ? entity.protocoloOperatorio.complicaciones|nl2br : 'Ninguna reportada' }}</td>
+        </tr>
+        <tr>
+            <td class="meta-label">Sangrado Estimado:</td>
+            <td>{{ entity.protocoloOperatorio.sangradoEstimado }} cc</td>
+            <td class="meta-label">Envío a Patología:</td>
+            <td>
+                <span class="pill {{ entity.protocoloOperatorio.envioPatologia ? 'pill-success' : 'pill-secondary' }}">
+                    {{ entity.protocoloOperatorio.envioPatologia ? 'SÍ ENVIADA' : 'NO' }}
+                </span>
+            </td>
+        </tr>
     </table>
 {% else %}
-    <p style="font-style: italic; color: #777; font-size: 10px;">No se registraron consumos en esta cirugía.</p>
+    <p style="font-style: italic; color: #6e6e73; font-size: 9.5px; margin: 4px 0 8px 0;">
+        No se registró protocolo operatorio para este procedimiento.
+    </p>
 {% endif %}
 
-<div class="footer">
-    <div class="signature-line">
-        <strong>Firma y Sello del Cirujano Principal</strong><br>
-        <span style="font-size: 9px; color: #777;">Documento generado electrónicamente por {{ mainConfig.nombreInstitucion }}</span><br>
-        <span style="font-size: 9px; color: #777;">Dr(a). {{ entity.cirujanoPrincipal ? entity.cirujanoPrincipal.nombre ~ ' ' ~ entity.cirujanoPrincipal.apellido : 'N/A' }}</span>
-    </div>
+<div class="section-bar">
+    Insumos y Consumos Registrados ({{ consumos|length }} · Hospital: {{ hospitalCount }} / Paciente: {{ patientCount }})
 </div>
+{% if consumos|length > 0 %}
+    <table class="data-table">
+        <thead>
+        <tr>
+            <th style="width: 12%;">Hora</th>
+            <th style="width: 44%;">Artículo / Insumo</th>
+            <th style="width: 10%; text-align: center;">Cant.</th>
+            <th style="width: 16%;">Origen</th>
+            <th style="width: 18%;">Observaciones</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for consumo in consumos %}
+            <tr>
+                <td style="color: #6e6e73;">{{ consumo.created|date('h:i A') }}</td>
+                <td>
+                    <strong>{{ consumo.aportadoPorPaciente ? consumo.descripcionArticuloExterno : consumo.articuloInventario.nombre }}</strong>
+                </td>
+                <td style="text-align: center;"><strong>{{ consumo.cantidad }}</strong></td>
+                <td>
+                    <span class="pill {{ consumo.aportadoPorPaciente ? 'pill-warning' : 'pill-success' }}">
+                        {{ consumo.aportadoPorPaciente ? 'Paciente' : 'Hospital' }}
+                    </span>
+                </td>
+                <td style="color: #6e6e73;">{{ consumo.observaciones|default('—') }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+{% else %}
+    <p style="font-style: italic; color: #6e6e73; font-size: 9.5px; margin: 4px 0 8px 0;">
+        No se registraron consumos en esta cirugía.
+    </p>
+{% endif %}
 
+<table class="footer-sig">
+    <tr>
+        <td style="width: 55%;">
+            Documento clínico generado electrónicamente por {{ mainConfig ? mainConfig.nombreInstitucion : 'SGAHS' }}<br>
+            Fecha de emisión (America/Caracas): {{ 'now'|date('d/m/Y · h:i A', 'America/Caracas') }}
+        </td>
+        <td style="width: 45%;">
+            <div class="sig-box">
+                <strong>Firma y Sello del Cirujano Principal</strong><br>
+                <span style="font-size: 8px; color: #6e6e73;">
+                    {{ entity.cirujanoPrincipal ? 'Dr(a). ' ~ entity.cirujanoPrincipal.nombre ~ ' ' ~ entity.cirujanoPrincipal.apellido : 'Sin cirujano asignado' }}
+                </span>
+            </div>
+        </td>
+    </tr>
+</table>
 </body>
 </html>

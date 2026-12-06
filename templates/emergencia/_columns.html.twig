@@ -1,43 +1,70 @@
 {% if column.name == 'ingreso' %}
-    {{ row.fechaIngreso|date('d/m/Y H:i A') }} ({{ row.fechaIngreso|time_ago }})
+    <div class="apple-tabular-nums">
+        <span class="fw-semibold">{{ row.fechaIngreso|date('d/m/Y h:i A') }}</span>
+        <div class="text-secondary small">{{ row.fechaIngreso|time_ago }}</div>
+    </div>
 
 {% elseif column.name == 'egreso' %}
     {% if row.altaMedica %}
-        {{ row.altaMedica.fechaEgreso|date('d/m/Y H:i A') }} ({{ row.altaMedica.fechaEgreso|time_ago }})
+        <div class="apple-tabular-nums">
+            <span class="fw-semibold">{{ row.altaMedica.fechaEgreso|date('d/m/Y h:i A') }}</span>
+            <div class="text-secondary small">{{ row.altaMedica.fechaEgreso|time_ago }}</div>
+        </div>
     {% elseif row.estado.value == 'derived_consultation' %}
-        <span class="badge text-bg-dark fs-6">Derivado en Triaje</span>
+        <span class="apple-role-pill text-bg-secondary">Derivado en Triaje</span>
     {% else %}
-        <span class="badge text-danger fs-6">Sin Egreso</span>
+        <span class="apple-role-pill text-bg-danger">Sin Egreso</span>
     {% endif %}
 
 {% elseif column.name == 'paciente' %}
-    {{ row.paciente ? row.paciente.nombre ~ ' ' ~ row.paciente.apellido : row.pacienteTemporal }}
+    {% if row.paciente %}
+        <span class="fw-semibold">{{ row.paciente.nombre }} {{ row.paciente.apellido }}</span>
+    {% else %}
+        <span class="apple-role-pill text-bg-secondary">
+            <i class="bi bi-incognito" aria-hidden="true"></i>
+            <span>{{ row.pacienteTemporal }}</span>
+        </span>
+    {% endif %}
 
 {% elseif column.name == 'prioridad' %}
     {% if row.triage %}
         {% set badge = row.triage.triageNivelesPrioridadBadgeConfig %}
-        <span class="badge {{ badge.class }} fs-6">{{ badge.label }}</span>
+        <span class="apple-role-pill {{ badge.class }}">{{ badge.label }}</span>
     {% else %}
-        <span class="badge text-danger fs-6">Sin Triaje</span>
+        <span class="apple-role-pill text-bg-danger">Sin Triaje</span>
     {% endif %}
 
 {% elseif column.name == 'condicionAlta' %}
     {% if row.altaMedica %}
         {% set badge = row.altaMedica.condicionAltaBadgeConfig %}
-        <span class="badge {{ badge.class }} fs-6">{{ badge.label }}</span>
+        <span class="apple-role-pill {{ badge.class }}">{{ badge.label }}</span>
     {% elseif row.estado.value == 'derived_consultation' %}
-        <span class="badge text-bg-dark fs-6">Enviado a Consulta</span>
+        <span class="apple-role-pill text-bg-info">Enviado a Consulta</span>
     {% else %}
-        <span class="badge text-danger fs-6">Sin Alta</span>
+        <span class="apple-role-pill text-bg-danger">Sin Alta</span>
     {% endif %}
 
 {% elseif column.name == 'diagnosticoFinal' %}
-    {{ row.altaMedica ? row.altaMedica.diagnosticoFinal : '--' }}
+    <span class="text-break">{{ row.altaMedica ? row.altaMedica.diagnosticoFinal : '--' }}</span>
 
 {% elseif column.name == 'acciones' %}
-    <a class="btn btn-outline-primary btn-sm" href="{{ path('app_emergencia_show_record', {'id': row.id}) }}">
-        <i class="bi bi-file-earmark-medical"></i> Ver Expediente
-    </a>
+    <div class="d-flex flex-wrap justify-content-end gap-1">
+        <a class="btn btn-sm btn-outline-primary rounded-pill px-3 d-inline-flex align-items-center gap-1"
+           href="{{ path('app_emergencia_show_record', {'id': row.id}) }}"
+           data-controller="apple-spring">
+            <i class="bi bi-file-earmark-medical" aria-hidden="true"></i>
+            <span>Expediente</span>
+        </a>
+        <a class="btn btn-sm btn-outline-secondary rounded-pill px-2 d-inline-flex align-items-center gap-1"
+           href="{{ path('app_emergencia_pdf', {'id': row.id}) }}"
+           target="_blank"
+           title="Imprimir expediente PDF"
+           aria-label="Imprimir expediente PDF"
+           data-controller="apple-spring">
+            <i class="bi bi-printer" aria-hidden="true"></i>
+            <span>PDF</span>
+        </a>
+    </div>
 
 {% else %}
     {{ value }}

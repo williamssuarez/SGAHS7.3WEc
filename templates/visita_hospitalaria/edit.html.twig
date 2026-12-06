@@ -1,27 +1,58 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Editar Visita{% endblock %}
+{% block title %}Editar Visita #{{ visita_hospitalarium.id }}{% endblock %}
+
+{% block titlewrap %}
+    Editar Visita Hospitalaria
+{% endblock %}
+
+{% block breadcrumb %}
+    <li class="breadcrumb-item"><a href="{{ path('app_visita_hospitalaria_index') }}">Visitas</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Editar #{{ visita_hospitalarium.id }}</li>
+{% endblock %}
 
 {% block body %}
-    <div class="container-fluid px-4 mt-3">
-        <h2 class="mb-4 fw-bold text-dark"><i class="bi bi-pencil-square"></i> Editar Visita</h2>
-
-        <div class="row">
-            <div class="col-md-7">
-                <div class="card shadow-sm border-0 mb-4">
-                    {{ include('visita_hospitalaria/_form.html.twig', {'button_label': 'Guardar Cambios'}) }}
+<div class="apple-portal-container">
+    <div class="apple-table-card shadow-sm mb-4">
+        <div class="apple-table-header d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3 pb-3 mb-4 border-bottom border-secondary-subtle">
+            <div class="d-flex align-items-center gap-3 min-width-0">
+                <div class="apple-header-icon-badge" aria-hidden="true">
+                    <i class="bi bi-pencil-square"></i>
+                </div>
+                <div class="min-width-0">
+                    <h2 class="apple-table-title h4 m-0">Editar Visita #{{ visita_hospitalarium.id }}</h2>
+                    <p class="apple-table-subtitle text-muted small m-0">
+                        Paciente: {{ visita_hospitalarium.hospitalizacion.paciente.nombre }} {{ visita_hospitalarium.hospitalizacion.paciente.apellido }}
+                    </p>
                 </div>
             </div>
-            <div class="col-md-5">
-                <div class="card shadow-sm border-danger border-top border-4">
-                    <div class="card-body">
-                        <h5 class="text-danger"><i class="bi bi-exclamation-triangle"></i> Zona de Peligro</h5>
-                        <p class="text-muted">Al eliminar la visita se anulará su registro por completo.</p>
-                        {{ include('visita_hospitalaria/_delete_form.html.twig') }}
-                    </div>
+
+            <a href="{{ path('app_visita_hospitalaria_show', {'id': visita_hospitalarium.id}) }}"
+               class="btn btn-outline-secondary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+               data-controller="apple-spring">
+                <i class="bi bi-eye" aria-hidden="true"></i>
+                <span>Ver Detalle</span>
+            </a>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-7">
+                {{ include('visita_hospitalaria/_form.html.twig', {'button_label': 'Guardar Cambios'}) }}
+            </div>
+
+            <div class="col-lg-5">
+                <div class="apple-detail-surface border border-danger-subtle mb-0">
+                    <h5 class="fw-bold text-danger mb-2 d-flex align-items-center gap-2">
+                        <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                        <span>Zona de Anulación</span>
+                    </h5>
+                    <p class="text-muted small mb-3">
+                        Al eliminar este registro la visita dejará de aparecer en listados y auditoría activa.
+                    </p>
+                    {{ include('visita_hospitalaria/_delete_form.html.twig') }}
                 </div>
             </div>
         </div>
     </div>
+</div>
 {% endblock %}
-

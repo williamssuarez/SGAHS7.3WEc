@@ -1,51 +1,69 @@
 <tr class="new-row" id="emergencia-{{ emergencia.id }}">
-    <td>{{ emergencia.fechaIngreso|date('d/m/Y H:i A') }} ({{ emergencia.fechaIngreso|time_ago }})</td>
+    <td class="apple-tabular-nums">
+        <span class="fw-semibold">{{ emergencia.fechaIngreso|date('d/m/Y h:i A') }}</span>
+        <div class="text-secondary small">{{ emergencia.fechaIngreso|time_ago }}</div>
+    </td>
     <td>
         {% if emergencia.paciente %}
-            <strong>{{ emergencia.paciente.nombre }} {{ emergencia.paciente.apellido }}</strong>
+            <span class="fw-semibold">{{ emergencia.paciente.nombre }} {{ emergencia.paciente.apellido }}</span>
         {% else %}
-            <strong class="text-danger"><i class="bi bi-incognito"></i> {{ emergencia.pacienteTemporal }}</strong>
-            <button type="button"
-                    class="btn btn-outline-primary"
-                    data-controller="edit-patient"
-                    data-edit-patient-url-value="{{ path('app_emergencia_edit_temporary_name', {id: emergencia.id}) }}"
-                    data-action="click->edit-patient#editModal"
-                    title="Editar nombre temporal">
-                <i class="fa-solid fa-pen-to-square"></i>
-            </button>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="apple-role-pill text-bg-danger">
+                    <i class="bi bi-incognito" aria-hidden="true"></i>
+                    <span>{{ emergencia.pacienteTemporal }}</span>
+                </span>
+                <button type="button"
+                        class="btn btn-sm btn-outline-primary rounded-pill px-2"
+                        data-controller="edit-patient"
+                        data-edit-patient-url-value="{{ path('app_emergencia_edit_temporary_name', {id: emergencia.id}) }}"
+                        data-action="click->edit-patient#editModal"
+                        title="Editar nombre temporal"
+                        aria-label="Editar nombre temporal">
+                    <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
+                </button>
+            </div>
         {% endif %}
     </td>
     <td>
-        <a href="{{ path('app_emergencia_triage_new', {id: emergencia.id}) }}" class="btn btn-lg btn-danger">
-            <i class="bi bi-clipboard2-pulse"></i> Hacer Triaje
-        </a>
-        {% if emergencia.paciente %}
-            <button type="button"
-                    class="btn btn-lg btn-outline-primary"
-                    data-controller="assign-patient"
-                    data-assign-patient-url-value="{{ path('app_emergencia_associate_patient', {id: emergencia.id}) }}"
-                    data-action="click->assign-patient#openModal"
-                    title="Vincular a perfil de paciente">
-                <i class="bi bi-person-lines-fill"></i> Cambiar Paciente
-            </button>
-            <button type="button"
-                    class="btn btn-lg btn-outline-danger"
-                    data-controller="unlink-patient"
-                    data-unlink-patient-url-value="{{ path('app_emergencia_unlink_patient', {id: emergencia.id}) }}"
-                    data-unlink-patient-token-value="{{ csrf_token('unlink_patient' ~ emergencia.id) }}"
-                    data-action="click->unlink-patient#unlink"
-                    title="Desvincular paciente por error">
-                <i class="bi bi-person-x-fill"></i> Desvincular Paciente
-            </button>
-        {% else %}
-            <button type="button"
-                    class="btn btn-lg btn-outline-primary"
-                    data-controller="assign-patient"
-                    data-assign-patient-url-value="{{ path('app_emergencia_associate_patient', {id: emergencia.id}) }}"
-                    data-action="click->assign-patient#openModal"
-                    title="Vincular a perfil de paciente">
-                <i class="bi bi-person-lines-fill"></i> Identificar Paciente
-            </button>
-        {% endif %}
+        <div class="d-flex flex-wrap justify-content-end gap-2">
+            <a href="{{ path('app_emergencia_triage_new', {id: emergencia.id}) }}"
+               class="btn btn-sm btn-danger rounded-pill px-3 d-inline-flex align-items-center gap-1 fw-semibold"
+               data-controller="apple-spring">
+                <i class="bi bi-clipboard2-pulse" aria-hidden="true"></i>
+                <span>Hacer Triaje</span>
+            </a>
+
+            {% if emergencia.paciente %}
+                <button type="button"
+                        class="btn btn-sm btn-outline-primary rounded-pill px-3 d-inline-flex align-items-center gap-1"
+                        data-controller="assign-patient apple-spring"
+                        data-assign-patient-url-value="{{ path('app_emergencia_associate_patient', {id: emergencia.id}) }}"
+                        data-action="click->assign-patient#openModal"
+                        title="Vincular a perfil de paciente">
+                    <i class="bi bi-person-lines-fill" aria-hidden="true"></i>
+                    <span>Cambiar Paciente</span>
+                </button>
+                <button type="button"
+                        class="btn btn-sm btn-outline-danger rounded-pill px-3 d-inline-flex align-items-center gap-1"
+                        data-controller="unlink-patient apple-spring"
+                        data-unlink-patient-url-value="{{ path('app_emergencia_unlink_patient', {id: emergencia.id}) }}"
+                        data-unlink-patient-token-value="{{ csrf_token('unlink_patient' ~ emergencia.id) }}"
+                        data-action="click->unlink-patient#unlink"
+                        title="Desvincular paciente por error">
+                    <i class="bi bi-person-x-fill" aria-hidden="true"></i>
+                    <span>Desvincular</span>
+                </button>
+            {% else %}
+                <button type="button"
+                        class="btn btn-sm btn-outline-primary rounded-pill px-3 d-inline-flex align-items-center gap-1"
+                        data-controller="assign-patient apple-spring"
+                        data-assign-patient-url-value="{{ path('app_emergencia_associate_patient', {id: emergencia.id}) }}"
+                        data-action="click->assign-patient#openModal"
+                        title="Vincular a perfil de paciente">
+                    <i class="bi bi-person-lines-fill" aria-hidden="true"></i>
+                    <span>Identificar</span>
+                </button>
+            {% endif %}
+        </div>
     </td>
 </tr>

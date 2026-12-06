@@ -19,10 +19,12 @@ class CirugiaRepository extends ServiceEntityRepository
         parent::__construct($registry, Cirugia::class);
     }
 
-    public function findDailySchedule(\DateTimeInterface $today): array
+    public function findDailySchedule(\DateTimeInterface $targetDate): array
     {
-        $from = (clone $today)->setTime(0, 0, 0);
-        $to = (clone $today)->setTime(23, 59, 59);
+        $from = (clone $targetDate)->setTime(0, 0, 0);
+        $to = (clone $targetDate)->setTime(23, 59, 59);
+        $tz = $targetDate->getTimezone() ?: new \DateTimeZone('America/Caracas');
+        $isToday = $targetDate->format('Y-m-d') === (new \DateTime('today', $tz))->format('Y-m-d');
 
         $activeStates = [
             CirugiaEstados::EN_SALA,
@@ -31,22 +33,27 @@ class CirugiaRepository extends ServiceEntityRepository
             CirugiaEstados::POST_OP,
         ];
 
-        $qb = $this->createQueryBuilder('c');
-
-        return $qb
-            ->select('c', 'p', 'q', 'm')
+        $qb = $this->createQueryBuilder('c')
+            ->select('c', 'p', 'q', 'm', 'a', 'po')
             ->leftJoin('c.paciente', 'p')
             ->leftJoin('c.quirofano', 'q')
             ->leftJoin('c.cirujanoPrincipal', 'm')
+            ->leftJoin('c.anestesiologo', 'a')
+            ->leftJoin('c.protocoloOperatorio', 'po')
             ->where('c.status = :sts')
-            ->andWhere('(c.fechaHoraProgramada BETWEEN :from AND :to) OR (c.fechaHoraProgramada < :from AND c.estado IN (:activeStates))')
             ->setParameter('sts', $this->getEntityManager()->getRepository(StatusRecord::class)->getActive())
             ->setParameter('from', $from)
             ->setParameter('to', $to)
-            ->setParameter('activeStates', $activeStates)
-            ->orderBy('c.fechaHoraProgramada', 'ASC')
-            ->getQuery()
-            ->getResult();
+            ->orderBy('c.fechaHoraProgramada', 'ASC');
+
+        if ($isToday) {
+            $qb->andWhere('(c.fechaHoraProgramada BETWEEN :from AND :to) OR (c.fechaHoraProgramada < :from AND c.estado IN (:activeStates))')
+               ->setParameter('activeStates', $activeStates);
+        } else {
+            $qb->andWhere('c.fechaHoraProgramada BETWEEN :from AND :to');
+        }
+
+        return $qb->getQuery()->getResult();
     }
 
     public function findActiveSurgeryInQuirofano(Quirofano $room, ?int $excludeCirugiaId = null): ?Cirugia
@@ -99,21 +106,86 @@ class CirugiaRepository extends ServiceEntityRepository
         return $qb->getQuery()->getResult();
     }
 
-    public function createDataTablesQueryBuilder(\Doctrine\ORM\QueryBuilder $qb, \DateTime $start, \DateTime $end, ?\App\Enum\CirugiaEstados $estado = null)
-    {
+    public function createDataTablesQueryBuilder(
+        \Doctrine\ORM\QueryBuilder $qb,
+        ?\DateTimeInterface $start,
+        ?\DateTimeInterface $end,
+        ?CirugiaEstados $estado = null
+    ): void {
         $qb->select('c')
-           ->from(\App\Entity\Cirugia::class, 'c')
-           ->where('c.status = :sts')
-           ->andWhere('c.fechaHoraProgramada >= :start')
-           ->andWhere('c.fechaHoraProgramada <= :end')
-           ->setParameter('sts', $this->getEntityManager()->getRepository(\App\Entity\StatusRecord::class)->getActive())
-           ->setParameter('start', $start->format('Y-m-d 00:00:00'))
-           ->setParameter('end', $end->format('Y-m-d 23:59:59'));
+            ->from(Cirugia::class, 'c')
+            ->where('c.status = :sts')
+            ->setParameter('sts', $this->getEntityManager()->getRepository(StatusRecord::class)->getActive());
+
+        if ($start !== null && $end !== null) {
+            $qb->andWhere('c.fechaHoraProgramada >= :start')
+                ->andWhere('c.fechaHoraProgramada <= :end')
+                ->setParameter('start', $start->format('Y-m-d 00:00:00'))
+                ->setParameter('end', $end->format('Y-m-d 23:59:59'));
+        }
 
         if ($estado !== null) {
             $qb->andWhere('c.estado = :estado')
-               ->setParameter('estado', $estado);
+                ->setParameter('estado', $estado);
         }
+    }
+
+    /**
+     * Conteo agregado por estado quirúrgico para KPIs y segmented bar en el período.
+     */
+    public function getHistoryCountsByPeriod(?\DateTimeInterface $from = null, ?\DateTimeInterface $to = null): array
+    {
+        $counts = [
+            'all' => 0,
+            'en_quirofano' => 0,
+            'cerradas' => 0,
+        ];
+        foreach (CirugiaEstados::cases() as $case) {
+            $counts[$case->value] = 0;
+        }
+
+        $activeStatus = $this->getEntityManager()->getRepository(StatusRecord::class)->getActive();
+
+        $qb = $this->createQueryBuilder('c')
+            ->select('c.estado AS estado, COUNT(c.id) AS total')
+            ->where('c.status = :sts')
+            ->groupBy('c.estado')
+            ->setParameter('sts', $activeStatus);
+
+        if ($from !== null && $to !== null) {
+            $qb->andWhere('c.fechaHoraProgramada >= :from')
+                ->andWhere('c.fechaHoraProgramada <= :to')
+                ->setParameter('from', $from->format('Y-m-d 00:00:00'))
+                ->setParameter('to', $to->format('Y-m-d 23:59:59'));
+        }
+
+        $activeKeys = [
+            CirugiaEstados::EN_SALA->value,
+            CirugiaEstados::PRE_OP->value,
+            CirugiaEstados::TRANS_OP->value,
+            CirugiaEstados::POST_OP->value,
+        ];
+        $closedKeys = [
+            CirugiaEstados::FINALIZADA->value,
+            CirugiaEstados::CANCELADA->value,
+        ];
+
+        foreach ($qb->getQuery()->getResult() as $row) {
+            $estado = $row['estado'];
+            $key = $estado instanceof CirugiaEstados ? $estado->value : (string) $estado;
+            $qty = (int) $row['total'];
+            if (array_key_exists($key, $counts)) {
+                $counts[$key] = $qty;
+            }
+            if (in_array($key, $activeKeys, true)) {
+                $counts['en_quirofano'] += $qty;
+            } elseif (in_array($key, $closedKeys, true)) {
+                $counts['cerradas'] += $qty;
+            }
+            $counts['all'] += $qty;
+        }
+
+        return $counts;
     }
 }
 

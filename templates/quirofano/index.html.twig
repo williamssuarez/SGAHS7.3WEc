@@ -1,98 +1,231 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Panel de Quirófanos{% endblock %}
+{% block title %}Salas de Quirófano{% endblock %}
 
 {% block titlewrap %}
-    Panel de Quirófanos
+    Salas de Quirófano
 {% endblock %}
 
 {% block breadcrumb %}
-    <li class="breadcrumb-item active" aria-current="page">Quirófanos</li>
+    <li class="breadcrumb-item active" aria-current="page">Salas de Quirófano</li>
 {% endblock %}
 
 {% block body %}
+<div class="apple-portal-container">
     {% for label, messages in app.flashes %}
+        {% set alertVariant = label == 'error' or label == 'danger' ? 'danger' : (label == 'warning' ? 'warning' : (label == 'info' ? 'info' : 'success')) %}
+        {% set alertIcon = alertVariant == 'success' ? 'bi-check-circle-fill' : (alertVariant == 'danger' ? 'bi-exclamation-octagon-fill' : (alertVariant == 'warning' ? 'bi-exclamation-triangle-fill' : 'bi-info-circle-fill')) %}
         {% for message in messages %}
-            <div class="alert alert-{{ label }} alert-dismissible fade show" role="alert">
-                <i class="bi bi-info-circle-fill me-2"></i> {{ message }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <div class="apple-alert apple-alert-{{ alertVariant }} alert-dismissible fade show mb-4" role="alert">
+                <i class="bi {{ alertIcon }}" aria-hidden="true"></i>
+                <div>{{ message }}</div>
+                <button type="button" class="btn-close apple-alert-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
             </div>
         {% endfor %}
     {% endfor %}
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2 class="text-dark fw-bold mb-0">Estado Actual de las Salas</h2>
-        <a href="{{ path('app_quirofano_new') }}" class="btn btn-primary shadow-sm">
-            <i class="bi bi-plus-lg"></i> Nuevo Quirófano
-        </a>
-    </div>
+    <div class="apple-table-card shadow-sm mb-4">
+        <div class="apple-table-header d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3 pb-3 mb-3 border-bottom border-secondary-subtle">
+            <div class="d-flex align-items-center gap-3 min-width-0">
+                <div class="apple-header-icon-badge" aria-hidden="true">
+                    <i class="bi bi-door-open-fill"></i>
+                </div>
+                <div class="min-width-0">
+                    <h2 class="apple-table-title h4 m-0">Estado Actual de las Salas</h2>
+                    <p class="apple-table-subtitle text-muted small m-0">
+                        <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
+                        Disponibilidad operativa en tiempo real, programación del día y mantenimiento
+                    </p>
+                </div>
+            </div>
 
-    <div class="row g-4">
-        {% for entity in entities %}
-            {% set stat = stats[entity.id] %}
-            
-            {# Determine the visual state of the room #}
-            {% set isMaintenance = (entity.estado == 'maintenance') %}
-            {% set inUse = stat.inUse %}
-            
-            {% set badgeClass = 'bg-success' %}
-            {% set badgeText = 'DISPONIBLE' %}
-            {% set borderClass = 'border-success' %}
-            
-            {% if isMaintenance %}
-                {% set badgeClass = 'bg-warning text-dark' %}
-                {% set badgeText = 'EN MANTENIMIENTO' %}
-                {% set borderClass = 'border-warning' %}
-            {% elseif inUse %}
-                {% set badgeClass = 'bg-danger' %}
-                {% set badgeText = 'EN USO' %}
-                {% set borderClass = 'border-danger' %}
-            {% endif %}
+            <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
+                <a href="{{ path('app_cirugia_agenda') }}"
+                   class="btn btn-outline-primary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+                   data-controller="apple-spring">
+                    <i class="bi bi-calendar-check" aria-hidden="true"></i>
+                    <span>Agenda Diaria</span>
+                </a>
+                <a href="{{ path('app_quirofano_new') }}"
+                   class="btn btn-primary apple-btn-primary rounded-pill px-4 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+                   data-controller="apple-spring">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                    <span>Nuevo Quirófano</span>
+                </a>
+            </div>
+        </div>
 
-            <div class="col-md-6 col-lg-4">
-                <div class="card h-100 shadow-sm border-0 border-top border-4 {{ borderClass }}">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-start mb-3">
-                            <h4 class="card-title fw-bold mb-0">
-                                <i class="bi bi-door-open-fill text-secondary me-1"></i> {{ entity.nombre }}
-                            </h4>
-                            <span class="badge {{ badgeClass }} px-2 py-1">{{ badgeText }}</span>
-                        </div>
-                        
-                        <div class="mb-4">
-                            <div class="d-flex align-items-center mb-2">
-                                <div class="bg-light rounded p-2 me-3 text-center" style="width: 50px;">
-                                    <h5 class="mb-0 fw-bold text-primary">{{ stat.countToday }}</h5>
-                                </div>
-                                <div>
-                                    <span class="d-block fw-bold">Cirugías para hoy</span>
-                                    <small class="text-muted">Total programado</small>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="d-flex gap-2 mt-auto">
-                            <a class="btn btn-outline-primary btn-sm flex-fill" href="{{ path('app_quirofano_show', {'id': entity.id}) }}">
-                                <i class="bi bi-clipboard-data"></i> Ver Panel
-                            </a>
-                            <a class="btn btn-outline-secondary btn-sm" href="{{ path('app_quirofano_edit', {'id': entity.id}) }}">
-                                <i class="bi bi-gear-fill"></i>
-                            </a>
-                        </div>
+        <div class="apple-citas-kpis mb-4" aria-label="Resumen operativo de quirófanos">
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--blue" aria-hidden="true">
+                    <i class="bi bi-hospital-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Salas Activas</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ kpis.total }}</span>
+                        <span class="apple-metric-tile__unit">registradas</span>
                     </div>
                 </div>
             </div>
-        {% else %}
-            <div class="col-12">
-                <div class="alert alert-light text-center py-5 shadow-sm">
-                    <i class="bi bi-door-closed display-4 text-muted mb-3 d-block"></i>
-                    <h4>No hay quirófanos registrados</h4>
-                    <p class="text-muted">Comienza agregando tu primera sala quirúrgica.</p>
-                    <a href="{{ path('app_quirofano_new') }}" class="btn btn-primary mt-2">
-                        Registrar Quirófano
-                    </a>
+
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--green" aria-hidden="true">
+                    <i class="bi bi-check-circle-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Disponibles</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ kpis.available }}</span>
+                        <span class="apple-metric-tile__unit">listas</span>
+                    </div>
                 </div>
             </div>
-        {% endfor %}
+
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--red" aria-hidden="true">
+                    <i class="bi bi-activity"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">En Uso</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ kpis.inUse }}</span>
+                        <span class="apple-metric-tile__unit">ocupadas</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--amber" aria-hidden="true">
+                    <i class="bi bi-wrench-adjustable"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Mantenimiento</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ kpis.maintenance }}</span>
+                        <span class="apple-metric-tile__unit">pausadas</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% if entities is not empty %}
+            <div class="row g-3">
+                {% for entity in entities %}
+                    {% set stat = stats[entity.id]|default({'countToday': 0, 'inUse': false, 'nextSurgery': null, 'canDelete': true}) %}
+                    {% set isMaintenance = (entity.estado == 'maintenance') %}
+                    {% set inUse = stat.inUse %}
+
+                    {% set pillClass = 'text-bg-success' %}
+                    {% set pillIcon = 'bi-check-circle-fill' %}
+                    {% set pillLabel = 'Disponible' %}
+
+                    {% if isMaintenance %}
+                        {% set pillClass = 'text-bg-warning' %}
+                        {% set pillIcon = 'bi-wrench-adjustable' %}
+                        {% set pillLabel = 'Mantenimiento' %}
+                    {% elseif inUse %}
+                        {% set pillClass = 'text-bg-danger' %}
+                        {% set pillIcon = 'bi-activity' %}
+                        {% set pillLabel = 'En Uso' %}
+                    {% endif %}
+
+                    <div class="col-12 col-md-6 col-xl-4">
+                        <article class="apple-detail-surface h-100 d-flex flex-column mb-0">
+                            <div class="apple-detail-surface__header">
+                                <div class="apple-detail-surface__title">
+                                    <i class="bi bi-door-open-fill text-primary" aria-hidden="true"></i>
+                                    <span class="text-break">{{ entity.nombre }}</span>
+                                    <span class="text-muted small fw-normal">#{{ entity.id }}</span>
+                                </div>
+                                <span class="apple-role-pill {{ pillClass }}">
+                                    <i class="bi {{ pillIcon }}" aria-hidden="true"></i>
+                                    <span>{{ pillLabel }}</span>
+                                </span>
+                            </div>
+
+                            <div class="apple-metric-tiles mb-3">
+                                <div class="apple-metric-tile">
+                                    <span class="apple-tile-icon apple-tile-icon--blue" aria-hidden="true">
+                                        <i class="bi bi-calendar-event-fill"></i>
+                                    </span>
+                                    <div class="apple-metric-tile__content">
+                                        <span class="apple-metric-tile__label">Cirugías Hoy</span>
+                                        <div class="apple-metric-tile__value apple-tabular-nums">
+                                            <span>{{ stat.countToday }}</span>
+                                            <span class="apple-metric-tile__unit">{{ stat.countToday == 1 ? 'intervención' : 'intervenciones' }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="apple-metric-tile">
+                                    <span class="apple-tile-icon {{ stat.nextSurgery ? 'apple-tile-icon--cyan' : 'apple-tile-icon--green' }}" aria-hidden="true">
+                                        <i class="bi {{ stat.nextSurgery ? 'bi-clock-fill' : 'bi-calendar2-check' }}"></i>
+                                    </span>
+                                    <div class="apple-metric-tile__content">
+                                        <span class="apple-metric-tile__label">{{ inUse ? 'En Pabellón' : 'Próxima Cita' }}</span>
+                                        {% if stat.nextSurgery %}
+                                            <div class="apple-metric-tile__value apple-tabular-nums">
+                                                <span>{{ stat.nextSurgery.fechaHoraProgramada|date('h:i A') }}</span>
+                                            </div>
+                                            <span class="d-block small text-secondary text-truncate" title="{{ stat.nextSurgery.procedimientoPropuesto }}">
+                                                {{ stat.nextSurgery.procedimientoPropuesto|default('Cirugía programada') }}
+                                            </span>
+                                        {% else %}
+                                            <div class="apple-metric-tile__value">
+                                                <span class="apple-metric-tile__unit">Sin pendientes</span>
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="apple-detail-surface__footer mt-auto justify-content-between">
+                                <a class="btn btn-sm btn-primary apple-btn-primary rounded-pill px-3 d-inline-flex align-items-center gap-1 fw-semibold"
+                                   href="{{ path('app_quirofano_show', {'id': entity.id}) }}"
+                                   data-controller="apple-spring">
+                                    <i class="bi bi-clipboard-data" aria-hidden="true"></i>
+                                    <span>Ver Panel</span>
+                                </a>
+
+                                <div class="d-flex align-items-center gap-2 ms-auto">
+                                    <a class="btn btn-sm btn-outline-secondary rounded-pill px-3 d-inline-flex align-items-center gap-1 fw-semibold"
+                                       href="{{ path('app_quirofano_edit', {'id': entity.id}) }}"
+                                       title="Editar quirófano"
+                                       data-controller="apple-spring">
+                                        <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                                        <span>Editar</span>
+                                    </a>
+
+                                    {% if stat.canDelete %}
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-danger rounded-pill px-2 d-inline-flex align-items-center justify-content-center"
+                                                onclick="softDeleteRecord('{{ path('app_quirofano_delete', {'id': entity.id}) }}', '{{ csrf_token('delete' ~ entity.id) }}')"
+                                                title="Eliminar quirófano"
+                                                aria-label="Eliminar {{ entity.nombre }}"
+                                                data-controller="apple-spring">
+                                            <i class="bi bi-trash3" aria-hidden="true"></i>
+                                        </button>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </article>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="apple-detail-surface text-center py-5">
+                <i class="bi bi-door-closed display-4 text-secondary mb-3 d-block opacity-75" aria-hidden="true"></i>
+                <h4 class="fw-bold mb-1">No hay quirófanos registrados</h4>
+                <p class="text-secondary mb-3">Comienza agregando tu primera sala quirúrgica para programar cirugías.</p>
+                <a href="{{ path('app_quirofano_new') }}"
+                   class="btn btn-primary apple-btn-primary rounded-pill px-4 py-2 d-inline-flex align-items-center gap-2"
+                   data-controller="apple-spring">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                    <span>Registrar Quirófano</span>
+                </a>
+            </div>
+        {% endif %}
     </div>
+</div>
 {% endblock %}

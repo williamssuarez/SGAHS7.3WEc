@@ -1,58 +1,91 @@
 {% extends 'base.html.twig' %}
 
+{% set pac = entity.hospitalizacion.paciente %}
+
 {% block title %}Registrar Visitante{% endblock %}
 
+{% block titlewrap %}
+    Registrar Visitante
+{% endblock %}
+
+{% block breadcrumb %}
+    <li class="breadcrumb-item"><a href="{{ path('app_visita_hospitalaria_index') }}">Visitas</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Nuevo Pase</li>
+{% endblock %}
+
 {% block body %}
-    <div class="container-fluid px-4 mt-3">
-        <h2 class="mb-4 fw-bold text-dark">Registrar Visitante</h2>
+<div class="apple-portal-container">
+    <div class="apple-table-card shadow-sm mb-4">
+        <div class="apple-table-header d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3 pb-3 mb-4 border-bottom border-secondary-subtle">
+            <div class="d-flex align-items-center gap-3 min-width-0">
+                <div class="apple-header-icon-badge" aria-hidden="true">
+                    <i class="bi bi-person-plus-fill"></i>
+                </div>
+                <div class="min-width-0">
+                    <h2 class="apple-table-title h4 m-0">Emitir Pase de Visitante</h2>
+                    <p class="apple-table-subtitle text-muted small m-0">
+                        Registro verificado contra política médica y horario vigente del área
+                    </p>
+                </div>
+            </div>
 
-        <div class="row">
-            <div class="col-md-5">
-                <div class="card shadow-sm border-top border-primary border-4 mb-4">
-                    <div class="card-header bg-white">
-                        <h5 class="mb-0 fw-bold"><i class="bi bi-person-lines-fill text-primary"></i> Datos del Paciente a Visitar</h5>
+            <a href="{{ path('app_visita_hospitalaria_index') }}"
+               class="btn btn-outline-secondary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+               data-controller="apple-spring">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                <span>Volver a Visitas</span>
+            </a>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-5">
+                <div class="apple-detail-surface h-100 mb-0">
+                    <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+                        <i class="bi bi-person-lines-fill text-primary" aria-hidden="true"></i>
+                        <span>Paciente a Visitar</span>
+                    </h5>
+
+                    <div class="mb-3 pb-3 border-bottom border-secondary-subtle">
+                        <h6 class="fw-bold mb-1 fs-5">{{ pac.nombre }} {{ pac.apellido }}</h6>
+                        <span class="text-muted small apple-tabular-nums">
+                            {{ pac.tipoDocumento }}-{{ pac.cedula|number_format(0, ',', '.') }}
+                        </span>
                     </div>
-                    <div class="card-body">
-                        <div class="d-flex align-items-center mb-3">
-                            <div class="me-3">
-                                <div class="bg-light rounded-circle d-flex align-items-center justify-content-center border" style="width: 60px; height: 60px;">
-                                    <i class="bi bi-person-fill text-secondary fs-3"></i>
+
+                    <div class="d-grid gap-3">
+                        <div>
+                            <span class="apple-metric-tile__label text-uppercase fw-semibold">Ubicación en Planta</span>
+                            {% if entity.hospitalizacion.camaActual %}
+                                <div class="fw-semibold">
+                                    {{ entity.hospitalizacion.camaActual.habitacion.area.nombre }} ·
+                                    {{ entity.hospitalizacion.camaActual.habitacion.nombre }}
                                 </div>
-                            </div>
-                            <div>
-                                <h5 class="mb-1 fw-bold">{{ entity.hospitalizacion.paciente.nombre }} {{ entity.hospitalizacion.paciente.apellido }}</h5>
-                                <p class="mb-0 text-muted">{{ entity.hospitalizacion.paciente.tipoDocumento }} - {{ entity.hospitalizacion.paciente.cedula|number_format(0, ',', '.') }}</p>
-                            </div>
-                        </div>
-
-                        <hr>
-
-                        <div class="mb-2">
-                            <strong><i class="bi bi-geo-alt-fill text-danger"></i> Ubicación:</strong><br>
-                            {{ entity.hospitalizacion.camaActual.habitacion.area.nombre }} - Habitación {{ entity.hospitalizacion.camaActual.habitacion.nombre }}
-                        </div>
-                        <div class="mb-2">
-                            <strong><i class="bi bi-hospital text-info"></i> Cama:</strong><br>
-                            <span class="badge bg-info text-dark fs-6">{{ entity.hospitalizacion.camaActual.codigo }}</span>
-                        </div>
-                        <div class="mb-2">
-                            <strong><i class="bi bi-person-badge text-success"></i> Médico Tratante:</strong><br>
-                            {% if entity.hospitalizacion.medicoTratante %}
-                                Dr(a). {{ entity.hospitalizacion.medicoTratante.internalProfile.nombre }} {{ entity.hospitalizacion.medicoTratante.internalProfile.apellido }}
+                                <span class="badge rounded-pill text-bg-info bg-opacity-25 text-body apple-tabular-nums mt-1">
+                                    Cama {{ entity.hospitalizacion.camaActual.codigo }}
+                                </span>
                             {% else %}
-                                <span class="text-muted fst-italic">Sin asignar</span>
+                                <div class="text-muted fst-italic">Sin cama asignada</div>
                             {% endif %}
+                        </div>
+
+                        <div>
+                            <span class="apple-metric-tile__label text-uppercase fw-semibold">Médico Tratante</span>
+                            <div class="fw-medium">
+                                {% if entity.hospitalizacion.medicoTratante %}
+                                    Dr(a). {{ entity.hospitalizacion.medicoTratante.internalProfile.nombre }} {{ entity.hospitalizacion.medicoTratante.internalProfile.apellido }}
+                                {% else %}
+                                    <span class="text-muted fst-italic">Sin asignar</span>
+                                {% endif %}
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <div class="col-md-7">
-                <div class="card shadow-sm border-0 mb-4">
-                    {{ include('visita_hospitalaria/_form.html.twig') }}
-                </div>
+            <div class="col-lg-7">
+                {{ include('visita_hospitalaria/_form.html.twig') }}
             </div>
         </div>
     </div>
+</div>
 {% endblock %}
-

@@ -1,9 +1,10 @@
 {{ form_start(form, {'attr': {'id': 'edit-patient-form'}}) }}
-<div class="mb-4 text-start">
-    <div class="alert alert-info text-sm">
-        <i class="bi bi-info-circle"></i> Ingrese una descripcion del paciente.
+<div class="mb-3 text-start">
+    <div class="apple-alert apple-alert-info mb-3" role="note">
+        <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+        <div>Ingrese una descripción clara para identificar al paciente temporalmente.</div>
     </div>
-    {{ form_label(form.pacienteTemporal, null, {'label_attr': {'class': 'fw-bold mb-2'}}) }}
+    {{ form_label(form.pacienteTemporal, null, {'label_attr': {'class': 'form-label fw-semibold mb-2'}}) }}
     {{ form_widget(form.pacienteTemporal) }}
 </div>
 {{ form_end(form) }}

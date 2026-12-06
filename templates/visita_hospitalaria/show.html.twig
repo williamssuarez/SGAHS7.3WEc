@@ -1,58 +1,147 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}VisitaHospitalaria{% endblock %}
+{% set docVal = visita_hospitalarium.identificacionVisitante %}
+{% set pac = visita_hospitalarium.hospitalizacion.paciente %}
+
+{% block title %}Pase de Visita #{{ visita_hospitalarium.id }}{% endblock %}
+
+{% block titlewrap %}
+    Detalle de Visita Hospitalaria
+{% endblock %}
+
+{% block breadcrumb %}
+    <li class="breadcrumb-item"><a href="{{ path('app_visita_hospitalaria_index') }}">Visitas</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Visita #{{ visita_hospitalarium.id }}</li>
+{% endblock %}
 
 {% block body %}
-    <h1>VisitaHospitalaria</h1>
+<div class="apple-portal-container">
+    {% for label, messages in app.flashes %}
+        {% set alertVariant = label == 'error' ? 'danger' : label %}
+        {% set alertIcon = alertVariant == 'success' ? 'bi-check-circle-fill' : (alertVariant == 'danger' ? 'bi-exclamation-octagon-fill' : (alertVariant == 'warning' ? 'bi-exclamation-triangle-fill' : 'bi-info-circle-fill')) %}
+        {% for message in messages %}
+            <div class="apple-alert apple-alert-{{ alertVariant }} alert-dismissible fade show mb-4" role="alert">
+                <i class="bi {{ alertIcon }}" aria-hidden="true"></i>
+                <div class="flex-grow-1">{{ message }}</div>
+                <button type="button" class="btn-close apple-alert-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+            </div>
+        {% endfor %}
+    {% endfor %}
 
-    <table class="table">
-        <tbody>
-            <tr>
-                <th>Id</th>
-                <td>{{ visita_hospitalarium.id }}</td>
-            </tr>
-            <tr>
-                <th>NombreVisitante</th>
-                <td>{{ visita_hospitalarium.nombreVisitante }}</td>
-            </tr>
-            <tr>
-                <th>Parentesco</th>
-                <td>{{ visita_hospitalarium.parentesco }}</td>
-            </tr>
-            <tr>
-                <th>FechaHoraEntrada</th>
-                <td>{{ visita_hospitalarium.fechaHoraEntrada ? visita_hospitalarium.fechaHoraEntrada|date('Y-m-d H:i:s') : '' }}</td>
-            </tr>
-            <tr>
-                <th>FechaHoraSalida</th>
-                <td>{{ visita_hospitalarium.fechaHoraSalida ? visita_hospitalarium.fechaHoraSalida|date('Y-m-d H:i:s') : '' }}</td>
-            </tr>
-            <tr>
-                <th>Estado</th>
-                <td>{{ visita_hospitalarium.estado }}</td>
-            </tr>
-            <tr>
-                <th>UidCreate</th>
-                <td>{{ visita_hospitalarium.uidCreate }}</td>
-            </tr>
-            <tr>
-                <th>UidUpdate</th>
-                <td>{{ visita_hospitalarium.uidUpdate }}</td>
-            </tr>
-            <tr>
-                <th>Created</th>
-                <td>{{ visita_hospitalarium.created ? visita_hospitalarium.created|date('Y-m-d H:i:s') : '' }}</td>
-            </tr>
-            <tr>
-                <th>Updated</th>
-                <td>{{ visita_hospitalarium.updated ? visita_hospitalarium.updated|date('Y-m-d H:i:s') : '' }}</td>
-            </tr>
-        </tbody>
-    </table>
+    <div class="apple-card p-3 p-md-4 mb-4">
+        <div class="d-flex flex-column flex-lg-row justify-content-between align-items-start align-items-lg-center gap-3 pb-3 mb-3 border-bottom border-secondary-subtle">
+            <div class="d-flex align-items-center gap-3 min-width-0">
+                <div class="apple-header-icon-badge" aria-hidden="true">
+                    <i class="bi bi-person-badge"></i>
+                </div>
+                <div class="min-width-0">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                        <h2 class="apple-table-title h4 m-0">{{ visita_hospitalarium.nombreVisitante }}</h2>
+                        {% if visita_hospitalarium.estado == 'ACTIVA' %}
+                            <span class="badge rounded-pill text-bg-success">
+                                <i class="bi bi-person-check me-1" aria-hidden="true"></i>Activa en Planta
+                            </span>
+                        {% else %}
+                            <span class="badge rounded-pill text-bg-secondary">
+                                <i class="bi bi-check-all me-1" aria-hidden="true"></i>Finalizada
+                            </span>
+                        {% endif %}
+                    </div>
+                    <div class="apple-chip-group mt-1">
+                        <span class="apple-chip chip-primary apple-tabular-nums">
+                            <i class="bi bi-person-vcard" aria-hidden="true"></i>
+                            CI: {{ docVal matches '/^\\d+$/' ? docVal|number_format(0, ',', '.') : docVal }}
+                        </span>
+                        <span class="apple-chip">
+                            <i class="bi bi-people" aria-hidden="true"></i>
+                            {{ visita_hospitalarium.parentesco }}
+                        </span>
+                    </div>
+                </div>
+            </div>
 
-    <a href="{{ path('app_visita_hospitalaria_index') }}">back to list</a>
+            <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
+                <a href="{{ path('app_visita_hospitalaria_index') }}"
+                   class="btn btn-outline-secondary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+                   data-controller="apple-spring">
+                    <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                    <span>Volver</span>
+                </a>
 
-    <a href="{{ path('app_visita_hospitalaria_edit', {'id': visita_hospitalarium.id}) }}">edit</a>
+                <a href="{{ path('app_visita_hospitalaria_edit', {'id': visita_hospitalarium.id}) }}"
+                   class="btn btn-outline-primary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+                   data-controller="apple-spring">
+                    <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                    <span>Editar</span>
+                </a>
 
-    {{ include('visita_hospitalaria/_delete_form.html.twig') }}
+                {% if visita_hospitalarium.estado == 'ACTIVA' %}
+                    <form action="{{ path('app_visitas_marcar_salida', {'id': visita_hospitalarium.id}) }}"
+                          method="POST"
+                          class="d-inline"
+                          data-controller="confirm-finalizar"
+                          data-action="submit->confirm-finalizar#confirm"
+                          data-confirm-finalizar-title-value="¿Marcar Salida?"
+                          data-confirm-finalizar-text-value="¿Desea registrar la salida de '{{ visita_hospitalarium.nombreVisitante }}'?"
+                          data-confirm-finalizar-confirm-button-text-value="Sí, Marcar Salida">
+                        <input type="hidden" name="_token" value="{{ csrf_token('checkout' ~ visita_hospitalarium.id) }}">
+                        <button type="submit"
+                                class="btn btn-danger rounded-pill px-4 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+                                data-controller="apple-spring">
+                            <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                            <span>Marcar Salida</span>
+                        </button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="apple-consulta-context-grid mb-3">
+            <div class="apple-consulta-context-item">
+                <span class="apple-consulta-context-label">Paciente Visitado</span>
+                <span class="apple-consulta-context-val">
+                    {{ pac.nombre }} {{ pac.apellido }}
+                    <span class="text-secondary fw-normal d-block small apple-tabular-nums">
+                        {{ pac.tipoDocumento }}-{{ pac.cedula|number_format(0, ',', '.') }}
+                    </span>
+                </span>
+            </div>
+
+            <div class="apple-consulta-context-item">
+                <span class="apple-consulta-context-label">Ubicación en Planta</span>
+                <span class="apple-consulta-context-val apple-tabular-nums">
+                    {% if visita_hospitalarium.hospitalizacion.camaActual %}
+                        {{ visita_hospitalarium.hospitalizacion.camaActual.habitacion.area.nombre }} ·
+                        {{ visita_hospitalarium.hospitalizacion.camaActual.habitacion.nombre }}
+                        <span class="text-secondary fw-normal small">(Cama {{ visita_hospitalarium.hospitalizacion.camaActual.codigo }})</span>
+                    {% else %}
+                        <span class="text-secondary fw-normal">Sin cama asignada</span>
+                    {% endif %}
+                </span>
+            </div>
+
+            <div class="apple-consulta-context-item">
+                <span class="apple-consulta-context-label">Registro de Entrada / Salida</span>
+                <span class="apple-consulta-context-val apple-tabular-nums">
+                    Entrada: {{ visita_hospitalarium.fechaHoraEntrada ? visita_hospitalarium.fechaHoraEntrada|date('d/m/Y h:i A') : '--' }}
+                    <span class="text-secondary fw-normal d-block small">
+                        Salida: {{ visita_hospitalarium.fechaHoraSalida ? visita_hospitalarium.fechaHoraSalida|date('d/m/Y h:i A') : 'En planta' }}
+                    </span>
+                </span>
+            </div>
+        </div>
+
+        <div class="apple-detail-surface d-flex flex-wrap justify-content-between align-items-center gap-3 mb-0">
+            <div class="small text-muted">
+                Registrado por <strong>{{ visita_hospitalarium.uidCreate|public_username }}</strong>
+                {% if visita_hospitalarium.created %}
+                    el {{ visita_hospitalarium.created|date('d/m/Y h:i A') }}
+                {% endif %}
+            </div>
+            <div>
+                {{ include('visita_hospitalaria/_delete_form.html.twig') }}
+            </div>
+        </div>
+    </div>
+</div>
 {% endblock %}

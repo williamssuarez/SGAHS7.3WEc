@@ -233,8 +233,9 @@ $(document).ready(function () {
         }, 100);
     }
 
-    // 1. Window resize & orientation change
+    // 1. Window resize, orientation change & Bootstrap tabs/collapse
     $(window).on('resize orientationchange', recalcAllDataTables);
+    $(document).on('shown.bs.tab shown.bs.collapse', recalcAllDataTables);
 
     // 2. AdminLTE 4 Sidebar collapse / expand events and button clicks
     $(document).on('collapsed.lte.sidebar expanded.lte.sidebar', function () {
@@ -303,21 +304,35 @@ $(document).ready(function () {
         });
     }
 
-    //Select 2 with ajax search
-    initSelect2($('.ajaxSrchSelect'), {
-        ajax: {
-            url: '/paciente/autocomplete-paciente',
-            dataType: 'json',
-            delay: 250,
-            data: function (params) {
-                return { q: params.term };
+    //Select 2 with ajax search (supports per-element data-ajax-url, data-scope, data-min-input, data-allow-clear)
+    $('.ajaxSrchSelect').each(function() {
+        let $el = $(this);
+        let ajaxUrl = $el.data('ajax-url') || '/paciente/autocomplete-paciente';
+        let minInputAttr = $el.data('min-input');
+        let minInput = minInputAttr !== undefined ? parseInt(minInputAttr, 10) : 3;
+        let allowClear = Boolean($el.data('allow-clear'));
+
+        initSelect2($el, {
+            ajax: {
+                url: ajaxUrl,
+                dataType: 'json',
+                delay: 250,
+                data: function (params) {
+                    const query = { q: params.term };
+                    const scope = $el.data('scope');
+                    if (scope) {
+                        query.scope = scope;
+                    }
+                    return query;
+                },
+                processResults: function (data) {
+                    return { results: data.results || [] };
+                },
+                cache: true
             },
-            processResults: function (data) {
-                return { results: data.results };
-            },
-            cache: true
-        },
-        minimumInputLength: 3
+            minimumInputLength: Number.isFinite(minInput) ? minInput : 3,
+            allowClear: allowClear
+        });
     });
 
     //Select 2 with search
@@ -325,6 +340,115 @@ $(document).ready(function () {
 
     //Select 2 without search
     initSelect2($('.noSrchSelect'), { minimumResultsForSearch: Infinity });
+
+    // Fix global cross-browser (Chromium/Brave/Chrome/Edge/Firefox/Safari):
+    // En Chromium moderno, hacer clic en <label for="..."> o <label><select>...</label>
+    // dispara la activación nativa sobre el <select class="select2-hidden-accessible">,
+    // abriendo el menú nativo sin estilos del SO en lugar del widget Select2.
+    if (!window.__sgahsSelect2LabelInterceptorBound) {
+        window.__sgahsSelect2LabelInterceptorBound = true;
+
+        const resolveSelect2FromLabel = (label) => {
+            if (!label) return null;
+            let target = null;
+            const forId = label.getAttribute('for');
+            if (forId) {
+                const scope = label.closest('form, .modal, .swal2-container');
+                const esc = (typeof CSS !== 'undefined' && typeof CSS.escape === 'function')
+                    ? CSS.escape(forId)
+                    : forId;
+                try {
+                    target = (scope ? scope.querySelector(`#${esc}`) : null) || document.getElementById(forId);
+                } catch (err) {
+                    target = document.getElementById(forId);
+                }
+            } else {
+                target = label.querySelector('select.select2-hidden-accessible');
+            }
+            if (!target || target.tagName !== 'SELECT' || !target.classList.contains('select2-hidden-accessible')) {
+                return null;
+            }
+            return target;
+        };
+
+        let select2LabelPending = null;
+
+        document.addEventListener('mousedown', (e) => {
+            if (e.button !== 0) {
+                select2LabelPending = null;
+                return;
+            }
+            const label = e.target.closest('label');
+            if (!label || e.target.closest('.select2-container, .select2-dropdown')) {
+                select2LabelPending = null;
+                return;
+            }
+            const target = resolveSelect2FromLabel(label);
+            if (!target) {
+                select2LabelPending = null;
+                return;
+            }
+            const $target = $(target);
+            const s2 = $target.data('select2');
+            select2LabelPending = {
+                target,
+                wasOpen: Boolean(
+                    s2 && typeof s2.isOpen === 'function'
+                        ? s2.isOpen()
+                        : $target.next('.select2-container').hasClass('select2-container--open')
+                )
+            };
+        }, true);
+
+        document.addEventListener('click', (e) => {
+            const directSelect = e.target.closest('select.select2-hidden-accessible');
+            if (directSelect) {
+                e.preventDefault();
+                e.stopPropagation();
+                if (!directSelect.disabled && !directSelect.closest('fieldset[disabled]')) {
+                    const $sel = $(directSelect);
+                    const s2 = $sel.data('select2');
+                    if (s2 && typeof s2.isOpen === 'function' && s2.isOpen()) {
+                        $sel.select2('close');
+                    } else {
+                        $sel.next('.select2-container').find('.select2-selection').trigger('focus');
+                        $sel.select2('open');
+                    }
+                }
+                return;
+            }
+
+            const label = e.target.closest('label');
+            if (!label) return;
+            const target = resolveSelect2FromLabel(label);
+            if (!target) return;
+
+            // Cancelar siempre la activación nativa del <select> manteniendo el atributo for/id accesible
+            e.preventDefault();
+
+            if (e.target.closest('.select2-container, .select2-dropdown')) {
+                select2LabelPending = null;
+                return;
+            }
+
+            const pending = select2LabelPending && select2LabelPending.target === target
+                ? select2LabelPending
+                : null;
+            select2LabelPending = null;
+
+            if (target.disabled || target.closest('fieldset[disabled]')) {
+                return;
+            }
+
+            const $target = $(target);
+            if (pending && pending.wasOpen) {
+                $target.select2('close');
+            } else {
+                $target.next('.select2-container').find('.select2-selection').trigger('focus');
+                $target.select2('open');
+            }
+        }, true);
+    }
 
     //make inputs number only
     $('.number-only').on('keypress keyup blur', function (e) {

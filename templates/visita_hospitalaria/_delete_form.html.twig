@@ -1,5 +1,16 @@
-<form method="post" action="{{ path('app_visita_hospitalaria_delete', {'id': visita_hospitalarium.id}) }}" data-controller="confirm-finalizar" data-action="submit->confirm-finalizar#confirm" data-confirm-finalizar-title-value="¿Eliminar Visita?" data-confirm-finalizar-text-value="Esta acción no se puede deshacer y borrará la visita del historial." data-confirm-finalizar-confirm-button-text-value="Sí, eliminar">
+<form method="post"
+      action="{{ path('app_visita_hospitalaria_delete', {'id': visita_hospitalarium.id}) }}"
+      class="d-inline"
+      data-controller="confirm-finalizar"
+      data-action="submit->confirm-finalizar#confirm"
+      data-confirm-finalizar-title-value="¿Eliminar Visita?"
+      data-confirm-finalizar-text-value="Esta acción anulará el registro de visita del historial."
+      data-confirm-finalizar-confirm-button-text-value="Sí, Eliminar">
     <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ visita_hospitalarium.id) }}">
-    <button class="btn btn-outline-danger w-100"><i class="bi bi-trash"></i> Eliminar Registro</button>
+    <button type="submit"
+            class="btn btn-outline-danger rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+            data-controller="apple-spring">
+        <i class="bi bi-trash" aria-hidden="true"></i>
+        <span>Eliminar Registro</span>
+    </button>
 </form>
-

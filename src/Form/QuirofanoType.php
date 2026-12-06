@@ -3,8 +3,6 @@
 namespace App\Form;
 
 use App\Entity\Quirofano;
-use App\Entity\StatusRecord;
-use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -20,30 +18,31 @@ class QuirofanoType extends AbstractType
             ->add('nombre', TextType::class, [
                 'label' => 'Nombre del Quirófano',
                 'label_attr' => [
-                    'class' => 'form-label fw-bold'
+                    'class' => 'form-label fw-semibold',
                 ],
                 'attr' => [
                     'class' => 'form-control',
-                    'placeholder' => 'Ej: Quirófano 1'
+                    'placeholder' => 'Ej: Quirófano 1',
+                    'autocomplete' => 'off',
                 ],
                 'constraints' => [
                     new NotBlank(message: 'Debe ingresar un nombre'),
-                ]
+                ],
             ])
             ->add('estado', ChoiceType::class, [
                 'label' => 'Estado Operativo',
                 'label_attr' => [
-                    'class' => 'form-label fw-bold'
+                    'class' => 'form-label fw-semibold',
                 ],
                 'choices' => [
                     'Disponible' => 'available',
                     'En Mantenimiento' => 'maintenance',
                 ],
                 'attr' => [
-                    'class' => 'form-select noSrchSelect'
+                    'class' => 'form-select noSrchSelect w-100',
+                    'data-width' => '100%',
                 ],
-            ])
-        ;
+            ]);
     }
 
     public function configureOptions(OptionsResolver $resolver): void

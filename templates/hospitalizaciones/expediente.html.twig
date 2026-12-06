@@ -1,570 +1,417 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Expediente - {{ entity.paciente.nombre }}{% endblock %}
+{% set pacNombre = entity.paciente.nombre ~ ' ' ~ entity.paciente.apellido %}
+{% set isDischarged = entity.estado.value == 'discharged' %}
+{% set diasEstancia = date('now').diff(entity.fechaIngreso).days + 1 %}
+{% set evolucionesCount = entity.evolucionHospitalarias|length %}
+{% set indicacionesActivas = entity.indicacionMedicas|filter(i => i.estado.value == 'active') %}
+{% set indicacionesInactivas = entity.indicacionMedicas|filter(i => i.estado.value != 'active') %}
+{% set vitalsCount = entity.signosVitalesHospitalarios|length %}
+
+{% block title %}Expediente · {{ pacNombre }}{% endblock %}
 
 {% block titlewrap %}
-    Hospitalizaciones - Expediente
+    Expediente de Hospitalización
 {% endblock %}
 
 {% block breadcrumb %}
-    <li class="breadcrumb-item active" aria-current="page">Hospitalizaciones</li>
+    <li class="breadcrumb-item"><a href="{{ path('app_hospitalizacion_en_curso') }}">Hospitalizaciones</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Expediente #{{ entity.id }}</li>
 {% endblock %}
 
 {% block body %}
+<div class="apple-portal-container"{% if not isDischarged and is_granted('ROLE_NURSE') %} data-controller="assign-doctor"{% endif %}>
     {% for label, messages in app.flashes %}
+        {% set alertVariant = label == 'error' ? 'danger' : label %}
+        {% set alertIcon = alertVariant == 'success' ? 'bi-check-circle-fill' : (alertVariant == 'danger' ? 'bi-exclamation-octagon-fill' : (alertVariant == 'warning' ? 'bi-exclamation-triangle-fill' : 'bi-info-circle-fill')) %}
         {% for message in messages %}
-            <div class="alert alert-{{ label }} alert-dismissible fade show" role="alert">
-                <i class="bi bi-info-circle-fill me-2"></i> {{ message }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <div class="apple-alert apple-alert-{{ alertVariant }} alert-dismissible fade show mb-4" role="alert">
+                <i class="bi {{ alertIcon }}" aria-hidden="true"></i>
+                <div class="flex-grow-1">{{ message }}</div>
+                <button type="button" class="btn-close apple-alert-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
             </div>
         {% endfor %}
     {% endfor %}
-    <div class="container-fluid px-0">
 
-        {# 1. THE PATIENT HEADER: Permanent Identity & Location #}
-        <div class="card shadow-sm mb-4 border-top border-primary border-3" data-controller="assign-doctor">
-            <div class="card-body d-flex flex-column flex-md-row justify-content-between align-items-md-center">
-                <div class="mb-3 mb-md-0">
-                    <h2 class="mb-1 text-dark fw-bold">
-                        {{ entity.paciente.nombre }} {{ entity.paciente.apellido }}
-                        <a class="btn btn-outline-primary btn-sm" target="_blank" href="{{ path('app_paciente_show', { 'id': entity.paciente.id }) }}">
-                            <i class="fa-solid fa-address-book"></i> Perfil Completo
-                        </a>
-                    </h2>
-                    <div class="text-muted fs-6 mt-2">
-                    <span class="me-3">
-                        <i class="bi bi-geo-alt-fill text-primary"></i>
-                        <strong>Ubicación:</strong>
-                        {{ entity.camaActual.habitacion.area.nombre }} -
-                        {{ entity.camaActual.habitacion.nombre }} (Cama {{ entity.camaActual.codigo }})
-                    </span>
-                        <span class="me-3">
-                        <i class="bi bi-calendar-check text-warning"></i>
-                        <strong>Ingreso:</strong> {{ entity.fechaIngreso|date('d/m/Y') }}
-                        <span class="badge bg-light text-dark border">
-                            Día {{ date('now').diff(entity.fechaIngreso).days + 1 }}
-                        </span>
-                    </span>
-                        <span>
-                        <i class="bi bi-person-badge text-info"></i>
-                        <strong>Médico Tratante:</strong>
-                            {% if entity.estado.value == 'discharged' %}
-                                {% if entity.medicoTratante %}
-                                    Dr(a). {{ entity.medicoTratante.internalProfile.nombre }}
-                                {% else %}
-                                    <span class="text-muted fst-italic">Sin asignar</span>
-                                {% endif %}
-                            {% else %}
-                                {% if entity.medicoTratante %}
-                                    <button class="btn btn-sm btn-outline-primary shadow-sm"
-                                            data-action="click->assign-doctor#openModal"
-                                            data-id="{{ entity.id }}"
-                                            title="Cambiar Médico">
-                                                    Dr(a). {{ entity.medicoTratante.internalProfile.nombre }}
-                                                    <i class="bi bi-pencil ms-1"></i>
-                                                </button>
-                                            {% else %}
-                                    <button class="btn btn-sm btn-danger shadow-sm fw-bold"
-                                            data-action="click->assign-doctor#openModal"
-                                            data-id="{{ entity.id }}">
-                                                    <i class="bi bi-person-plus-fill me-1"></i> Asignar
-                                                </button>
-                                {% endif %}
-                            {% endif %}
-                    </span>
-                    </div>
-                </div>
-
-                <div class="d-flex gap-2">
-                    <a href="{{ path('app_hospitalizacion_censo') }}" class="btn btn-secondary shadow-sm">
-                        <i class="bi bi-arrow-left"></i> Volver al Censo
-                    </a>
-
-                    {# The Ultimate Goal: Discharging the patient #}
-                    {% if entity.estado.value != 'discharged' %}
-                        {% if is_granted('ROLE_DOCTOR') %}
-                            <button type="button" class="btn btn-success shadow-sm" data-bs-toggle="modal" data-bs-target="#altaModal">
-                                <i class="bi bi-box-arrow-right"></i> Dar de Alta Hospitalaria
-                            </button>
-                        {% endif %}
+    {% if entity.paciente.fallecido %}
+        <div class="apple-alert apple-alert-danger mb-4" role="alert">
+            <i class="bi bi-exclamation-triangle-fill fs-4 flex-shrink-0" aria-hidden="true"></i>
+            <div class="flex-grow-1">
+                <h5 class="fw-bold mb-1">ALERTA CLÍNICA: PACIENTE FALLECIDO</h5>
+                <p class="mb-0 small">
+                    Este paciente figura registrado como fallecido
+                    {% if entity.paciente.fechaFallecimiento %}
+                        el <strong>{{ entity.paciente.fechaFallecimiento|date('d/m/Y h:i A') }}</strong>.
+                    {% else %}
+                        en un episodio clínico previo.
                     {% endif %}
+                </p>
+            </div>
+        </div>
+    {% endif %}
+
+    {# 1. Cabecera Clínica Compacta al 100% #}
+    <div class="apple-card p-3 p-md-4 mb-4">
+        <div class="d-flex flex-column flex-lg-row justify-content-between align-items-start align-items-lg-center gap-3 pb-3 mb-3 border-bottom border-secondary-subtle">
+            <div class="d-flex align-items-center gap-3 min-width-0">
+                <div class="apple-header-icon-badge" aria-hidden="true">
+                    <i class="fa-solid fa-hospital-user"></i>
+                </div>
+                <div class="min-width-0">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                        <h2 class="apple-patient-name h4 m-0 text-break">{{ pacNombre }}</h2>
+                        {% if isDischarged %}
+                            <span class="badge rounded-pill text-bg-secondary">
+                                <i class="bi bi-check-all me-1" aria-hidden="true"></i>Alta Médica
+                            </span>
+                        {% else %}
+                            <span class="badge rounded-pill text-bg-success">
+                                <i class="bi bi-heart-pulse me-1" aria-hidden="true"></i>Ingresado
+                            </span>
+                        {% endif %}
+                        <a class="btn btn-sm btn-outline-primary rounded-pill px-3 d-inline-flex align-items-center gap-1"
+                           target="_blank"
+                           href="{{ path('app_paciente_show', { 'id': entity.paciente.id }) }}">
+                            <i class="fa-solid fa-address-book" aria-hidden="true"></i>
+                            <span>Perfil</span>
+                        </a>
+                    </div>
+
+                    <div class="apple-chip-group mt-1">
+                        <span class="apple-chip chip-primary apple-tabular-nums">
+                            <i class="bi bi-person-vcard" aria-hidden="true"></i>
+                            {{ entity.paciente.tipoDocumento }}-{{ entity.paciente.cedula ? entity.paciente.cedula|number_format(0, ',', '.') : 'N/A' }}
+                        </span>
+                        <span class="apple-chip apple-tabular-nums">
+                            <i class="bi bi-calendar3" aria-hidden="true"></i>
+                            {{ entity.paciente.fechaNacimiento|calculate_age }} años
+                        </span>
+                        {% if entity.paciente.sangreTipo %}
+                            <span class="apple-chip chip-danger">
+                                <i class="fa-solid fa-droplet" aria-hidden="true"></i>
+                                {{ entity.paciente.sangreTipo.readableText }}
+                            </span>
+                        {% endif %}
+                        {% if entity.paciente.hasMarcaPaso %}
+                            <span class="apple-chip text-warning border-warning-subtle bg-warning-subtle">
+                                <i class="bi bi-heart-pulse-fill" aria-hidden="true"></i> Marcapasos
+                            </span>
+                        {% endif %}
+                        {% if entity.emergencia %}
+                            <a href="{{ path('app_emergencia_show_record', {'id': entity.emergencia.id}) }}"
+                               target="_blank"
+                               class="apple-chip text-decoration-none chip-danger">
+                                <i class="bi bi-ambulance" aria-hidden="true"></i>
+                                <span>Origen: Emergencia #{{ entity.emergencia.id }}</span>
+                                <i class="bi bi-box-arrow-up-right small" aria-hidden="true"></i>
+                            </a>
+                        {% elseif entity.consulta %}
+                            <a href="{{ path('app_consulta_show', {'id': entity.consulta.id}) }}"
+                               target="_blank"
+                               class="apple-chip text-decoration-none chip-primary">
+                                <i class="bi bi-hospital" aria-hidden="true"></i>
+                                <span>Origen: Consulta #{{ entity.consulta.id }}</span>
+                                <i class="bi bi-box-arrow-up-right small" aria-hidden="true"></i>
+                            </a>
+                        {% endif %}
+                        {% if entity.visitasPermitidas %}
+                            <span class="apple-chip text-success border-success-subtle bg-success-subtle">
+                                <i class="bi bi-people-fill" aria-hidden="true"></i>
+                                <span>Visitas Permitidas</span>
+                            </span>
+                        {% else %}
+                            <span class="apple-chip chip-danger" title="{{ entity.notaRestriccionVisitas|default('Restricción médica') }}">
+                                <i class="bi bi-slash-circle-fill" aria-hidden="true"></i>
+                                <span>Visitas Restringidas</span>
+                            </span>
+                        {% endif %}
+                    </div>
                 </div>
             </div>
 
-            {# --- THE HIDDEN MODAL --- #}
-            <div class="modal fade" data-assign-doctor-target="modal" tabindex="-1" aria-hidden="true">
-                <div class="modal-dialog modal-dialog-centered">
-                    <div class="modal-content border-0 shadow-lg">
-                        <div class="modal-header bg-primary text-white">
-                            <h5 class="modal-title fw-bold"><i class="bi bi-person-badge"></i> Asignar Médico Tratante</h5>
-                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-                        </div>
+            <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
+                <a href="{{ path('app_hospitalizacion_censo') }}"
+                   class="btn btn-outline-secondary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+                   data-controller="apple-spring">
+                    <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                    <span>Volver al Censo</span>
+                </a>
 
-                        <div class="modal-body p-4">
-                            <form data-assign-doctor-target="form" data-controller="submit-once" data-action="submit->assign-doctor#submitForm submit->submit-once#disable">
-                                <input type="hidden" data-assign-doctor-target="csrf" value="{{ csrf_token('asignar_medico') }}">
-                                <div class="mb-4">
-                                    {# We manually render the field to attach the Stimulus target to it #}
-                                    {{ form_label(asignarMedicoForm.medico) }}
-                                    {{ form_widget(asignarMedicoForm.medico, {
-                                        'attr': {
-                                            'data-assign-doctor-target': 'select'
-                                        }
-                                    }) }}
-                                </div>
+                {% if not isDischarged and is_granted('ROLE_RECEPTIONIST') %}
+                    <a href="{{ path('app_visitas_registrar', {'id': entity.id}) }}"
+                       class="btn btn-outline-primary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+                       data-controller="apple-spring">
+                        <i class="bi bi-person-plus-fill" aria-hidden="true"></i>
+                        <span>Registrar Visita</span>
+                    </a>
+                {% endif %}
 
-                                <div class="text-end">
-                                    <button type="button" class="btn btn-light me-2" data-bs-dismiss="modal">Cancelar</button>
-                                    <button type="submit" class="btn btn-primary fw-bold px-4" data-submit-once-target="submitButton">
-                                        <i class="bi bi-check-lg"></i> Guardar Asignación
-                                    </button>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-                </div>
+                {% if not isDischarged and is_granted('ROLE_DOCTOR') %}
+                    <button type="button"
+                            class="btn btn-outline-secondary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+                            data-controller="apple-spring"
+                            data-bs-toggle="modal"
+                            data-bs-target="#visitasConfigModal">
+                        <i class="bi bi-shield-check" aria-hidden="true"></i>
+                        <span>Visitas</span>
+                    </button>
+
+                    <button type="button"
+                            class="btn btn-success rounded-pill px-4 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+                            data-controller="apple-spring"
+                            data-bs-toggle="modal"
+                            data-bs-target="#altaModal">
+                        <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                        <span>Dar de Alta Hospitalaria</span>
+                    </button>
+                {% endif %}
             </div>
         </div>
 
-        <div class="row">
-            {# 2. LEFT COLUMN: Context & Origin #}
-            <div class="col-lg-3 mb-4">
-
-                {# Context Card #}
-                <div class="card shadow-sm mb-4">
-                    <div class="card-header bg-light py-2">
-                        <h6 class="card-title mb-0 fw-bold"><i class="bi bi-info-circle text-primary"></i> Motivo de Ingreso</h6>
-                    </div>
-                    <div class="card-body">
-                        <p class="mb-0">{{ entity.diagnosticoIngreso|nl2br }}</p>
-                    </div>
-                </div>
-
-                {# Link back to ER if they came from there #}
-                {% if entity.emergencia %}
-                    <div class="card shadow-sm border-danger border-start border-4">
-                        <div class="card-body">
-                            <h6 class="fw-bold text-danger"><i class="bi bi-ambulance"></i> Origen: Emergencia</h6>
-                            <p class="small text-muted mb-2">Ingresado desde Tópico el {{ entity.emergencia.fechaIngreso|date('d/m/Y') }}</p>
-                            <a href="{{ path('app_emergencia_show_record', {'id': entity.emergencia.id}) }}" target="_blank" class="btn btn-outline-danger btn-sm w-100">
-                                <i class="bi bi-file-earmark-medical"></i> Ver Expediente ER
-                            </a>
-                        </div>
-                    </div>
-                {% endif %}
-
+        {# Cuadrícula de Contexto Operativo #}
+        <div class="apple-consulta-context-grid mb-3">
+            <div class="apple-consulta-context-item">
+                <span class="apple-consulta-context-label">Ubicación Física</span>
+                <span class="apple-consulta-context-val apple-tabular-nums">
+                    {% if entity.camaActual %}
+                        {{ entity.camaActual.habitacion.area.nombre }} · {{ entity.camaActual.habitacion.nombre }}
+                        <span class="text-secondary fw-normal small">(Cama {{ entity.camaActual.codigo }})</span>
+                    {% else %}
+                        <span class="text-secondary fw-normal">Sin cama asignada</span>
+                    {% endif %}
+                </span>
             </div>
 
-            {# 3. RIGHT COLUMN: The Clinical Tabs #}
-            <div class="col-lg-9">
-                <div class="card shadow-sm">
-                    <div class="card-header bg-white p-0">
-                        <ul class="nav nav-tabs nav-justified" id="inpatientTabs" role="tablist">
-                            <li class="nav-item" role="presentation">
-                                <button class="nav-link active py-3 fw-bold" id="evoluciones-tab" data-bs-toggle="tab" data-bs-target="#evoluciones" type="button" role="tab" aria-controls="evoluciones" aria-selected="true">
-                                    <i class="bi bi-journal-medical"></i> Evoluciones Médicas
-                                </button>
-                            </li>
-                            <li class="nav-item" role="presentation">
-                                <button class="nav-link py-3 fw-bold text-success" id="kardex-tab" data-bs-toggle="tab" data-bs-target="#kardex" type="button" role="tab" aria-controls="kardex" aria-selected="false">
-                                    <i class="bi bi-card-checklist"></i> Indicaciones / Kardex
-                                </button>
-                            </li>
-                            <li class="nav-item" role="presentation">
-                                <button class="nav-link py-3 fw-bold text-danger" id="vitals-tab" data-bs-toggle="tab" data-bs-target="#vitals" type="button" role="tab" aria-controls="vitals" aria-selected="false">
-                                    <i class="bi bi-heart-pulse"></i> Sábana de Signos Vitales
-                                </button>
-                            </li>
-                        </ul>
-                    </div>
+            <div class="apple-consulta-context-item">
+                <span class="apple-consulta-context-label">Ingreso y Estancia</span>
+                <span class="apple-consulta-context-val apple-tabular-nums">
+                    {{ entity.fechaIngreso|date('d/m/Y h:i A') }}
+                    {% if entity.fechaEgreso %}
+                        <span class="text-secondary fw-normal d-block small">Egreso: {{ entity.fechaEgreso|date('d/m/Y h:i A') }}</span>
+                    {% else %}
+                        <span class="badge rounded-pill {{ diasEstancia > 14 ? 'text-bg-danger' : 'text-bg-info bg-opacity-25 text-body' }} ms-1">Día {{ diasEstancia }}</span>
+                    {% endif %}
+                </span>
+            </div>
 
-                    <div class="card-body p-4">
-                        <div class="tab-content" id="inpatientTabsContent">
+            <div class="apple-consulta-context-item">
+                <span class="apple-consulta-context-label">Médico Tratante</span>
+                <span class="apple-consulta-context-val">
+                    {% if not isDischarged and is_granted('ROLE_NURSE') %}
+                        {% if entity.medicoTratante %}
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-primary rounded-pill px-3 d-inline-flex align-items-center gap-1 mt-1"
+                                    data-controller="apple-spring"
+                                    data-action="click->assign-doctor#openModal"
+                                    data-id="{{ entity.id }}"
+                                    title="Cambiar Médico Tratante">
+                                <span>Dr(a). {{ entity.medicoTratante.internalProfile.nombre }} {{ entity.medicoTratante.internalProfile.apellido }}</span>
+                                <i class="bi bi-pencil" aria-hidden="true"></i>
+                            </button>
+                        {% else %}
+                            <button type="button"
+                                    class="btn btn-sm btn-danger rounded-pill px-3 d-inline-flex align-items-center gap-1 fw-semibold mt-1"
+                                    data-controller="apple-spring"
+                                    data-action="click->assign-doctor#openModal"
+                                    data-id="{{ entity.id }}">
+                                <i class="bi bi-person-plus-fill" aria-hidden="true"></i>
+                                <span>Asignar Médico</span>
+                            </button>
+                        {% endif %}
+                    {% else %}
+                        {% if entity.medicoTratante %}
+                            Dr(a). {{ entity.medicoTratante.internalProfile.nombre }} {{ entity.medicoTratante.internalProfile.apellido }}
+                        {% else %}
+                            <span class="text-secondary fst-italic fw-normal">Sin asignar</span>
+                        {% endif %}
+                    {% endif %}
+                </span>
+            </div>
+        </div>
 
-                            {# TAB 1: EVOLUCIONES #}
-                            {# --- THE MISSING WRAPPER WAS ADDED HERE --- #}
-                            <div class="tab-pane fade show active" id="evoluciones" role="tabpanel" aria-labelledby="evoluciones-tab" tabindex="0">
-
-                                {# --- THE NEW EVOLUTION FORM CARD --- #}
-                                {% if entity.medicoTratante %}
-                                    {% if app.user.id == entity.medicoTratante.id %}
-                                        <div class="card shadow-sm border-primary mb-4">
-                                            <div class="card-header bg-primary text-white py-2 d-flex justify-content-between align-items-center">
-                                                <h6 class="mb-0"><i class="bi bi-pencil-square"></i> Redactar Nueva Evolución (SOAP)</h6>
-                                                <span class="badge bg-light text-primary">{{ 'now'|date('d/m/Y H:i') }}</span>
-                                            </div>
-                                            {% if entity.estado.value != 'discharged' %}
-                                                <div class="card-body bg-light">
-                                                    {{ form_start(evolucionForm, {'action': path('app_hospitalizacion_nueva_evolucion', {'id': entity.id})}) }}
-
-                                                    <div class="row">
-                                                        <div class="col-md-4">
-                                                            {{ form_row(evolucionForm.condicionGeneral) }}
-                                                        </div>
-                                                    </div>
-
-                                                    <div class="row">
-                                                        <div class="col-md-6">
-                                                            <div class="form-group border-start border-4 border-info ps-3 mb-3">
-                                                                {{ form_label(evolucionForm.subjetivo, null, {'label_attr': {'class': 'fw-bold text-info'}}) }}
-                                                                {{ form_widget(evolucionForm.subjetivo) }}
-                                                            </div>
-                                                        </div>
-                                                        <div class="col-md-6">
-                                                            <div class="form-group border-start border-4 border-success ps-3 mb-3">
-                                                                {{ form_label(evolucionForm.objetivo, null, {'label_attr': {'class': 'fw-bold text-success'}}) }}
-                                                                {{ form_widget(evolucionForm.objetivo) }}
-                                                            </div>
-                                                        </div>
-                                                    </div>
-
-                                                    <div class="row">
-                                                        <div class="col-md-6">
-                                                            <div class="form-group border-start border-4 border-warning ps-3 mb-3">
-                                                                {{ form_label(evolucionForm.analisis, null, {'label_attr': {'class': 'fw-bold text-warning'}}) }}
-                                                                {{ form_widget(evolucionForm.analisis) }}
-                                                            </div>
-                                                        </div>
-                                                        <div class="col-md-6">
-                                                            <div class="form-group border-start border-4 border-danger ps-3 mb-3">
-                                                                {{ form_label(evolucionForm.plan, null, {'label_attr': {'class': 'fw-bold text-danger'}}) }}
-                                                                {{ form_widget(evolucionForm.plan) }}
-                                                            </div>
-                                                        </div>
-                                                    </div>
-
-                                                    <div class="text-end mt-2">
-                                                        <button type="submit" class="btn btn-primary shadow-sm">
-                                                            <i class="bi bi-save"></i> Guardar y Firmar Evolución
-                                                        </button>
-                                                    </div>
-
-                                                    {{ form_end(evolucionForm) }}
-                                                </div>
-                                            {% endif %}
-                                        </div>
-                                    {% endif %}
-                                {% endif %}
-                                {# --- END FORM --- #}
-
-                                {# --- THE HISTORY TIMELINE (Below the form) --- #}
-                                <div class="timeline-container mt-5">
-                                    <h6 class="text-muted fw-bold mb-3">Historial Clínico</h6>
-
-                                    {% for evolucion in entity.evolucionHospitalarias|reverse %}
-                                        <div class="card shadow-sm mb-3">
-                                            <div class="card-header bg-white d-flex justify-content-between py-2">
-                                                <strong><i class="bi bi-calendar2-week"></i> {{ evolucion.created|date('d/m/Y h:i A') }}</strong>
-                                                <span class="badge {{ evolucion.condicionGeneral == 'Estable' ? 'bg-success' : 'bg-warning text-dark' }}">
-                                        {{ evolucion.condicionGeneral.readableText }}
-                                    </span>
-                                            </div>
-                                            <div class="card-body p-0">
-                                                <table class="table table-bordered mb-0">
-                                                    <tbody>
-                                                    <tr>
-                                                        <th class="bg-light" style="width: 15%">Subjetivo</th>
-                                                        <td>{{ evolucion.subjetivo|nl2br }}</td>
-                                                    </tr>
-                                                    <tr>
-                                                        <th class="bg-light">Objetivo</th>
-                                                        <td>{{ evolucion.objetivo|nl2br }}</td>
-                                                    </tr>
-                                                    <tr>
-                                                        <th class="bg-light">Análisis</th>
-                                                        <td>{{ evolucion.analisis|nl2br }}</td>
-                                                    </tr>
-                                                    <tr>
-                                                        <th class="bg-light">Plan</th>
-                                                        <td>{{ evolucion.plan|nl2br }}</td>
-                                                    </tr>
-                                                    </tbody>
-                                                </table>
-                                            </div>
-                                            <div class="card-footer bg-light text-end py-1">
-                                                <small class="text-muted fst-italic">Firmado por: Dr(a). {{ evolucion.uidCreate|public_username }}</small>
-                                            </div>
-                                        </div>
-                                    {% else %}
-                                        <div class="alert alert-secondary text-center">
-                                            Aún no hay evoluciones registradas para esta estancia hospitalaria.
-                                        </div>
-                                    {% endfor %}
-                                </div>
-
-                            </div> {# <-- THIS CLOSES THE EVOLUCIONES TAB PANE #}
-
-                            {# TAB 2: KARDEX #}
-                            <div class="tab-pane fade" id="kardex" role="tabpanel" aria-labelledby="kardex-tab" tabindex="0">
-                                <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-2">
-                                    <h5 class="fw-bold text-success"><i class="bi bi-card-checklist"></i> Órdenes Médicas (Kardex)</h5>
-                                </div>
-
-                                {# --- ONLY DOCTORS CAN PRESCRIBE --- #}
-                                {% if entity.estado.value != 'discharged' %}
-                                    {% if entity.medicoTratante %}
-                                        {% if app.user.id == entity.medicoTratante.id %}
-                                            {% if is_granted('ROLE_DOCTOR') %}
-                                                <div class="card shadow-sm border-success mb-4">
-                                                    <div class="card-header bg-success text-white py-2">
-                                                        <h6 class="mb-0"><i class="bi bi-plus-circle"></i> Agregar Nueva Indicación</h6>
-                                                    </div>
-                                                    <div class="card-body bg-light">
-                                                        {{ form_start(indicacionForm, {'action': path('app_hospitalizacion_nueva_indicacion', {'id': entity.id})}) }}
-                                                        <div class="row g-3 align-items-end">
-                                                            <div class="col-md-2">
-                                                                {{ form_row(indicacionForm.tipo) }}
-                                                            </div>
-                                                            <div class="col-md-4">
-                                                                {{ form_row(indicacionForm.descripcion) }}
-                                                            </div>
-                                                            <div class="col-md-2">
-                                                                {{ form_row(indicacionForm.viaAdministracion) }}
-                                                            </div>
-                                                            <div class="col-md-2">
-                                                                {{ form_row(indicacionForm.frecuencia) }}
-                                                            </div>
-                                                            <div class="col-md-2">
-                                                                <button type="submit" class="btn btn-success w-100 shadow-sm">
-                                                                    <i class="bi bi-check2"></i> Prescribir
-                                                                </button>
-                                                            </div>
-                                                        </div>
-                                                        {{ form_end(indicacionForm) }}
-                                                    </div>
-                                                </div>
-                                            {% endif %}
-                                        {% endif %}
-                                    {% endif %}
-                                {% endif %}
-
-                                {# --- THE ACTIVE ORDERS LIST (Visible to Doctors and Nurses) --- #}
-                                <h6 class="text-muted fw-bold mb-3 mt-4">Indicaciones Activas</h6>
-
-                                <div class="table-responsive">
-                                    <table class="table table-hover align-middle border shadow-sm">
-                                        <thead class="table-light">
-                                        <tr>
-                                            <th>Tipo</th>
-                                            <th>Descripción de la Orden</th>
-                                            <th>Vía</th>
-                                            <th>Frecuencia</th>
-                                            <th>Fecha/Médico</th>
-                                            <th>Administrado</th>
-
-                                            {% if is_granted('ROLE_DOCTOR') and entity.estado.value != 'discharged' %}
-                                                <th class="text-end">Acción</th>
-                                            {% endif %}
-                                        </tr>
-                                        </thead>
-                                        <tbody>
-                                        {% for indicacion in entity.indicacionMedicas|filter(i => i.estado.value == 'active') %}
-                                            <tr>
-                                                <td>
-                                                    <span class="badge {{ indicacion.tipo.value == 'medicine' ? 'bg-primary' : (indicacion.tipo.value == 'diet' ? 'bg-warning text-dark' : 'bg-secondary') }}">
-                                                        {{ indicacion.tipo.readableText }}
-                                                    </span>
-                                                </td>
-                                                <td class="fw-bold text-dark fs-5">{{ indicacion.descripcion }}</td>
-                                                <td>{{ indicacion.viaAdministracion }}</td>
-                                                <td><span class="badge bg-light text-dark border"><i class="bi bi-clock"></i> {{ indicacion.frecuencia }}</span></td>
-                                                <td>
-                                                    <small class="text-muted d-block">{{ indicacion.created|date('d/m/Y H:i') }}</small>
-                                                    <small class="fst-italic">{{ indicacion.uidCreate|doctor_username }}</small>
-                                                </td>
-                                                {# --- THE NEW LAST DOSE COLUMN --- #}
-                                                <td>
-                                                    {% set ejecuciones = indicacion.kardexEnfermerias|filter(k => k.estado == 'Administrado')|sort((a, b) => b.created <=> a.created) %}
-                                                    {% if ejecuciones|length > 0 %}
-                                                        <span class="text-success fw-bold"><i class="bi bi-check-circle-fill"></i> {{ ejecuciones|first.created|time_ago }}</span><br>
-                                                        <small class="text-muted">{{ ejecuciones|first.created|date('d/m/Y H:i') }} (Lic. {{ ejecuciones|first.uidCreate|public_username }})</small>
-                                                    {% else %}
-                                                        <span class="text-warning fw-bold"><i class="bi bi-exclamation-circle"></i> Aún no administrado</span>
-                                                    {% endif %}
-                                                </td>
-
-                                                {# --- ROLE SPECIFIC ACTIONS --- #}
-                                                {% if is_granted('ROLE_DOCTOR') and entity.estado.value != 'discharged' %}
-                                                    <td class="text-end">
-                                                        <div class="d-flex justify-content-end gap-2">
-
-                                                            {# NURSES: The Administration Button #}
-                                                            {% if is_granted('ROLE_NURSE') %}
-                                                                <form action="{{ path('app_hospitalizacion_administrar_indicacion', {'id': indicacion.id}) }}"
-                                                                      method="POST"
-                                                                      data-controller="confirm-finalizar"
-                                                                      data-action="submit->confirm-finalizar#confirm"
-                                                                      data-confirm-finalizar-title-value="¿Registrar Administración?"
-                                                                      data-confirm-finalizar-text-value="¿Confirma que acaba de administrar '{{ indicacion.descripcion }}' al paciente?"
-                                                                      data-confirm-finalizar-confirm-button-text-value="Sí, Registrar">
-
-                                                                    <input type="hidden" name="_token" value="{{ csrf_token('administer' ~ indicacion.id) }}">
-
-                                                                    <button type="submit" class="btn btn-success btn-sm" title="Marcar como Administrado">
-                                                                        <i class="bi bi-check2-square"></i> Administrar
-                                                                    </button>
-                                                                </form>
-                                                            {% endif %}
-
-                                                            {# DOCTORS: The Suspend Button (You already have this!) #}
-                                                            {% if is_granted('ROLE_DOCTOR') %}
-                                                                <form action="{{ path('app_hospitalizacion_suspender_indicacion', {'id': indicacion.id}) }}"
-                                                                      method="POST"
-                                                                      data-controller="confirm-finalizar"
-                                                                      data-action="submit->confirm-finalizar#confirm"
-                                                                      data-confirm-finalizar-title-value="¿Suspender Orden?"
-                                                                      data-confirm-finalizar-text-value="¿Desea suspender permanentemente '{{ indicacion.descripcion }}'?"
-                                                                      data-confirm-finalizar-confirm-button-text-value="Sí, Suspender">
-
-                                                                    <input type="hidden" name="_token" value="{{ csrf_token('suspend' ~ indicacion.id) }}">
-
-                                                                    <button type="submit" class="btn btn-outline-danger btn-sm" title="Suspender Orden">
-                                                                        <i class="bi bi-x-octagon-fill"></i> Suspender
-                                                                    </button>
-                                                                </form>
-                                                            {% endif %}
-                                                        </div>
-                                                    </td>
-                                                {% endif %}
-                                            </tr>
-                                        {% else %}
-                                            <tr>
-                                                <td colspan="6" class="text-center text-muted py-4">No hay indicaciones activas para este paciente.</td>
-                                            </tr>
-                                        {% endfor %}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-
-                            {# TAB 3: VITALS #}
-                            <div class="tab-pane fade" id="vitals" role="tabpanel" aria-labelledby="vitals-tab" tabindex="0">
-                                <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-2">
-                                    <h5 class="fw-bold text-danger"><i class="bi bi-heart-pulse"></i> Control de Signos Vitales</h5>
-                                </div>
-
-                                {# --- THE INPUT FORM --- #}
-                                {% if entity.estado.value != 'discharged' %}
-                                    {% if is_granted('ROLE_NURSE') or is_granted('ROLE_DOCTOR') %}
-                                        <div class="card shadow-sm border-danger mb-4">
-                                            <div class="card-body bg-light">
-                                                {{ form_start(vitalsForm, {'action': path('app_hospitalizacion_registrar_signos', {'id': entity.id})}) }}
-                                                <div class="row g-2 align-items-end">
-                                                    <div class="col-md-2">
-                                                        <label class="fw-bold text-muted small">PA Sistólica</label>
-                                                        {{ form_widget(vitalsForm.paSistolica, {'attr': {'placeholder': '120'}}) }}
-                                                    </div>
-                                                    <div class="col-md-2">
-                                                        <label class="fw-bold text-muted small">PA Diastólica</label>
-                                                        {{ form_widget(vitalsForm.paDiastolica, {'attr': {'placeholder': '80'}}) }}
-                                                    </div>
-                                                    <div class="col-md-2">
-                                                        <label class="fw-bold text-danger small">Frec. Cardíaca</label>
-                                                        {{ form_widget(vitalsForm.frecuenciaCardiaca, {'attr': {'placeholder': 'LPM'}}) }}
-                                                    </div>
-                                                    <div class="col-md-2">
-                                                        <label class="fw-bold text-info small">Frec. Respiratoria</label>
-                                                        {{ form_widget(vitalsForm.frecuenciaRespiratoria, {'attr': {'placeholder': 'RPM'}}) }}
-                                                    </div>
-                                                    <div class="col-md-2">
-                                                        <label class="fw-bold text-warning small">Temperatura (C)</label>
-                                                        {{ form_widget(vitalsForm.temperatura, {'attr': {'placeholder': '37.5'}}) }}
-                                                    </div>
-                                                    <div class="col-md-1">
-                                                        <label class="fw-bold text-primary small">SpO2 (%)</label>
-                                                        {{ form_widget(vitalsForm.spo2, {'attr': {'placeholder': '98'}}) }}
-                                                    </div>
-                                                    <div class="col-md-1">
-                                                        <button type="submit" class="btn btn-danger w-100 shadow-sm" title="Guardar">
-                                                            <i class="bi bi-plus-lg"></i>
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                                {{ form_end(vitalsForm) }}
-                                            </div>
-                                        </div>
-                                    {% endif %}
-                                {% endif %}
-
-                                {# --- THE CHART CONTAINER --- #}
-                                {% if entity.signosVitalesHospitalarios|length > 0 %}
-                                    <div class="card shadow-sm mb-4">
-                                        <div class="card-body">
-                                            <h6 class="text-muted fw-bold mb-3">Gráfica de Tendencias (Temp & FC)</h6>
-                                            <div style="position: relative; height: 300px;"
-                                                 data-controller="vitals-chart"
-                                                 data-vitals-chart-labels-value="{{ vitalsChartData.labels|json_encode }}"
-                                                 data-vitals-chart-temp-value="{{ vitalsChartData.temp|json_encode }}"
-                                                 data-vitals-chart-fc-value="{{ vitalsChartData.fc|json_encode }}">
-                                                <canvas id="vitalsTrendChart"></canvas>
-                                            </div>
-                                        </div>
-                                    </div>
-                                {% endif %}
-
-                                {# --- THE RAW DATA TABLE --- #}
-                                <h6 class="text-muted fw-bold mb-3 mt-4">Historial de Registros</h6>
-                                <div class="table-responsive">
-                                    <table class="table table-hover table-sm align-middle border shadow-sm">
-                                        <thead class="table-light">
-                                        <tr>
-                                            <th>Fecha y Hora</th>
-                                            <th>Presión Arterial</th>
-                                            <th>Frec. Cardíaca</th>
-                                            <th>Frec. Resp.</th>
-                                            <th>Temperatura</th>
-                                            <th>SpO2</th>
-                                            <th>Registrado por</th>
-                                        </tr>
-                                        </thead>
-                                        <tbody>
-                                        {# Sort descending so the newest is at the top of the table #}
-                                        {% for vital in entity.signosVitalesHospitalarios|sort((a, b) => b.created <=> a.created) %}
-                                            <tr>
-                                                <td class="fw-bold">{{ vital.created|date('d/m/Y H:i') }}</td>
-                                                <td>{{ vital.paSistolica ?: '--' }} / {{ vital.paDiastolica ?: '--' }}</td>
-                                                <td>{{ vital.frecuenciaCardiaca ?: '--' }} <small class="text-muted">lpm</small></td>
-                                                <td>{{ vital.frecuenciaRespiratoria ?: '--' }} <small class="text-muted">rpm</small></td>
-                                                <td class="{{ vital.temperatura > 37.5 ? 'text-danger fw-bold' : '' }}">
-                                                    {{ vital.temperatura ?: '--' }} <small class="text-muted">C</small>
-                                                </td>
-                                                <td>{{ vital.spo2 ?: '--' }} <small class="text-muted">%</small></td>
-                                                <td><small class="fst-italic">{{ vital.uidCreate|public_username }}</small></td>
-                                            </tr>
-                                        {% else %}
-                                            <tr>
-                                                <td colspan="7" class="text-center text-muted py-4">No hay registros de signos vitales.</td>
-                                            </tr>
-                                        {% endfor %}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-
+        <div class="row g-3">
+            <div class="{{ isDischarged ? 'col-lg-6' : 'col-12' }}">
+                <div class="apple-detail-surface mb-0 h-100">
+                    <span class="apple-metric-tile__label text-uppercase fw-semibold">Diagnóstico / Motivo de Ingreso</span>
+                    <p class="mb-0 text-body text-break">{{ entity.diagnosticoIngreso|nl2br }}</p>
+                </div>
+            </div>
+            {% if isDischarged %}
+                <div class="col-lg-6">
+                    <div class="apple-detail-surface mb-0 h-100">
+                        <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                            <span class="apple-metric-tile__label text-uppercase fw-semibold mb-0">Epicrisis de Egreso</span>
+                            {% if entity.condicionAlta %}
+                                <span class="badge rounded-pill text-bg-secondary">{{ entity.condicionAlta.readableText }}</span>
+                            {% endif %}
                         </div>
+                        <p class="mb-0 text-body text-break">{{ entity.diagnosticoEgreso|default('Sin resumen registrado')|nl2br }}</p>
                     </div>
                 </div>
+            {% endif %}
+        </div>
+    </div>
+
+    {# 2. Pestañas Clínicas Apple al 100% del Ancho #}
+    <div class="apple-table-card shadow-sm mb-4">
+        <div class="apple-segmented-bar-wrapper mb-4" data-controller="apple-segmented">
+            <button type="button"
+                    class="apple-scroll-btn apple-scroll-btn-left"
+                    data-apple-segmented-target="prevBtn"
+                    data-action="click->apple-segmented#scrollPrev"
+                    aria-label="Desplazar pestañas a la izquierda">
+                <i class="bi bi-chevron-left" aria-hidden="true"></i>
+            </button>
+
+            <div class="apple-segmented-bar"
+                 data-apple-segmented-target="bar"
+                 id="inpatientTabs"
+                 role="tablist"
+                 aria-label="Secciones del expediente hospitalario">
+                <button type="button"
+                        class="apple-segmented-item {{ activeTab == 'evoluciones' ? 'active' : '' }}"
+                        id="evoluciones-tab"
+                        data-bs-toggle="tab"
+                        data-bs-target="#evoluciones"
+                        role="tab"
+                        aria-selected="{{ activeTab == 'evoluciones' ? 'true' : 'false' }}"
+                        data-controller="apple-spring"
+                        data-apple-spring-scale-value="0.97">
+                    <i class="bi bi-journal-medical text-primary" aria-hidden="true"></i>
+                    <span>Evoluciones Médicas</span>
+                    <span class="badge rounded-pill text-bg-secondary bg-opacity-25 text-body apple-tabular-nums">{{ evolucionesCount }}</span>
+                </button>
+
+                <button type="button"
+                        class="apple-segmented-item {{ activeTab == 'kardex' ? 'active' : '' }}"
+                        id="kardex-tab"
+                        data-bs-toggle="tab"
+                        data-bs-target="#kardex"
+                        role="tab"
+                        aria-selected="{{ activeTab == 'kardex' ? 'true' : 'false' }}"
+                        data-controller="apple-spring"
+                        data-apple-spring-scale-value="0.97">
+                    <i class="bi bi-card-checklist text-success" aria-hidden="true"></i>
+                    <span>Indicaciones / Kardex</span>
+                    <span class="badge rounded-pill text-bg-success apple-tabular-nums">{{ indicacionesActivas|length }}</span>
+                </button>
+
+                <button type="button"
+                        class="apple-segmented-item {{ activeTab == 'vitals' ? 'active' : '' }}"
+                        id="vitals-tab"
+                        data-bs-toggle="tab"
+                        data-bs-target="#vitals"
+                        role="tab"
+                        aria-selected="{{ activeTab == 'vitals' ? 'true' : 'false' }}"
+                        data-controller="apple-spring"
+                        data-apple-spring-scale-value="0.97">
+                    <i class="bi bi-heart-pulse text-danger" aria-hidden="true"></i>
+                    <span>Sábana de Signos Vitales</span>
+                    <span class="badge rounded-pill text-bg-danger apple-tabular-nums">{{ vitalsCount }}</span>
+                </button>
+            </div>
+
+            <button type="button"
+                    class="apple-scroll-btn apple-scroll-btn-right"
+                    data-apple-segmented-target="nextBtn"
+                    data-action="click->apple-segmented#scrollNext"
+                    aria-label="Desplazar pestañas a la derecha">
+                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </button>
+        </div>
+
+        <div class="tab-content" id="inpatientTabsContent">
+            <div class="tab-pane fade {{ activeTab == 'evoluciones' ? 'show active' : '' }}"
+                 id="evoluciones"
+                 role="tabpanel"
+                 aria-labelledby="evoluciones-tab"
+                 {% if activeTab == 'evoluciones' %}tabindex="0"{% endif %}>
+                {{ include('hospitalizaciones/_exp_tab_evoluciones.html.twig') }}
+            </div>
+
+            <div class="tab-pane fade {{ activeTab == 'kardex' ? 'show active' : '' }}"
+                 id="kardex"
+                 role="tabpanel"
+                 aria-labelledby="kardex-tab"
+                 {% if activeTab == 'kardex' %}tabindex="0"{% endif %}>
+                {{ include('hospitalizaciones/_exp_tab_kardex.html.twig') }}
+            </div>
+
+            <div class="tab-pane fade {{ activeTab == 'vitals' ? 'show active' : '' }}"
+                 id="vitals"
+                 role="tabpanel"
+                 aria-labelledby="vitals-tab"
+                 {% if activeTab == 'vitals' %}tabindex="0"{% endif %}>
+                {{ include('hospitalizaciones/_exp_tab_vitals.html.twig') }}
             </div>
         </div>
     </div>
 
-    {# --- ALTA HOSPITALARIA MODAL --- #}
-    {% if is_granted('ROLE_DOCTOR') %}
-        <div class="modal fade" id="altaModal" tabindex="-1" aria-labelledby="altaModalLabel" aria-hidden="true">
-            <div class="modal-dialog modal-lg">
-                <div class="modal-content border-success">
-                    <div class="modal-header bg-success text-white">
-                        <h5 class="modal-title" id="altaModalLabel">
-                            <i class="bi bi-box-arrow-right"></i> Procesar Alta Hospitalaria
+    {# Modal: Asignar Médico Tratante #}
+    {% if not isDischarged and is_granted('ROLE_NURSE') %}
+        <div class="modal fade" id="asignarMedicoModal" data-assign-doctor-target="modal" tabindex="-1" aria-labelledby="asignarMedicoModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content apple-modal border-0 shadow-lg rounded-4">
+                    <div class="modal-header border-bottom border-secondary-subtle">
+                        <h5 class="modal-title fw-bold d-flex align-items-center gap-2" id="asignarMedicoModalLabel">
+                            <i class="bi bi-person-badge text-primary" aria-hidden="true"></i>
+                            <span>Asignar Médico Tratante</span>
                         </h5>
-                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+
+                    <div class="modal-body p-4">
+                        <form data-assign-doctor-target="form" data-action="submit->assign-doctor#submitForm">
+                            <input type="hidden" data-assign-doctor-target="csrf" value="{{ csrf_token('asignar_medico') }}">
+                            <div class="mb-4">
+                                {{ form_label(asignarMedicoForm.medico, null, {'label_attr': {'class': 'form-label fw-semibold mb-2'}}) }}
+                                {{ form_widget(asignarMedicoForm.medico, {
+                                    'attr': {
+                                        'data-assign-doctor-target': 'select'
+                                    }
+                                }) }}
+                            </div>
+
+                            <div class="d-flex justify-content-end gap-2">
+                                <button type="button" class="btn apple-modal-cancel-btn rounded-pill px-3" data-bs-dismiss="modal">Cancelar</button>
+                                <button type="submit" class="btn btn-primary apple-btn-primary rounded-pill px-4 fw-semibold" data-controller="apple-spring" data-assign-doctor-target="submitButton">
+                                    <i class="bi bi-check-lg me-1" aria-hidden="true"></i>
+                                    <span>Guardar Asignación</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    {# Modal: Alta Hospitalaria #}
+    {% if not isDischarged and is_granted('ROLE_DOCTOR') %}
+        <div class="modal fade" id="altaModal" tabindex="-1" aria-labelledby="altaModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+                <div class="modal-content apple-modal border-0 shadow-lg rounded-4">
+                    <div class="modal-header border-bottom border-secondary-subtle">
+                        <h5 class="modal-title fw-bold d-flex align-items-center gap-2" id="altaModalLabel">
+                            <i class="bi bi-box-arrow-right text-success" aria-hidden="true"></i>
+                            <span>Procesar Alta Hospitalaria</span>
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                     </div>
 
                     {{ form_start(altaForm, {'attr': {'data-controller': 'submit-once', 'data-action': 'submit->submit-once#disable'}}) }}
-                    <div class="modal-body bg-light" data-controller="discharge-routing">
-                        <div class="alert alert-warning">
-                            <i class="bi bi-exclamation-triangle-fill"></i> <strong>Atención:</strong>
-                            Esta acción finalizará la estancia del paciente y liberará la cama <strong>{{ entity.camaActual.codigo }}</strong> inmediatamente.
+                    <div class="modal-body p-4 overflow-x-hidden" data-controller="discharge-routing">
+                        <div class="apple-alert apple-alert-warning mb-3" role="note">
+                            <i class="bi bi-exclamation-triangle-fill flex-shrink-0" aria-hidden="true"></i>
+                            <div>
+                                <strong>Atención:</strong>
+                                Esta acción finalizará la estancia hospitalaria
+                                {% if entity.camaActual %}
+                                    y pasará la cama <strong>{{ entity.camaActual.codigo }}</strong> ({{ entity.camaActual.habitacion.nombre }}) a limpieza inmediatamente.
+                                {% else %}
+                                    de forma definitiva.
+                                {% endif %}
+                            </div>
                         </div>
 
                         <div class="mb-3">
@@ -574,9 +421,8 @@
                             {{ form_row(altaForm.diagnosticoEgreso) }}
                         </div>
 
-                        {# DYNAMIC: TRANSFER SECTION #}
-                        <div class="alert alert-warning border rounded mb-3 d-none text-start" data-discharge-routing-target="transferSection">
-                            <h6><i class="fa-solid fa-truck-medical"></i> Datos de Traslado</h6>
+                        <div class="apple-detail-surface border border-warning-subtle mb-3 d-none text-start" data-discharge-routing-target="transferSection">
+                            <h6 class="fw-bold text-warning mb-3"><i class="fa-solid fa-truck-medical me-1" aria-hidden="true"></i> Datos de Traslado</h6>
                             <div class="mb-2">
                                 {{ form_row(altaForm.hospitalDestino) }}
                             </div>
@@ -585,35 +431,87 @@
                             </div>
                         </div>
 
-                        {# DYNAMIC: DECEASED SECTION #}
-                        <div class="alert alert-dark border rounded mb-3 d-none text-start" data-discharge-routing-target="deceasedSection">
-                            <h6><i class="fa-solid fa-skull"></i> Datos de Fallecimiento</h6>
+                        <div class="apple-detail-surface border border-danger-subtle mb-3 d-none text-start" data-discharge-routing-target="deceasedSection">
+                            <h6 class="fw-bold text-danger mb-3"><i class="fa-solid fa-skull me-1" aria-hidden="true"></i> Datos de Fallecimiento</h6>
                             <div>
                                 {{ form_row(altaForm.fechaMuerte) }}
                             </div>
                         </div>
 
-                        {# DYNAMIC: INSTRUCTIONS SECTION #}
-                        <div class="mb-3" data-discharge-routing-target="instructionsSection">
+                        <div class="mb-2" data-discharge-routing-target="instructionsSection">
                             {{ form_row(altaForm.indicacionesAlta) }}
                         </div>
 
-                        {# Fake target for admissionSection since the JS expects it (it is reused from emergencies) #}
                         <div class="d-none" data-discharge-routing-target="admissionSection"></div>
                     </div>
 
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                        <button type="submit" class="btn btn-success shadow-sm" data-submit-once-target="submitButton">
-                            <i class="bi bi-check-circle-fill"></i> Confirmar Alta y Liberar Cama
+                    <div class="modal-footer border-top border-secondary-subtle">
+                        <button type="button" class="btn apple-modal-cancel-btn rounded-pill px-3" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-success rounded-pill px-4 fw-semibold" data-controller="apple-spring" data-submit-once-target="submitButton">
+                            <i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i>
+                            <span>Confirmar Alta y Liberar Cama</span>
                         </button>
                     </div>
                     {{ form_end(altaForm) }}
                 </div>
             </div>
         </div>
+
+        {# Modal: Política Médica de Visitas #}
+        <div class="modal fade" id="visitasConfigModal" tabindex="-1" aria-labelledby="visitasConfigModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content apple-modal border-0 shadow-lg rounded-4">
+                    <div class="modal-header border-bottom border-secondary-subtle">
+                        <h5 class="modal-title fw-bold d-flex align-items-center gap-2" id="visitasConfigModalLabel">
+                            <i class="bi bi-shield-check text-primary" aria-hidden="true"></i>
+                            <span>Control Médico de Visitas</span>
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+
+                    <form method="post" action="{{ path('app_hospitalizacion_visitas_config', {'id': entity.id}) }}" data-controller="submit-once" data-action="submit->submit-once#disable">
+                        <input type="hidden" name="_token" value="{{ csrf_token('visitas_config' ~ entity.id) }}">
+                        <div class="modal-body p-4">
+                            <div class="apple-detail-surface mb-3">
+                                <div class="form-check form-switch mb-0">
+                                    <input class="form-check-input"
+                                           type="checkbox"
+                                           role="switch"
+                                           id="visitasPermitidasSwitch"
+                                           name="visitas_permitidas"
+                                           value="1"
+                                           {{ entity.visitasPermitidas ? 'checked' : '' }}>
+                                    <label class="form-check-label fw-semibold" for="visitasPermitidasSwitch">
+                                        Permitir visitas familiares al paciente
+                                    </label>
+                                </div>
+                                <small class="text-muted d-block mt-1">
+                                    Si desactiva esta opción, recepción no podrá emitir pases de visita durante la estancia.
+                                </small>
+                            </div>
+
+                            <div>
+                                <label for="notaRestriccionInput" class="form-label fw-semibold">Motivo / Nota de Restricción</label>
+                                <textarea id="notaRestriccionInput"
+                                          name="nota_restriccion"
+                                          rows="3"
+                                          maxlength="255"
+                                          class="form-control"
+                                          placeholder="Ej: Aislamiento de contacto, reposo postoperatorio estricto...">{{ entity.notaRestriccionVisitas }}</textarea>
+                            </div>
+                        </div>
+
+                        <div class="modal-footer border-top border-secondary-subtle">
+                            <button type="button" class="btn apple-modal-cancel-btn rounded-pill px-3" data-bs-dismiss="modal">Cancelar</button>
+                            <button type="submit" class="btn btn-primary apple-btn-primary rounded-pill px-4 fw-semibold" data-controller="apple-spring" data-submit-once-target="submitButton">
+                                <i class="bi bi-check-lg me-1" aria-hidden="true"></i>
+                                <span>Guardar Política</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
     {% endif %}
+</div>
 {% endblock %}
-
-
-

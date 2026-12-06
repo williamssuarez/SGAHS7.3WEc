@@ -1,20 +1,11 @@
-{% extends 'base.html.twig' %}
+{% extends 'catalog/_base_form.html.twig' %}
 
-{% block title %}Nuevo Horario de Visita{% endblock %}
+{% set catalog_title = 'Horarios de Visitas' %}
+{% set form_title = 'Nuevo Horario de Visita' %}
+{% set form_subtitle = 'Define el día y rango horario permitido para familiares en un área clínica' %}
+{% set catalog_icon = 'bi-calendar2-week' %}
+{% set index_route = 'app_horario_visitas_index' %}
 
-{% block titlewrap %}
-    Nuevo Horario de Visita
-{% endblock %}
-
-{% block breadcrumb %}
-    <li class="breadcrumb-item"><a href="{{ path('app_horario_visitas_index') }}">Horarios de Visitas</a></li>
-    <li class="breadcrumb-item active" aria-current="page">Nuevo Horario de Visita</li>
-{% endblock %}
-
-{% block body %}
-    <div class="col-md-6">
-        <div class="card card-primary card-outline mb-4">
-            {{ include('horario_visitas/_form.html.twig') }}
-        </div>
-    </div>
+{% block form_content %}
+    {{ include('horario_visitas/_form.html.twig') }}
 {% endblock %}

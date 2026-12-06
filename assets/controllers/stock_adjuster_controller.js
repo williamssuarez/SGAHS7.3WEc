@@ -15,11 +15,11 @@ export default class extends Controller {
         const projectedTotal = this.currentStockValue + adjustment;
 
         // Reset styling
-        this.previewTarget.classList.remove('text-success', 'text-danger', 'text-warning', 'text-dark');
+        this.previewTarget.classList.remove('text-success', 'text-danger', 'text-warning', 'text-secondary', 'text-dark');
 
         if (adjustment === 0) {
             this.previewTarget.innerHTML = `${this.currentStockValue} <small class="text-muted">(Sin cambios)</small>`;
-            this.previewTarget.classList.add('text-dark');
+            this.previewTarget.classList.add('text-secondary');
             this.submitBtnTarget.disabled = true;
             return;
         }

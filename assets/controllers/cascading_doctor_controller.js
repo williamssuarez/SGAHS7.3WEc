@@ -7,7 +7,7 @@ export default class extends Controller {
 
     connect() {
         // Trigger the cascade when the specialty changes via Select2
-        $(this.especialidadTarget).on('select2:select.cascadingDoctor', () => {
+        $(this.especialidadTarget).on('select2:select.cascadingDoctor select2:clear.cascadingDoctor', () => {
             this.updateForm(this.especialidadTarget, this.doctorTarget, 'Cargando doctores...');
         });
 
@@ -21,7 +21,7 @@ export default class extends Controller {
     }
 
     disconnect() {
-        $(this.especialidadTarget).off('select2:select.cascadingDoctor');
+        $(this.especialidadTarget).off('.cascadingDoctor');
         if (this.hasDoctorTarget) {
             destroyDoctorSelect2(this.doctorTarget);
         }
@@ -29,7 +29,8 @@ export default class extends Controller {
 
     async updateForm(sourceTarget, nextTarget, loadingMessage) {
         if (!sourceTarget.value) {
-            this.disableAndReset(nextTarget, 'Selección inválida');
+            this.disableAndReset(nextTarget, 'Seleccione una Especialidad primero');
+            nextTarget.dispatchEvent(new CustomEvent('cascading-doctor:reset', { bubbles: true }));
             return;
         }
 
@@ -59,6 +60,7 @@ export default class extends Controller {
                 const placeholder = newSelect.querySelector('option[value=""]')?.textContent?.trim() || 'Seleccione un Doctor';
                 initDoctorSelect2(nextTarget, { placeholder });
                 $(nextTarget).trigger('change');
+                nextTarget.dispatchEvent(new CustomEvent('cascading-doctor:loaded', { bubbles: true }));
             }
         } catch (error) {
             this.disableAndReset(nextTarget, 'Error de conexión');

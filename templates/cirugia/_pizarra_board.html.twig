@@ -1,0 +1,178 @@
+{# templates/cirugia/_pizarra_board.html.twig #}
+<div class="apple-table-card shadow-sm mb-0">
+    <div class="apple-citas-kpis mb-4" aria-label="Resumen en vivo del bloque quirúrgico">
+        <div class="apple-metric-tile">
+            <span class="apple-tile-icon apple-tile-icon--red" aria-hidden="true">
+                <i class="bi bi-heart-pulse-fill"></i>
+            </span>
+            <div class="apple-metric-tile__content">
+                <span class="apple-metric-tile__label">En Quirófano</span>
+                <div class="apple-metric-tile__value apple-tabular-nums">
+                    <span>{{ kpis.enQuirofano }}</span>
+                    <span class="apple-metric-tile__unit">activas</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="apple-metric-tile">
+            <span class="apple-tile-icon apple-tile-icon--cyan" aria-hidden="true">
+                <i class="bi bi-shield-plus"></i>
+            </span>
+            <div class="apple-metric-tile__content">
+                <span class="apple-metric-tile__label">Recuperación (URPA)</span>
+                <div class="apple-metric-tile__value apple-tabular-nums">
+                    <span>{{ kpis.recuperacion }}</span>
+                    <span class="apple-metric-tile__unit">en sala post-op</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="apple-metric-tile">
+            <span class="apple-tile-icon apple-tile-icon--amber" aria-hidden="true">
+                <i class="bi bi-clock-history"></i>
+            </span>
+            <div class="apple-metric-tile__content">
+                <span class="apple-metric-tile__label">Programadas Hoy</span>
+                <div class="apple-metric-tile__value apple-tabular-nums">
+                    <span>{{ kpis.programadas }}</span>
+                    <span class="apple-metric-tile__unit">en espera</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="apple-metric-tile">
+            <span class="apple-tile-icon apple-tile-icon--green" aria-hidden="true">
+                <i class="bi bi-check-circle-fill"></i>
+            </span>
+            <div class="apple-metric-tile__content">
+                <span class="apple-metric-tile__label">Finalizadas Hoy</span>
+                <div class="apple-metric-tile__value apple-tabular-nums">
+                    <span>{{ kpis.finalizadas }}</span>
+                    <span class="apple-metric-tile__unit">completadas</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if activeSurgeries is not empty %}
+        <section class="mb-4" aria-label="Intervenciones activas en curso">
+            <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+                <h2 class="h5 fw-bold m-0 d-flex align-items-center gap-2">
+                    <i class="bi bi-activity text-danger" aria-hidden="true"></i>
+                    <span>En Quirófano y Recuperación</span>
+                </h2>
+                <span class="badge rounded-pill text-bg-secondary apple-tabular-nums">{{ activeSurgeries|length }} en curso</span>
+            </div>
+
+            <div class="row g-3" data-controller="auto-animate">
+                {% for cirugia in activeSurgeries %}
+                    {% set badge = cirugia.cirugiaEstadosBadgeConfig %}
+                    {% set phaseOrder = {'en_sala': 1, 'pre_op': 2, 'trans_op': 3, 'post_op': 4} %}
+                    {% set currentStep = phaseOrder[cirugia.estado.value]|default(1) %}
+
+                    <div class="col-12 col-md-6 col-xl-4">
+                        <article class="apple-detail-surface apple-surgery-card apple-surgery-card--{{ cirugia.estado.value }} h-100 d-flex flex-column mb-0">
+                            <div class="apple-detail-surface__header">
+                                <div class="d-flex align-items-center gap-2 min-width-0">
+                                    <span class="fw-bold text-primary apple-tabular-nums">{{ cirugia.fechaHoraProgramada|date('H:i', false) }}</span>
+                                    {% if cirugia.fechaHoraProgramada|date('Y-m-d') != today|date('Y-m-d') %}
+                                        <span class="badge rounded-pill text-bg-warning apple-tabular-nums">
+                                            <i class="bi bi-clock-history" aria-hidden="true"></i> {{ cirugia.fechaHoraProgramada|date('d/m') }}
+                                        </span>
+                                    {% endif %}
+                                    <span class="text-secondary small text-truncate">
+                                        · {{ cirugia.quirofano ? cirugia.quirofano.nombre : 'Por Asignar' }}
+                                    </span>
+                                </div>
+                                <span class="apple-role-pill {{ badge.class }}">{{ badge.label }}</span>
+                            </div>
+
+                            <div class="mb-3">
+                                <div class="h5 fw-bold mb-1">
+                                    {{ cirugia.paciente.nombre|first|upper }}. {{ cirugia.paciente.apellido }}
+                                </div>
+                                <div class="small text-secondary text-break">
+                                    {{ cirugia.procedimientoPropuesto }}
+                                </div>
+                            </div>
+
+                            <div class="apple-phase-stepper mt-auto" aria-label="Progreso quirúrgico">
+                                {% set phases = [
+                                    {'step': 1, 'label': 'Sala'},
+                                    {'step': 2, 'label': 'Anestesia'},
+                                    {'step': 3, 'label': 'Cirugía'},
+                                    {'step': 4, 'label': 'URPA'}
+                                ] %}
+                                {% for p in phases %}
+                                    <div class="apple-phase-stepper__step {{ currentStep > p.step ? 'is-done' : (currentStep == p.step ? 'is-current' : '') }}">
+                                        <span class="apple-phase-stepper__bar"></span>
+                                        <span class="text-truncate w-100">{{ p.label }}</span>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </article>
+                    </div>
+                {% endfor %}
+            </div>
+        </section>
+    {% endif %}
+
+    <section aria-label="Programación restante del día">
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+            <h2 class="h5 fw-bold m-0 d-flex align-items-center gap-2">
+                <i class="bi bi-list-task text-primary" aria-hidden="true"></i>
+                <span>Programación del Día</span>
+            </h2>
+            <span class="text-secondary small apple-tabular-nums">{{ surgeries|length }} registradas hoy</span>
+        </div>
+
+        {% if surgeries is empty %}
+            <div class="text-center py-5">
+                <i class="bi bi-calendar2-check display-4 text-secondary opacity-50 d-block mb-3" aria-hidden="true"></i>
+                <h3 class="h5 fw-semibold mb-1">Sin intervenciones programadas para hoy</h3>
+                <p class="text-secondary small mb-0">Las cirugías agendadas para hoy aparecerán aquí automáticamente.</p>
+            </div>
+        {% elseif queueSurgeries is empty %}
+            <div class="apple-detail-surface text-center py-3 mb-0">
+                <span class="text-secondary small">Todas las cirugías de hoy se encuentran actualmente activas en el bloque superior.</span>
+            </div>
+        {% else %}
+            <div class="apple-inset-list">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0 apple-tv-queue-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Hora</th>
+                                <th scope="col">Paciente</th>
+                                <th scope="col">Quirófano</th>
+                                <th scope="col">Procedimiento</th>
+                                <th scope="col" class="text-end">Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody data-controller="auto-animate">
+                            {% for cirugia in queueSurgeries %}
+                                {% set badge = cirugia.cirugiaEstadosBadgeConfig %}
+                                {% set isFinished = (cirugia.estado.value in ['finalizada', 'cancelada']) %}
+                                <tr class="{{ isFinished ? 'opacity-75' : '' }}">
+                                    <td class="fw-bold apple-tabular-nums text-nowrap">
+                                        {{ cirugia.fechaHoraProgramada|date('H:i', false) }}
+                                    </td>
+                                    <td class="fw-semibold text-nowrap">
+                                        {{ cirugia.paciente.nombre|first|upper }}. {{ cirugia.paciente.apellido }}
+                                    </td>
+                                    <td class="text-secondary">
+                                        {{ cirugia.quirofano ? cirugia.quirofano.nombre : 'Por Asignar' }}
+                                    </td>
+                                    <td>{{ cirugia.procedimientoPropuesto }}</td>
+                                    <td class="text-end text-nowrap">
+                                        <span class="apple-role-pill {{ badge.class }}">{{ badge.label }}</span>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        {% endif %}
+    </section>
+</div>

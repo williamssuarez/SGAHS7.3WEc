@@ -5,6 +5,7 @@ namespace App\Form;
 
 use App\Entity\Area;
 use App\Entity\HorarioVisitas;
+use App\Repository\AreaRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -20,31 +21,35 @@ class HorarioVisitasType extends AbstractType
             ->add('area', EntityType::class, [
                 'class' => Area::class,
                 'choice_label' => 'nombre',
-                'label' => 'Área / Piso',
-                'attr' => ['class' => 'form-select noSrchSelect']
+                'label' => 'Área / Servicio',
+                'placeholder' => 'Seleccione un área...',
+                'required' => true,
+                'query_builder' => fn (AreaRepository $er) => $er->getActivesforSelect(),
+                'attr' => [
+                    'class' => 'form-select srchSelect w-100',
+                    'data-width' => '100%',
+                ],
             ])
             ->add('diaSemana', ChoiceType::class, [
                 'label' => 'Día de la Semana',
-                'choices' => [
-                    'Lunes' => 1,
-                    'Martes' => 2,
-                    'Miércoles' => 3,
-                    'Jueves' => 4,
-                    'Viernes' => 5,
-                    'Sábado' => 6,
-                    'Domingo' => 7,
+                'choices' => array_flip(HorarioVisitas::DIAS_SEMANA),
+                'required' => true,
+                'attr' => [
+                    'class' => 'form-select noSrchSelect w-100',
+                    'data-width' => '100%',
                 ],
-                'attr' => ['class' => 'form-select noSrchSelect']
             ])
             ->add('horaInicio', TimeType::class, [
                 'label' => 'Hora de Inicio',
                 'widget' => 'single_text',
-                'attr' => ['class' => 'form-control']
+                'required' => true,
+                'attr' => ['class' => 'form-control'],
             ])
             ->add('horaFin', TimeType::class, [
                 'label' => 'Hora de Finalización',
                 'widget' => 'single_text',
-                'attr' => ['class' => 'form-control']
+                'required' => true,
+                'attr' => ['class' => 'form-control'],
             ]);
     }
 

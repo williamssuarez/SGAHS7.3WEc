@@ -4,12 +4,12 @@ export default class extends Controller {
     static targets = ['compra', 'venta', 'feedback'];
 
     connect() {
-        this.calculate(); // Run once on load
+        this.calculate();
     }
 
     calculate() {
-        const compra = parseFloat(this.compraTarget.value) || 0;
-        const venta = parseFloat(this.ventaTarget.value) || 0;
+        const compra = parseFloat(String(this.compraTarget.value ?? '').replace(',', '.')) || 0;
+        const venta = parseFloat(String(this.ventaTarget.value ?? '').replace(',', '.')) || 0;
 
         if (compra <= 0) {
             this.feedbackTarget.innerHTML = '<span class="text-muted">Ingrese costo para calcular margen</span>';

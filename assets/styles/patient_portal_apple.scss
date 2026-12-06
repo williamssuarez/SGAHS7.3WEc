@@ -28,7 +28,7 @@ body {
 // Layout containment to eliminate horizontal scrolling from AdminLTE fixed layout
 .app-main {
     background: transparent !important;
-    overflow-x: hidden !important;
+    overflow-x: clip !important;
 }
 
 // Global Apple Form Card definition
@@ -1914,6 +1914,64 @@ body {
     @media (max-width: 575.98px) {
         padding: 6px 12px !important;
         min-height: 54px;
+    }
+}
+
+// Pie de Página Global Apple (Frosted Glass, coherente con .apple-topbar)
+.app-footer.apple-footer {
+    background: rgba(255, 255, 255, 0.75) !important;
+    backdrop-filter: blur(20px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+    border-top: 1px solid rgba(0, 0, 0, 0.07) !important;
+    color: #6e6e73 !important;
+    font-size: 0.82rem;
+    padding: 14px 20px !important;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 16px;
+    transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+
+    strong {
+        color: #1d1d1f;
+        font-weight: 600;
+    }
+
+    a.apple-footer-link {
+        color: #0071e3;
+        font-weight: 600;
+        text-decoration: none;
+        transition: opacity 0.15s ease;
+
+        &:hover {
+            text-decoration: underline;
+            opacity: 0.85;
+        }
+    }
+
+    [data-bs-theme="dark"] & {
+        background: rgba(28, 28, 30, 0.78) !important;
+        border-top-color: rgba(255, 255, 255, 0.08) !important;
+        color: #98989d !important;
+
+        strong {
+            color: #f5f5f7;
+        }
+
+        a.apple-footer-link {
+            color: #2997ff;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none !important;
+    }
+
+    @media (max-width: 575.98px) {
+        padding: 12px 16px !important;
+        justify-content: center;
+        text-align: center;
     }
 }
 
@@ -4038,7 +4096,8 @@ body {
 
 .apple-auth-card,
 .apple-form-card,
-.apple-portal-container {
+.apple-portal-container,
+.swal2-container .swal2-popup {
     // Etiquetas de Formulario Apple
     .apple-input-label,
     .apple-field-label,
@@ -4096,6 +4155,18 @@ body {
 
             [data-bs-theme="dark"] & {
                 background-color: rgba(58, 58, 60, 0.95) !important;
+            }
+        }
+
+        &[aria-invalid="true"] {
+            border-color: #d70015 !important;
+
+            &:focus {
+                box-shadow: 0 0 0 3.5px rgba(255, 59, 48, 0.22) !important;
+            }
+
+            [data-bs-theme="dark"] & {
+                border-color: #ff453a !important;
             }
         }
     }
@@ -4259,6 +4330,19 @@ body {
             &.select2-selection--focus {
                 border-color: #0071e3 !important;
                 box-shadow: 0 0 0 3.5px rgba(0, 113, 227, 0.25) !important;
+            }
+
+            &[aria-invalid="true"] {
+                border-color: #d70015 !important;
+
+                &:focus,
+                &.select2-selection--focus {
+                    box-shadow: 0 0 0 3.5px rgba(255, 59, 48, 0.22) !important;
+                }
+
+                [data-bs-theme="dark"] & {
+                    border-color: #ff453a !important;
+                }
             }
         }
 
@@ -5945,6 +6029,39 @@ body {
                     border-color: #2997ff !important;
                     box-shadow: 0 0 0 3px rgba(41, 151, 255, 0.25) !important;
                 }
+            }
+        }
+
+        // Switches alineados Apple dentro de formularios SweetAlert2
+        .form-check.form-switch {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            padding-left: 0;
+            min-height: 28px;
+
+            .form-check-input {
+                margin-left: 0;
+                margin-top: 0;
+                flex-shrink: 0;
+                cursor: pointer;
+
+                &:not(:checked) {
+                    [data-bs-theme="dark"] & {
+                        background-color: #3a3a3c;
+                        border-color: rgba(255, 255, 255, 0.22);
+                    }
+                }
+
+                &:focus-visible {
+                    box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.28);
+                }
+            }
+
+            .form-check-label {
+                margin-bottom: 0;
+                cursor: pointer;
+                line-height: 1.35;
             }
         }
 
@@ -8374,6 +8491,10 @@ details summary::-webkit-details-marker {
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 10px;
 
+        &--2 {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
         @media (max-width: 767.98px) {
             grid-template-columns: minmax(0, 1fr);
         }
@@ -8409,6 +8530,31 @@ details summary::-webkit-details-marker {
         color: var(--bs-body-color);
         min-width: 0;
         overflow-wrap: anywhere;
+    }
+
+    // Consistencia de labels e inputs de formulario dentro de .apple-detail-surface / .apple-table-card
+    .apple-form-group {
+        .apple-field-label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            color: var(--bs-secondary-color);
+            margin-bottom: 6px;
+
+            i {
+                color: var(--bs-primary);
+                flex-shrink: 0;
+            }
+        }
+
+        textarea.form-control {
+            height: auto !important;
+            min-height: 84px;
+            line-height: 1.45;
+        }
     }
 }
 
@@ -8735,4 +8881,399 @@ details summary::-webkit-details-marker {
             justify-content: center;
         }
     }
+
+    // ----------------------------------------------------------------------
+    // CamaHospitalizacionController: Sub-agrupación por Habitación en Mapa
+    // ----------------------------------------------------------------------
+    .apple-room-group {
+        padding: 16px;
+        border-radius: 20px;
+        background: rgba(118, 118, 128, 0.04);
+        border: 1px solid rgba(0, 0, 0, 0.055);
+
+        [data-bs-theme="dark"] & {
+            background: rgba(255, 255, 255, 0.025);
+            border-color: rgba(255, 255, 255, 0.07);
+        }
+
+        &__header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(120, 120, 128, 0.14);
+        }
+    }
+
+    // ----------------------------------------------------------------------
+    // EmergenciaController: Timeline Clínico y Enrutamiento de Triaje
+    // ----------------------------------------------------------------------
+    .apple-timeline-entry {
+        border-left: 3px solid #0071e3 !important;
+
+        [data-bs-theme="dark"] & {
+            border-left-color: #409cff !important;
+        }
+    }
+
+    .apple-timeline-vitals {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        margin-top: 12px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: rgba(118, 118, 128, 0.08);
+        font-size: 0.82rem;
+        color: var(--bs-secondary-color);
+
+        [data-bs-theme="dark"] & {
+            background: rgba(255, 255, 255, 0.06);
+        }
+    }
+
+    .apple-triage-routing-box {
+        padding: 14px;
+        border-radius: 14px;
+        background: rgba(255, 159, 10, 0.1);
+        border: 1px solid rgba(255, 159, 10, 0.28);
+
+        [data-bs-theme="dark"] & {
+            background: rgba(255, 159, 10, 0.14);
+            border-color: rgba(255, 159, 10, 0.34);
+        }
+    }
+
+    // ----------------------------------------------------------------------
+    // Quirófano: Pizarra TV & Agenda (Apple HIG)
+    // ----------------------------------------------------------------------
+    .apple-tv-topbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px 16px;
+        padding: 14px 18px;
+        margin-bottom: 18px;
+        border-radius: 20px;
+        background: rgba(255, 255, 255, 0.78);
+        backdrop-filter: blur(20px) saturate(180%);
+        -webkit-backdrop-filter: blur(20px) saturate(180%);
+        border: 1px solid rgba(0, 0, 0, 0.06);
+        box-shadow: 0 6px 24px -6px rgba(0, 0, 0, 0.08);
+
+        [data-bs-theme="dark"] & {
+            background: rgba(28, 28, 30, 0.78);
+            border-color: rgba(255, 255, 255, 0.1);
+            box-shadow: 0 10px 28px -6px rgba(0, 0, 0, 0.45);
+        }
+
+        @media (prefers-reduced-transparency: reduce) {
+            background: var(--bs-body-bg);
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+        }
+    }
+
+    .apple-tv-clock {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 14px;
+        border-radius: 999px;
+        font-size: 0.96rem;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        color: var(--bs-body-color);
+        background: rgba(118, 118, 128, 0.1);
+        border: 1px solid rgba(120, 120, 128, 0.14);
+
+        [data-bs-theme="dark"] & {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.12);
+        }
+    }
+
+    .apple-live-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #166534;
+        background: rgba(52, 199, 89, 0.16);
+        border: 1px solid rgba(52, 199, 89, 0.28);
+
+        [data-bs-theme="dark"] & {
+            color: #30d158;
+            background: rgba(48, 209, 88, 0.18);
+            border-color: rgba(48, 209, 88, 0.34);
+        }
+    }
+
+    .apple-live-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: currentColor;
+        display: inline-block;
+        flex-shrink: 0;
+        animation: appleLivePulse 2s ease-in-out infinite;
+
+        @media (prefers-reduced-motion: reduce) {
+            animation: none;
+        }
+    }
+
+    .apple-surgery-card {
+        border-left: 4px solid rgba(120, 120, 128, 0.35);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+        &--en_sala { border-left-color: #32ade6; }
+        &--pre_op { border-left-color: #ff9f0a; }
+        &--trans_op { border-left-color: #ff3b30; }
+        &--post_op { border-left-color: #0071e3; }
+        &--finalizada { border-left-color: #34c759; }
+        &--cancelada {
+            border-left-color: rgba(255, 59, 48, 0.5);
+            opacity: 0.78;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            transition: none;
+        }
+    }
+
+    .apple-phase-stepper {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 6px;
+        padding: 8px 10px;
+        border-radius: 12px;
+        background: rgba(118, 118, 128, 0.06);
+
+        [data-bs-theme="dark"] & {
+            background: rgba(255, 255, 255, 0.045);
+        }
+
+        &__step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            min-width: 0;
+            text-align: center;
+            font-size: 0.68rem;
+            font-weight: 600;
+            color: var(--bs-secondary-color);
+
+            &.is-done {
+                color: #1e823f;
+
+                [data-bs-theme="dark"] & {
+                    color: #30d158;
+                }
+            }
+
+            &.is-current {
+                color: #0071e3;
+                font-weight: 700;
+
+                [data-bs-theme="dark"] & {
+                    color: #409cff;
+                }
+            }
+        }
+
+        &__bar {
+            width: 100%;
+            height: 4px;
+            border-radius: 999px;
+            background: rgba(120, 120, 128, 0.22);
+
+            .is-done & {
+                background: #34c759;
+            }
+
+            .is-current & {
+                background: #0071e3;
+
+                [data-bs-theme="dark"] & {
+                    background: #409cff;
+                }
+            }
+        }
+    }
+
+    .apple-agenda-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px 14px;
+    }
+
+    .apple-date-nav {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+
+        .form-control {
+            width: auto !important;
+            flex: 0 0 auto;
+            min-width: 150px;
+            max-width: 100%;
+            border-radius: 999px !important;
+            font-size: 0.85rem;
+            padding: 6px 12px !important;
+        }
+    }
+
+    .apple-search-wrap {
+        position: relative;
+        flex: 1 1 220px;
+        max-width: 320px;
+        min-width: 0;
+
+        @media (max-width: 767.98px) {
+            max-width: 100%;
+            flex-basis: 100%;
+        }
+
+        i {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--bs-secondary-color);
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .form-control {
+            padding: 7px 14px 7px 38px !important;
+            border-radius: 999px !important;
+            font-size: 0.86rem;
+        }
+    }
+
+    .apple-preflight-alert {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        padding: 8px 10px;
+        border-radius: 10px;
+        font-size: 0.78rem;
+        line-height: 1.35;
+        background: rgba(255, 159, 10, 0.12);
+        border: 1px solid rgba(255, 159, 10, 0.28);
+        color: #9a4d00;
+
+        [data-bs-theme="dark"] & {
+            background: rgba(255, 159, 10, 0.16);
+            border-color: rgba(255, 159, 10, 0.34);
+            color: #ffb340;
+        }
+    }
+
+    .apple-tv-queue-table {
+        --bs-table-bg: transparent;
+        --bs-table-hover-bg: transparent;
+        --bs-table-striped-bg: transparent;
+        border-collapse: separate !important;
+        border-spacing: 0 !important;
+        width: 100% !important;
+        margin-bottom: 0 !important;
+        border: none !important;
+        background: transparent !important;
+        color: var(--bs-body-color);
+
+        thead {
+            th {
+                background: transparent !important;
+                border-top: none !important;
+                border-bottom: 1px solid rgba(0, 0, 0, 0.08) !important;
+                font-size: 0.75rem !important;
+                font-weight: 600 !important;
+                text-transform: uppercase !important;
+                letter-spacing: 0.035em !important;
+                color: var(--apple-text-secondary, #8e8e93) !important;
+                padding: 12px 14px !important;
+                white-space: nowrap;
+
+                [data-bs-theme="dark"] & {
+                    border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+                    color: #a1a1a6 !important;
+                }
+            }
+        }
+
+        tbody {
+            tr {
+                background: transparent !important;
+                transition: background-color 0.15s ease;
+
+                td {
+                    background: transparent !important;
+                    border-top: none !important;
+                    border-bottom: 1px solid rgba(0, 0, 0, 0.04) !important;
+                    padding: 13px 14px !important;
+                    vertical-align: middle !important;
+                    font-size: 0.88rem !important;
+                    color: var(--bs-body-color) !important;
+
+                    [data-bs-theme="dark"] & {
+                        border-bottom-color: rgba(255, 255, 255, 0.05) !important;
+                        color: #e5e5ea !important;
+                    }
+                }
+
+                &:hover td {
+                    background-color: rgba(0, 113, 227, 0.035) !important;
+
+                    [data-bs-theme="dark"] & {
+                        background-color: rgba(255, 255, 255, 0.04) !important;
+                    }
+                }
+
+                &:last-child td {
+                    border-bottom: none !important;
+                }
+            }
+        }
+    }
+}
+
+.apple-tv-shell {
+    min-height: 100vh;
+    background: #f5f5f7;
+    color: var(--bs-body-color);
+    overflow-x: hidden;
+    transition: background-color 0.25s ease, color 0.25s ease;
+
+    [data-bs-theme="dark"] & {
+        background: #0d1016;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+    }
+}
+
+:fullscreen .apple-tv-exit-fullscreen-hide {
+    display: none !important;
+}
+
+@keyframes appleLivePulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.85); }
 }

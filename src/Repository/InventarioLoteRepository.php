@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\InventarioLote;
+use App\Entity\StatusRecord;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -16,28 +17,19 @@ class InventarioLoteRepository extends ServiceEntityRepository
         parent::__construct($registry, InventarioLote::class);
     }
 
-//    /**
-//     * @return InventarioLote[] Returns an array of InventarioLote objects
-//     */
-//    public function findByExampleField($value): array
-//    {
-//        return $this->createQueryBuilder('i')
-//            ->andWhere('i.exampleField = :val')
-//            ->setParameter('val', $value)
-//            ->orderBy('i.id', 'ASC')
-//            ->setMaxResults(10)
-//            ->getQuery()
-//            ->getResult()
-//        ;
-//    }
-
-//    public function findOneBySomeField($value): ?InventarioLote
-//    {
-//        return $this->createQueryBuilder('i')
-//            ->andWhere('i.exampleField = :val')
-//            ->setParameter('val', $value)
-//            ->getQuery()
-//            ->getOneOrNullResult()
-//        ;
-//    }
+    /**
+     * @return InventarioLote[]
+     */
+    public function getActivesWithArticulo(): array
+    {
+        return $this->createQueryBuilder('l')
+            ->select('l', 'a')
+            ->innerJoin('l.articulo', 'a')
+            ->where('l.status = :sts')
+            ->setParameter('sts', $this->getEntityManager()->getRepository(StatusRecord::class)->getActive())
+            ->orderBy('l.fechaCaducidad', 'ASC')
+            ->addOrderBy('a.nombre', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
 }

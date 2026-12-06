@@ -16,11 +16,13 @@ Utiliza esta skill para validar `.ai/current_spec.md` antes de escribir código 
 
 2. **Checklist de Auditoría Técnica (SGAHS):**
    - **Symfony 7.3 / PHP 8.2:** ¿Usa atributos PHP 8 (`#[Route]`, `#[ORM\Entity]`, `#[IsGranted]`), autowiring y `AbstractController`?
-   - **Ponytail (YAGNI):** ¿Es el cambio más pequeño y completo posible sin abstracciones ni archivos innecesarios?
-   - **Contratos compartidos (`assets/app.js` / Bundles):** Si el plan cambia `pageLength` en `.dtHereServer`, filtros `TwigColumn` (`rightExpr` debe conservar `%...%` en `LIKE`) o selects en modales, ¿verifica las precedencias de `assets/app.js` y todos sus llamadores Twig?
+   - **Ponytail (YAGNI):** ¿Es el cambio más pequeño y completo posible sin abstracciones ni archivos innecesarios? ¿Reutiliza parciales parametrizados (`timeFormat|default(...)`, `readOnly|default(...)`) en vez de duplicar vistas?
+   - **Fechas, Zonas Horarias y Twig:** ¿Resuelve rangos diarios en `America/Caracas` (`00:00:00`..`23:59:59`, swap si `start > end`) y evita `|date('H:i A')` en Twig?
+   - **Escalabilidad, Nulos y PDFs:** ¿Evita cargar tablas crecientes (`User`, `Paciente`) completas en `<select>` (usando `.ajaxSrchSelect` con `LIMIT 20`), ejecuta `COUNT()` antes de hidratar lotes grandes para Dompdf (usando CSS 2.1 con `<table>`, sin `flexbox`/`grid`) y protege relaciones opcionales / cuentas desactivadas en Twig y repositorios?
+   - **Contratos compartidos (`assets/app.js` / Bundles):** Si el plan cambia `pageLength` en `.dtHereServer`, ¿sincroniza `data-page-length` en Twig con el controlador y define `addOrderBy(..., DESC)` en historiales? ¿Conserva `rightExpr` con `%...%` en `LIKE` en `TwigColumn` y `dropdownParent` / `allowClear` en Select2?
    - **Stack Visual (`STACK_VISUAL.md`):**
-     - Si toca interfaz externa (`ROLE_EXTERNAL`): ¿Cumple `.agent/skills/apple-design/SKILL.md` y encapsula estilos dentro de `.apple-portal-container` en `assets/styles/patient_portal_apple.scss`?
-     - Si toca tablas DataTables (`.dtHere`): ¿Respeta la prohibición de filas `{% else %}` con `colspan`?
+     - Si toca vistas `ROLE_EXTERNAL`, vistas nuevas o moderniza vistas `ROLE_INTERNAL`: ¿Cumple `.agent/skills/apple-design/SKILL.md`, Dark Mode (`text-secondary`, `.apple-role-pill`, sin `text-dark`/`btn-outline-dark`/`bg-white`/`bg-light`/`text-muted`) y encapsula estilos dentro de `.apple-portal-container` en `assets/styles/patient_portal_apple.scss`?
+     - Si toca tablas DataTables (`.dtHere` / `.dtHereServer`): ¿Respeta la prohibición de filas `{% else %}` con `colspan`?
    - **Seguridad y Roles:** ¿Respeta la matriz de roles de `ROLES.md` y evita hardcodear credenciales?
 
 3. **Resolución y Compuerta Humana Obligatoria:**

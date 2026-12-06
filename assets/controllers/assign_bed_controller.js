@@ -15,6 +15,8 @@ export default class extends Controller {
 
         Swal.fire({
             title: 'Cargando...',
+            allowOutsideClick: false,
+            allowEscapeKey: false,
             didOpen: () => Swal.showLoading()
         });
 
@@ -31,6 +33,8 @@ export default class extends Controller {
                 showCancelButton: true,
                 confirmButtonText: 'Asignar y Trasladar',
                 cancelButtonText: 'Cancelar',
+                allowOutsideClick: false,
+                allowEscapeKey: false,
                 didOpen: (popup) => {
                     $(popup).find('.srchSelect').select2({
                         theme: "bootstrap-5",

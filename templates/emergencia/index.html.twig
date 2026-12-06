@@ -1,9 +1,9 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Emergencias{% endblock %}
+{% block title %}Emergencias Actuales{% endblock %}
 
 {% block titlewrap %}
-    Emergencias
+    Emergencias Actuales
 {% endblock %}
 
 {% block breadcrumb %}
@@ -11,15 +11,21 @@
 {% endblock %}
 
 {% block body %}
+<div class="apple-portal-container">
     {% for label, messages in app.flashes %}
+        {% set alertVariant = label == 'error' ? 'danger' : label %}
+        {% set alertIcon = alertVariant == 'success' ? 'bi-check-circle-fill' : (alertVariant == 'danger' ? 'bi-exclamation-octagon-fill' : (alertVariant == 'warning' ? 'bi-exclamation-triangle-fill' : 'bi-info-circle-fill')) %}
         {% for message in messages %}
-            <div class="alert alert-{{ label }} alert-dismissible fade show" role="alert">
-                <i class="bi bi-info-circle-fill me-2"></i> {{ message }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <div class="apple-alert apple-alert-{{ alertVariant }} alert-dismissible fade show mb-4" role="alert">
+                <i class="bi {{ alertIcon }}" aria-hidden="true"></i>
+                <div>{{ message }}</div>
+                <button type="button" class="btn-close apple-alert-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
             </div>
         {% endfor %}
     {% endfor %}
-    <div class="card card-primary card-outline mb-4">
+
+    <div class="apple-table-card shadow-sm mb-4">
         {{ include('emergencia/_indexEmergenciasTabs.html.twig') }}
     </div>
+</div>
 {% endblock %}

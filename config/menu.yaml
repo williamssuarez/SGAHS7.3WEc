@@ -97,8 +97,8 @@ parameters:
                 -   title: Todas
                     icon: 'fa-solid fa-bed-pulse text-danger'
                     children:
-                        - { title: Emergencias Actuales, route: app_emergencia_index, icon: 'fa-solid fa-bed-pulse text-danger' }
-                        - { title: Historial de Emergencias, route: app_emergencia_listado, icon: 'fa-solid fa-magnifying-glass-plus text-danger' }
+                        - { title: En Curso, route: app_emergencia_index, icon: 'fa-solid fa-bed-pulse text-danger' }
+                        - { title: Historial, route: app_emergencia_listado, icon: 'fa-solid fa-magnifying-glass-plus text-danger' }
         -   title: Hospitalizaciones
             icon: 'fa-solid fa-bed text-info'
             roles: 'ROLE_HOSPITALIZATION'
@@ -111,33 +111,75 @@ parameters:
                         - { title: Habitaciones, route: app_habitacion_index, icon: 'bi bi-gear text-warning' }
                         - { title: Camas, route: app_hospitalizacioncama_index, icon: 'bi bi-gear text-warning' }
                         - { title: Visitas, route: app_horario_visitas_index, icon: 'bi bi-gear text-warning' }
-                -   title: Todas
+                -   title: En Curso
                     icon: 'fa-solid fa-bed-pulse text-info'
-                    children:
-                        - { title: Pendientes, route: app_hospitalizacion_admisiones, icon: 'fa-solid fa-bed-pulse text-info' }
-                        - { title: Actuales, route: app_hospitalizacion_censo, icon: 'fa-solid fa-bed-pulse text-info' }
-                        - { title: Historial, route: app_hospitalizacion_index, icon: 'fa-solid fa-bed-pulse text-info' }
+                    route: app_hospitalizacion_en_curso
+                    active_routes:
+                        - app_hospitalizacion_en_curso
+                        - app_hospitalizacion_admisiones
+                        - app_hospitalizacion_censo
+                        - app_hospitalizacion_expediente
+                -   title: Historial
+                    icon: 'bi bi-clock-history text-info'
+                    route: app_hospitalizacion_index
                 -   title: Visitas
                     icon: 'bi bi-calendar-fill text-success'
-                    children:
-                        - { title: Visitas, route: app_visita_hospitalaria_index, icon: 'bi bi-calendar-fill text-info' }
-        -   title: Quirofano
-            icon: 'fa-solid fa-circle-h text-warning'
+                    route: app_visita_hospitalaria_index
+                    active_routes:
+                        - app_visita_hospitalaria_index
+                        - app_visita_hospitalaria_historial
+                        - app_visitas_registrar
+                        - app_visita_hospitalaria_new
+                        - app_visita_hospitalaria_show
+                        - app_visita_hospitalaria_edit
+        -   title: Quirófano
+            icon: 'fa-solid fa-kit-medical text-warning'
             roles: 'ROLE_OR'
             children:
                 -   title: Configuraciones
                     icon: 'bi bi-gear text-warning'
                     roles: 'ROLE_ADMIN_QUIROFANO'
                     children:
-                        - { title: Quirofano, route: app_quirofano_index, icon: 'bi bi-gear text-warning' }
-                        - { title: Articulos, route: app_articulo_index, icon: 'bi bi-gear text-warning' }
-                        - { title: Inventario, route: app_inventario_lote_index, icon: 'bi bi-gear text-warning' }
-                -   title: Programacion
-                    icon: 'fa-solid fa-bed-pulse text-info'
+                        -   title: Salas de Quirófano
+                            route: app_quirofano_index
+                            icon: 'bi bi-door-open text-warning'
+                            active_routes:
+                                - app_quirofano_index
+                                - app_quirofano_new
+                                - app_quirofano_show
+                                - app_quirofano_edit
+                        -   title: Artículos
+                            route: app_articulo_index
+                            icon: 'bi bi-capsule-pill text-warning'
+                            active_routes:
+                                - app_articulo_index
+                                - app_articulo_new
+                                - app_articulo_show
+                                - app_articulo_edit
+                        -   title: Inventario (Lotes)
+                            route: app_inventario_lote_index
+                            icon: 'bi bi-boxes text-warning'
+                            active_routes:
+                                - app_inventario_lote_index
+                                - app_inventario_lote_new
+                                - app_inventario_lote_show
+                                - app_inventario_lote_edit
+                                - app_inventario_lote_ajuste
+                -   title: Programación
+                    icon: 'bi bi-calendar2-week text-info'
                     children:
-                        - { title: Pizarra, route: app_cirugia_pizarra, icon: 'fa-solid fa-bed-pulse text-info' }
-                        - { title: Agenda, route: app_cirugia_agenda, icon: 'fa-solid fa-bed-pulse text-info' }
-                -   title: Todas
-                    icon: 'fa-solid fa-magnifying-glass-plus text-info'
-                    children:
-                        - { title: Historial de Cirugias, route: app_cirugia, icon: 'fa-solid fa-magnifying-glass-plus text-info' }
+                        - { title: Pizarra, route: app_cirugia_pizarra, icon: 'bi bi-display text-info' }
+                        -   title: Agenda
+                            route: app_cirugia_agenda
+                            icon: 'bi bi-calendar-check text-info'
+                            active_routes:
+                                - app_cirugia_agenda
+                                - app_cirugia_programar
+                                - app_cirugia_editar
+                -   title: Historial de Cirugías
+                    route: app_cirugia
+                    icon: 'bi bi-clock-history text-info'
+                    active_routes:
+                        - app_cirugia
+                        - app_cirugia_show
+                        - app_cirugia_ver

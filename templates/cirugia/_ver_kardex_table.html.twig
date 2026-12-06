@@ -1,0 +1,56 @@
+{# templates/cirugia/_ver_kardex_table.html.twig #}
+{% set fmt = timeFormat|default('H:i') %}
+<div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 apple-tv-queue-table">
+        <thead>
+            <tr>
+                <th scope="col">Hora</th>
+                <th scope="col">Insumo</th>
+                <th scope="col" class="text-center">Cant.</th>
+                <th scope="col">Origen</th>
+                <th scope="col">Registrado por</th>
+            </tr>
+        </thead>
+        <tbody data-controller="auto-animate">
+            {% for consumo in cirugia.consumoQuirurgicos|sort((a, b) => b.created <=> a.created) %}
+                <tr>
+                    <td class="text-secondary small fw-semibold apple-tabular-nums text-nowrap">
+                        {{ consumo.created|date(fmt) }}
+                    </td>
+                    <td>
+                        {% if consumo.aportadoPorPaciente %}
+                            <span class="fw-semibold">{{ consumo.descripcionArticuloExterno }}</span>
+                        {% else %}
+                            <span class="text-primary fw-semibold">{{ consumo.articuloInventario.nombre }}</span>
+                        {% endif %}
+                        {% if consumo.observaciones %}
+                            <div class="small text-secondary">{{ consumo.observaciones }}</div>
+                        {% endif %}
+                    </td>
+                    <td class="text-center fw-bold fs-5 apple-tabular-nums">{{ consumo.cantidad }}</td>
+                    <td class="text-nowrap">
+                        {% if consumo.aportadoPorPaciente %}
+                            <span class="apple-role-pill text-bg-warning">
+                                <i class="bi bi-person" aria-hidden="true"></i>
+                                <span>Paciente</span>
+                            </span>
+                        {% else %}
+                            <span class="apple-role-pill text-bg-success">
+                                <i class="bi bi-hospital" aria-hidden="true"></i>
+                                <span>Hospital</span>
+                            </span>
+                        {% endif %}
+                    </td>
+                    <td class="small text-secondary">{{ consumo.uidCreate|public_username }}</td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="5" class="text-center py-5 text-secondary">
+                        <i class="bi bi-box-seam display-5 d-block mb-2 opacity-50" aria-hidden="true"></i>
+                        <span>Aún no se han registrado insumos en esta cirugía.</span>
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>

@@ -1,177 +1,466 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Gestión de Camas{% endblock %}
+{% block title %}Mapa de Camas de Hospitalización{% endblock %}
 
 {% block titlewrap %}
-    Camas
+    Mapa de Camas
 {% endblock %}
 
 {% block breadcrumb %}
+    <li class="breadcrumb-item"><a href="{{ path('app_area_index') }}">Áreas</a></li>
     <li class="breadcrumb-item active" aria-current="page">Camas</li>
 {% endblock %}
 
 {% block body %}
+<div class="apple-portal-container">
     {% for label, messages in app.flashes %}
+        {% set alertVariant = label == 'error' or label == 'danger' ? 'danger' : label %}
+        {% set alertIcon = alertVariant == 'success' ? 'bi-check-circle-fill' : (alertVariant == 'danger' ? 'bi-exclamation-octagon-fill' : (alertVariant == 'warning' ? 'bi-exclamation-triangle-fill' : 'bi-info-circle-fill')) %}
         {% for message in messages %}
-            <div class="alert alert-{{ label }} alert-dismissible fade show" role="alert">
-                <i class="bi bi-info-circle-fill me-2"></i> {{ message }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <div class="apple-alert apple-alert-{{ alertVariant }} alert-dismissible fade show mb-4" role="alert">
+                <i class="bi {{ alertIcon }}" aria-hidden="true"></i>
+                <div>{{ message }}</div>
+                <button type="button" class="btn-close apple-alert-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
             </div>
         {% endfor %}
     {% endfor %}
 
-    <div class="d-flex justify-content-between align-items-center mb-4 mt-3">
-        <h2 class="text-dark fw-bold">
-            <i class="fa-solid fa-bed"></i> Gestión de Camas Clínicas
-        </h2>
-        <a href="{{ path('app_hospitalizacioncama_new') }}" class="btn btn-primary shadow-sm fw-bold">
-            <i class="bi bi-plus-circle-fill"></i> Registrar Cama
-        </a>
-    </div>
+    <div class="apple-table-card shadow-sm mb-4">
+        <div class="apple-table-header d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3 pb-3 mb-3 border-bottom border-secondary-subtle">
+            <div class="d-flex align-items-center gap-3 min-width-0">
+                <div class="apple-header-icon-badge" aria-hidden="true">
+                    <i class="fa-solid fa-bed"></i>
+                </div>
+                <div class="min-width-0">
+                    <h2 class="apple-table-title h4 m-0">Mapa de Camas de Hospitalización</h2>
+                    <p class="apple-table-subtitle text-muted small m-0">
+                        Disponibilidad por área y habitación, paciente admitido y control rápido de camas
+                    </p>
+                </div>
+            </div>
 
-    <div class="card shadow-sm border-top border-primary border-4 mb-4">
-        <div class="card-body p-0">
-            {% if entities is empty %}
-                <div class="text-center p-5">
-                    <i class="fa-solid fa-bed text-muted display-1 mb-3"></i>
-                    <h4 class="text-muted">No hay camas registradas</h4>
-                    <p class="text-muted">Instala camas dentro de las habitaciones para poder admitir pacientes.</p>
-                </div>
-            {% else %}
-                <div class="table-responsive" style="min-height: 350px;">
-                    <table class="table table-hover align-middle mb-0 dtHere">
-                        <thead class="table-light">
-                        <tr>
-                            <th>Código de Cama</th>
-                            <th>Ubicación (Área / Habitación)</th>
-                            <th class="text-center">Estado Operativo</th>
-                            <th class="text-end">Acciones / Mantenimiento</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        {% for entity in entities %}
-                            <tr>
-                                <td>
-                                    <strong><i class="fa-solid fa-bed text-secondary me-1"></i> Cama {{ entity.codigo }}</strong>
-                                </td>
-                                <td>
-                                    <div class="d-flex flex-column">
-                                        <span class="text-primary fw-bold small"><i class="bi bi-building"></i> {{ entity.habitacion.area.nombre }}</span>
-                                        <span class="text-muted"><i class="bi bi-door-open"></i> {{ entity.habitacion.nombre }}</span>
-                                    </div>
-                                </td>
-                                <td class="text-center">
-                                    {% set badge = entity.estadosBadgeConfig %}
-                                    <span class="badge rounded-pill {{ badge.class }} fs-6 shadow-sm">
-                                        {{ badge.label }}
-                                    </span>
-                                </td>
-                                <td class="text-end">
-                                    <div class="dropdown">
-                                        <button class="btn btn-outline-secondary btn-sm dropdown-toggle shadow-sm" type="button" id="dropdownCama{{ entity.id }}" data-bs-toggle="dropdown" aria-expanded="false">
-                                            <i class="bi bi-gear-fill"></i> Opciones
-                                        </button>
-                                        <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="dropdownCama{{ entity.id }}">
-                                            {% if entity.estado.value != 'ocupied' %}
-                                                <li>
-                                                    <a class="dropdown-item" href="{{ path('app_hospitalizacioncama_edit', {'id': entity.id}) }}">
-                                                        <i class="bi bi-pencil-square text-primary me-2"></i> Editar Registro
-                                                    </a>
-                                                </li>
-                                                
-                                                {% if entity.estado.value == 'available' %}
-                                                    <li><hr class="dropdown-divider"></li>
-                                                    <li>
-                                                        <form action="{{ path('app_hospitalizacioncama_cleaning', {'id': entity.id}) }}"
-                                                              method="POST"
-                                                              data-controller="confirm-finalizar"
-                                                              data-action="submit->confirm-finalizar#confirm"
-                                                              data-confirm-finalizar-title-value="¿Solicitar Limpieza?"
-                                                              data-confirm-finalizar-text-value="¿Desea solicitar la limpieza? Esto no permitirá que sea elegible para hospitalizaciones."
-                                                              data-confirm-finalizar-confirm-button-text-value="Sí, solicitar limpieza"
-                                                              class="m-0">
-                                                            <button type="submit" class="dropdown-item">
-                                                                <i class="fa-solid fa-broom text-warning me-2"></i> Solicitar Limpieza
-                                                            </button>
-                                                        </form>
-                                                    </li>
-                                                    <li>
-                                                        <form action="{{ path('app_hospitalizacioncama_maintenance', {'id': entity.id}) }}"
-                                                              method="POST"
-                                                              data-controller="confirm-finalizar"
-                                                              data-action="submit->confirm-finalizar#confirm"
-                                                              data-confirm-finalizar-title-value="¿Mandar a Mantenimiento?"
-                                                              data-confirm-finalizar-text-value="¿Desea mandar la cama a mantenimiento? Esto no permitirá que sea elegible para hospitalizaciones."
-                                                              data-confirm-finalizar-confirm-button-text-value="Sí, mandar a Mantenimiento"
-                                                              class="m-0">
-                                                            <button type="submit" class="dropdown-item">
-                                                                <i class="bi bi-tools text-danger me-2"></i> Reportar Falla (Mantenimiento)
-                                                            </button>
-                                                        </form>
-                                                    </li>
-                                                {% elseif entity.estado.value == 'cleaning' %}
-                                                    <li><hr class="dropdown-divider"></li>
-                                                    <li>
-                                                        <form action="{{ path('app_hospitalizacioncama_finish_cleaning', {'id': entity.id}) }}"
-                                                              method="POST"
-                                                              data-controller="confirm-finalizar"
-                                                              data-action="submit->confirm-finalizar#confirm"
-                                                              data-confirm-finalizar-title-value="¿Finalizar la Limpieza?"
-                                                              data-confirm-finalizar-text-value="Si la cama ya esta limpia puede finalizar la limpieza y la cama estará disponible para que sea elegible para hospitalizaciones."
-                                                              data-confirm-finalizar-confirm-button-text-value="Sí, finalizar"
-                                                              class="m-0">
-                                                            <button type="submit" class="dropdown-item fw-bold">
-                                                                <i class="bi bi-check-circle-fill text-success me-2"></i> Finalizar Limpieza
-                                                            </button>
-                                                        </form>
-                                                    </li>
-                                                    <li>
-                                                        <form action="{{ path('app_hospitalizacioncama_maintenance', {'id': entity.id}) }}"
-                                                              method="POST"
-                                                              data-controller="confirm-finalizar"
-                                                              data-action="submit->confirm-finalizar#confirm"
-                                                              data-confirm-finalizar-title-value="¿Mandar a Mantenimiento?"
-                                                              data-confirm-finalizar-text-value="¿Desea mandar la cama a mantenimiento? Esto no permitirá que sea elegible para hospitalizaciones."
-                                                              data-confirm-finalizar-confirm-button-text-value="Sí, mandar a Mantenimiento"
-                                                              class="m-0">
-                                                            <button type="submit" class="dropdown-item">
-                                                                <i class="bi bi-tools text-danger me-2"></i> Reportar Falla (Mantenimiento)
-                                                            </button>
-                                                        </form>
-                                                    </li>
-                                                {% elseif entity.estado.value == 'maintenance' %}
-                                                    <li><hr class="dropdown-divider"></li>
-                                                    <li>
-                                                        <form action="{{ path('app_hospitalizacioncama_reactivate', {'id': entity.id}) }}"
-                                                              method="POST"
-                                                              data-controller="confirm-finalizar"
-                                                              data-action="submit->confirm-finalizar#confirm"
-                                                              data-confirm-finalizar-title-value="¿Reactivar la Cama?"
-                                                              data-confirm-finalizar-text-value="La cama estará disponible para que sea elegible para hospitalizaciones."
-                                                              data-confirm-finalizar-confirm-button-text-value="Sí, reactivar"
-                                                              class="m-0">
-                                                            <button type="submit" class="dropdown-item fw-bold">
-                                                                <i class="fa-solid fa-screwdriver-wrench text-success me-2"></i> Reactivar Cama
-                                                            </button>
-                                                        </form>
-                                                    </li>
-                                                {% endif %}
-                                            {% else %}
-                                                <li>
-                                                    <span class="dropdown-item text-muted fst-italic">
-                                                        <i class="bi bi-lock-fill me-2"></i> Ocupada actualmente
-                                                    </span>
-                                                </li>
-                                            {% endif %}
-                                        </ul>
-                                    </div>
-                                </td>
-                            </tr>
-                        {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            {% endif %}
+            <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
+                <a href="{{ path('app_area_index') }}"
+                   class="btn btn-outline-secondary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+                   data-controller="apple-spring">
+                    <i class="bi bi-buildings" aria-hidden="true"></i>
+                    <span>Áreas</span>
+                </a>
+                <a href="{{ path('app_habitacion_index', activeAreaId ? {'area': activeAreaId} : {}) }}"
+                   class="btn btn-outline-secondary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+                   data-controller="apple-spring">
+                    <i class="bi bi-door-open" aria-hidden="true"></i>
+                    <span>Habitaciones</span>
+                </a>
+                <a href="{{ path('app_hospitalizacioncama_new', activeAreaId ? {'area': activeAreaId} : {}) }}"
+                   class="btn btn-primary apple-btn-primary rounded-pill px-4 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+                   data-controller="apple-spring">
+                    <i class="bi bi-plus-circle-fill" aria-hidden="true"></i>
+                    <span>Nueva Cama</span>
+                </a>
+            </div>
         </div>
+
+        {# KPIs globales #}
+        <div class="apple-citas-kpis mb-3" aria-label="Resumen global de camas de hospitalización">
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--green" aria-hidden="true">
+                    <i class="bi bi-check-circle-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Disponibles</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ kpis.available }}</span>
+                        <span class="apple-metric-tile__unit">de {{ kpis.total }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--blue" aria-hidden="true">
+                    <i class="bi bi-person-heart"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Ocupadas</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ kpis.ocupied }}</span>
+                        <span class="apple-metric-tile__unit">admitidos</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--amber" aria-hidden="true">
+                    <i class="fa-solid fa-broom"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">En Limpieza</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ kpis.cleaning }}</span>
+                        <span class="apple-metric-tile__unit">desinfección</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--red" aria-hidden="true">
+                    <i class="bi bi-wrench-adjustable"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Mantenimiento</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ kpis.maintenance }}</span>
+                        <span class="apple-metric-tile__unit">fuera de servicio</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% if areas is not empty %}
+            {# Apple Segmented Control para Áreas #}
+            <div class="apple-segmented-bar-wrapper mb-3" data-controller="apple-segmented">
+                <button type="button"
+                        class="apple-scroll-btn apple-scroll-btn-left"
+                        data-apple-segmented-target="prevBtn"
+                        data-action="click->apple-segmented#scrollPrev"
+                        aria-label="Desplazar áreas a la izquierda">
+                    <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                </button>
+
+                <div class="apple-segmented-bar"
+                     id="areaTabs"
+                     data-apple-segmented-target="bar"
+                     role="tablist"
+                     aria-label="Filtrar mapa de camas por área">
+                    {% for area in areas %}
+                        {% set stats = areaBedStats[area.id]|default({'total': 0, 'available': 0, 'ocupied': 0}) %}
+                        {% set pct = stats.total > 0 ? ((stats.ocupied / stats.total) * 100) : 0 %}
+                        {% set badgeClass = pct > 80 ? 'text-bg-danger' : (pct > 50 ? 'text-bg-warning' : 'text-bg-success') %}
+                        {% set isActiveArea = (area.id == activeAreaId) %}
+
+                        <button type="button"
+                                class="apple-segmented-item {{ isActiveArea ? 'active' : '' }}"
+                                id="tab-area-{{ area.id }}"
+                                data-bs-toggle="tab"
+                                data-bs-target="#content-area-{{ area.id }}"
+                                role="tab"
+                                aria-selected="{{ isActiveArea ? 'true' : 'false' }}"
+                                data-controller="apple-spring"
+                                data-apple-spring-scale-value="0.97">
+                            <i class="bi bi-building" aria-hidden="true"></i>
+                            <span>{{ area.nombre }}</span>
+                            <span class="badge rounded-pill {{ badgeClass }} apple-tabular-nums"
+                                  title="Ocupación: {{ stats.ocupied }} de {{ stats.total }}">
+                                {{ stats.ocupied }}/{{ stats.total }}
+                            </span>
+                        </button>
+                    {% endfor %}
+                </div>
+
+                <button type="button"
+                        class="apple-scroll-btn apple-scroll-btn-right"
+                        data-apple-segmented-target="nextBtn"
+                        data-action="click->apple-segmented#scrollNext"
+                        aria-label="Desplazar áreas a la derecha">
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            {# Contenido por Área -> Habitaciones -> Camas #}
+            <div class="tab-content pt-1" id="areaTabsContent">
+                {% for area in areas %}
+                    {% set isActiveArea = (area.id == activeAreaId) %}
+                    {% set areaRooms = habitacionesByArea[area.id]|default([]) %}
+                    {% set stats = areaBedStats[area.id]|default({'total': 0, 'available': 0, 'ocupied': 0}) %}
+
+                    <div class="tab-pane fade {{ isActiveArea ? 'show active' : '' }}"
+                         id="content-area-{{ area.id }}"
+                         role="tabpanel"
+                         aria-labelledby="tab-area-{{ area.id }}">
+
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 px-1">
+                            <div class="small text-secondary">
+                                <span class="fw-semibold text-body">{{ area.nombre }}</span>
+                                {% if area.descripcion %}
+                                    <span>· {{ area.descripcion }}</span>
+                                {% endif %}
+                                <span class="ms-1 apple-tabular-nums">({{ areaRooms|length }} habitaci{{ areaRooms|length == 1 ? 'ón' : 'ones' }} · {{ stats.total }} cama{{ stats.total == 1 ? '' : 's' }})</span>
+                            </div>
+
+                            <a href="{{ path('app_habitacion_new', {'area': area.id}) }}"
+                               class="btn btn-sm btn-outline-primary rounded-pill px-3 d-inline-flex align-items-center gap-1 fw-semibold"
+                               data-controller="apple-spring">
+                                <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                                <span>Nueva Habitación en {{ area.nombre }}</span>
+                            </a>
+                        </div>
+
+                        {% if areaRooms is not empty %}
+                            <div class="d-flex flex-column gap-3">
+                                {% for habitacion in areaRooms %}
+                                    {% set roomCamas = camasByHabitacion[habitacion.id]|default([]) %}
+                                    <section class="apple-room-group" aria-label="Habitación {{ habitacion.nombre }}">
+                                        <div class="apple-room-group__header">
+                                            <div class="d-flex flex-wrap align-items-center gap-2 min-width-0">
+                                                <a href="{{ path('app_habitacion_show', {'id': habitacion.id}) }}"
+                                                   class="fw-bold text-body text-decoration-none d-inline-flex align-items-center gap-2">
+                                                    <i class="bi bi-door-open-fill text-primary" aria-hidden="true"></i>
+                                                    <span>{{ habitacion.nombre }}</span>
+                                                </a>
+                                                {% if habitacion.ubicacion %}
+                                                    <span class="text-secondary small">· {{ habitacion.ubicacion }}</span>
+                                                {% endif %}
+                                                <span class="badge rounded-pill text-bg-secondary apple-tabular-nums">
+                                                    {{ roomCamas|length }} cama{{ roomCamas|length == 1 ? '' : 's' }}
+                                                </span>
+                                            </div>
+
+                                            <div class="d-flex align-items-center gap-2">
+                                                <a href="{{ path('app_hospitalizacioncama_new', {'habitacion': habitacion.id}) }}"
+                                                   class="btn btn-sm btn-outline-primary rounded-pill px-3 d-inline-flex align-items-center gap-1 fw-semibold"
+                                                   data-controller="apple-spring">
+                                                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                                                    <span>Agregar Cama</span>
+                                                </a>
+                                            </div>
+                                        </div>
+
+                                        {% if roomCamas is not empty %}
+                                            <div class="apple-bed-grid">
+                                                {% for entity in roomCamas %}
+                                                    {% set stateVal = entity.estado.value %}
+                                                    {% set badge = entity.estadosBadgeConfig %}
+                                                    {% set activeHosp = activeHospitalizacionesByCama[entity.id]|default(null) %}
+
+                                                    <article class="apple-bed-card apple-bed-card--{{ stateVal }}">
+                                                        <header class="apple-bed-card__header">
+                                                            <a href="{{ path('app_hospitalizacioncama_show', {'id': entity.id}) }}"
+                                                               class="apple-bed-card__code text-decoration-none">
+                                                                <i class="fa-solid fa-bed" aria-hidden="true"></i>
+                                                                <span>{{ entity.codigo }}</span>
+                                                            </a>
+                                                            <span class="apple-role-pill {{ badge.class }}">{{ badge.label }}</span>
+                                                        </header>
+
+                                                        <div class="apple-bed-card__body">
+                                                            <div class="apple-bed-card__emblem apple-bed-card__emblem--{{ stateVal }}" aria-hidden="true">
+                                                                {% if stateVal == 'available' %}
+                                                                    <i class="fa-solid fa-bed"></i>
+                                                                {% elseif stateVal == 'ocupied' %}
+                                                                    <i class="fa-solid fa-bed-pulse"></i>
+                                                                {% elseif stateVal == 'cleaning' %}
+                                                                    <i class="fa-solid fa-broom"></i>
+                                                                {% else %}
+                                                                    <i class="fa-solid fa-screwdriver-wrench"></i>
+                                                                {% endif %}
+                                                            </div>
+
+                                                            {% if stateVal == 'ocupied' %}
+                                                                {% if activeHosp and activeHosp.paciente %}
+                                                                    <div class="apple-bed-card__patient text-break">
+                                                                        {{ activeHosp.paciente.nombre }} {{ activeHosp.paciente.apellido }}
+                                                                    </div>
+                                                                    <div class="apple-bed-card__meta apple-tabular-nums">
+                                                                        Ingreso: {{ activeHosp.fechaIngreso ? activeHosp.fechaIngreso|date('d/m H:i') : 'En curso' }}
+                                                                    </div>
+                                                                {% else %}
+                                                                    <div class="apple-bed-card__patient">Paciente Admitido</div>
+                                                                    <div class="apple-bed-card__meta">En hospitalización</div>
+                                                                {% endif %}
+                                                            {% elseif stateVal == 'available' %}
+                                                                <div class="apple-bed-card__status-text">Lista para asignar</div>
+                                                                <div class="apple-bed-card__meta">Sin paciente actual</div>
+                                                            {% elseif stateVal == 'cleaning' %}
+                                                                <div class="apple-bed-card__status-text">En desinfección</div>
+                                                                <div class="apple-bed-card__meta">No elegible temporalmente</div>
+                                                            {% else %}
+                                                                <div class="apple-bed-card__status-text">Fuera de servicio</div>
+                                                                <div class="apple-bed-card__meta">Requiere reactivación</div>
+                                                            {% endif %}
+                                                        </div>
+
+                                                        <footer class="apple-bed-card__footer">
+                                                            <div class="flex-grow-1 min-width-0">
+                                                                {% if stateVal == 'available' %}
+                                                                    <form action="{{ path('app_hospitalizacioncama_cleaning', {'id': entity.id}) }}"
+                                                                          method="POST"
+                                                                          data-controller="confirm-finalizar"
+                                                                          data-action="submit->confirm-finalizar#confirm"
+                                                                          data-confirm-finalizar-title-value="¿Solicitar Limpieza?"
+                                                                          data-confirm-finalizar-text-value="La cama {{ entity.codigo }} dejará de estar elegible temporalmente para hospitalizaciones."
+                                                                          data-confirm-finalizar-confirm-button-text-value="Sí, solicitar">
+                                                                        <input type="hidden" name="_token" value="{{ csrf_token('cleaning' ~ entity.id) }}">
+                                                                        <button type="submit"
+                                                                                class="btn btn-sm btn-outline-warning rounded-pill w-100 d-inline-flex align-items-center justify-content-center gap-1 fw-semibold"
+                                                                                data-controller="apple-spring">
+                                                                            <i class="fa-solid fa-broom" aria-hidden="true"></i>
+                                                                            <span>Limpieza</span>
+                                                                        </button>
+                                                                    </form>
+                                                                {% elseif stateVal == 'cleaning' %}
+                                                                    <form action="{{ path('app_hospitalizacioncama_finish_cleaning', {'id': entity.id}) }}"
+                                                                          method="POST"
+                                                                          data-controller="confirm-finalizar"
+                                                                          data-action="submit->confirm-finalizar#confirm"
+                                                                          data-confirm-finalizar-title-value="¿Finalizar Limpieza?"
+                                                                          data-confirm-finalizar-text-value="La cama {{ entity.codigo }} quedará disponible nuevamente."
+                                                                          data-confirm-finalizar-confirm-button-text-value="Sí, finalizar">
+                                                                        <input type="hidden" name="_token" value="{{ csrf_token('finish_cleaning' ~ entity.id) }}">
+                                                                        <button type="submit"
+                                                                                class="btn btn-sm btn-success rounded-pill w-100 d-inline-flex align-items-center justify-content-center gap-1 fw-semibold"
+                                                                                data-controller="apple-spring">
+                                                                            <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                                                                            <span>Finalizar Limpieza</span>
+                                                                        </button>
+                                                                    </form>
+                                                                {% elseif stateVal == 'maintenance' %}
+                                                                    <form action="{{ path('app_hospitalizacioncama_reactivate', {'id': entity.id}) }}"
+                                                                          method="POST"
+                                                                          data-controller="confirm-finalizar"
+                                                                          data-action="submit->confirm-finalizar#confirm"
+                                                                          data-confirm-finalizar-title-value="¿Reactivar Cama?"
+                                                                          data-confirm-finalizar-text-value="La cama {{ entity.codigo }} volverá a estar disponible."
+                                                                          data-confirm-finalizar-confirm-button-text-value="Sí, reactivar">
+                                                                        <input type="hidden" name="_token" value="{{ csrf_token('reactivate' ~ entity.id) }}">
+                                                                        <button type="submit"
+                                                                                class="btn btn-sm btn-success rounded-pill w-100 d-inline-flex align-items-center justify-content-center gap-1 fw-semibold"
+                                                                                data-controller="apple-spring">
+                                                                            <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                                                                            <span>Reactivar</span>
+                                                                        </button>
+                                                                    </form>
+                                                                {% elseif stateVal == 'ocupied' and activeHosp and is_granted('ROLE_HOSPITALIZATION') %}
+                                                                    <a href="{{ path('app_hospitalizacion_expediente', {'id': activeHosp.id}) }}"
+                                                                       class="btn btn-sm btn-primary apple-btn-primary rounded-pill w-100 d-inline-flex align-items-center justify-content-center gap-1 fw-semibold"
+                                                                       data-controller="apple-spring">
+                                                                        <i class="bi bi-journal-medical" aria-hidden="true"></i>
+                                                                        <span>Ver Expediente</span>
+                                                                    </a>
+                                                                {% else %}
+                                                                    <a href="{{ path('app_hospitalizacioncama_show', {'id': entity.id}) }}"
+                                                                       class="btn btn-sm btn-outline-secondary rounded-pill w-100 d-inline-flex align-items-center justify-content-center gap-1 fw-semibold"
+                                                                       data-controller="apple-spring">
+                                                                        <i class="bi bi-eye" aria-hidden="true"></i>
+                                                                        <span>Ver Detalles</span>
+                                                                    </a>
+                                                                {% endif %}
+                                                            </div>
+
+                                                            <div class="dropdown flex-shrink-0">
+                                                                <button type="button"
+                                                                        class="btn btn-sm btn-outline-secondary rounded-pill apple-bed-card__more-btn"
+                                                                        data-bs-toggle="dropdown"
+                                                                        aria-expanded="false"
+                                                                        aria-label="Más acciones para {{ entity.codigo }}">
+                                                                    <i class="bi bi-three-dots" aria-hidden="true"></i>
+                                                                </button>
+                                                                <ul class="dropdown-menu dropdown-menu-end apple-dropdown-menu shadow border-0">
+                                                                    <li>
+                                                                        <a class="dropdown-item py-2 d-flex align-items-center gap-2"
+                                                                           href="{{ path('app_hospitalizacioncama_show', {'id': entity.id}) }}">
+                                                                            <i class="bi bi-eye text-secondary" aria-hidden="true"></i>
+                                                                            <span>Ver Detalles</span>
+                                                                        </a>
+                                                                    </li>
+
+                                                                    {% if stateVal != 'ocupied' %}
+                                                                        <li>
+                                                                            <a class="dropdown-item py-2 d-flex align-items-center gap-2"
+                                                                               href="{{ path('app_hospitalizacioncama_edit', {'id': entity.id}) }}">
+                                                                                <i class="bi bi-pencil-square text-primary" aria-hidden="true"></i>
+                                                                                <span>Editar Cama</span>
+                                                                            </a>
+                                                                        </li>
+
+                                                                        {% if stateVal != 'maintenance' %}
+                                                                            <li><hr class="dropdown-divider my-1"></li>
+                                                                            <li>
+                                                                                <form action="{{ path('app_hospitalizacioncama_maintenance', {'id': entity.id}) }}"
+                                                                                      method="POST"
+                                                                                      data-controller="confirm-finalizar"
+                                                                                      data-action="submit->confirm-finalizar#confirm"
+                                                                                      data-confirm-finalizar-title-value="¿Mandar a Mantenimiento?"
+                                                                                      data-confirm-finalizar-text-value="La cama {{ entity.codigo }} no estará disponible hasta reactivarla."
+                                                                                      data-confirm-finalizar-confirm-button-text-value="Sí, mantenimiento">
+                                                                                    <input type="hidden" name="_token" value="{{ csrf_token('maintenance' ~ entity.id) }}">
+                                                                                    <button type="submit"
+                                                                                            class="dropdown-item py-2 d-flex align-items-center gap-2 text-danger">
+                                                                                        <i class="bi bi-tools" aria-hidden="true"></i>
+                                                                                        <span>Mantenimiento</span>
+                                                                                    </button>
+                                                                                </form>
+                                                                            </li>
+                                                                        {% endif %}
+
+                                                                        <li><hr class="dropdown-divider my-1"></li>
+                                                                        <li>
+                                                                            <button type="button"
+                                                                                    class="dropdown-item py-2 d-flex align-items-center gap-2 text-danger"
+                                                                                    onclick="softDeleteRecord('{{ path('app_hospitalizacioncama_delete', {'id': entity.id}) }}', '{{ csrf_token('delete' ~ entity.id) }}')">
+                                                                                <i class="bi bi-trash3" aria-hidden="true"></i>
+                                                                                <span>Eliminar</span>
+                                                                            </button>
+                                                                        </li>
+                                                                    {% else %}
+                                                                        <li><hr class="dropdown-divider my-1"></li>
+                                                                        <li>
+                                                                            <span class="dropdown-item-text text-muted small d-flex align-items-center gap-2 py-2">
+                                                                                <i class="bi bi-lock-fill" aria-hidden="true"></i>
+                                                                                <span>Bloqueada (Ocupada)</span>
+                                                                            </span>
+                                                                        </li>
+                                                                    {% endif %}
+                                                                </ul>
+                                                            </div>
+                                                        </footer>
+                                                    </article>
+                                                {% endfor %}
+                                            </div>
+                                        {% else %}
+                                            <p class="text-secondary small mb-0">
+                                                Sin camas activas instaladas en {{ habitacion.nombre }}.
+                                            </p>
+                                        {% endif %}
+                                    </section>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="apple-empty-state">
+                                <div class="apple-empty-icon">
+                                    <i class="bi bi-door-closed" aria-hidden="true"></i>
+                                </div>
+                                <h3 class="h5 fw-bold mb-1">No hay habitaciones registradas en {{ area.nombre }}</h3>
+                                <p class="text-secondary small mb-3">
+                                    Registra una habitación dentro de esta área para poder instalar camas de hospitalización.
+                                </p>
+                                <a href="{{ path('app_habitacion_new', {'area': area.id}) }}"
+                                   class="btn btn-primary apple-btn-primary rounded-pill px-4 py-2 d-inline-flex align-items-center gap-2"
+                                   data-controller="apple-spring">
+                                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                                    <span>Nueva Habitación en {{ area.nombre }}</span>
+                                </a>
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="apple-empty-state">
+                <div class="apple-empty-icon">
+                    <i class="bi bi-buildings" aria-hidden="true"></i>
+                </div>
+                <h3 class="h5 fw-bold mb-1">No hay áreas activas registradas</h3>
+                <p class="text-secondary small mb-3">
+                    Crea al menos un área y sus habitaciones antes de registrar camas de hospitalización.
+                </p>
+                <a href="{{ path('app_area_new') }}"
+                   class="btn btn-primary apple-btn-primary rounded-pill px-4 py-2 d-inline-flex align-items-center gap-2"
+                   data-controller="apple-spring">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                    <span>Crear Primera Área</span>
+                </a>
+            </div>
+        {% endif %}
     </div>
+</div>
 {% endblock %}

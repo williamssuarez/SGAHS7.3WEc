@@ -1,0 +1,49 @@
+{# templates/cirugia/_ver_stepper.html.twig #}
+{% set stateVal = cirugia.estado.value %}
+{% set phaseOrder = {'en_sala': 1, 'pre_op': 2, 'trans_op': 3, 'post_op': 4} %}
+{% set currentStep = phaseOrder[stateVal]|default(stateVal == 'finalizada' ? 5 : 0) %}
+
+{% set missingPrereqs = [] %}
+{% if stateVal == 'programada' %}
+    {% if not cirugia.quirofano %}
+        {% set missingPrereqs = missingPrereqs|merge(['Quirófano']) %}
+    {% endif %}
+    {% if not cirugia.cirujanoPrincipal %}
+        {% set missingPrereqs = missingPrereqs|merge(['Cirujano']) %}
+    {% endif %}
+    {% if not cirugia.anestesiologo %}
+        {% set missingPrereqs = missingPrereqs|merge(['Anestesiólogo']) %}
+    {% endif %}
+{% endif %}
+{% set missingProtocolo = (stateVal == 'post_op' and not cirugia.protocoloOperatorio) %}
+
+{% if missingPrereqs is not empty %}
+    <div class="apple-preflight-alert mb-3">
+        <i class="bi bi-exclamation-triangle-fill flex-shrink-0 mt-1" aria-hidden="true"></i>
+        <div>
+            Falta asignar <strong>{{ missingPrereqs|join(', ') }}</strong> en Editar Logística antes de marcar el ingreso a sala.
+        </div>
+    </div>
+{% elseif missingProtocolo %}
+    <div class="apple-preflight-alert mb-3">
+        <i class="bi bi-file-earmark-medical-fill flex-shrink-0 mt-1" aria-hidden="true"></i>
+        <div>
+            Debe redactar y firmar el <strong>Protocolo Operatorio</strong> en la pestaña correspondiente antes de poder finalizar la cirugía.
+        </div>
+    </div>
+{% endif %}
+
+<div class="apple-phase-stepper mb-3" aria-label="Progreso quirúrgico">
+    {% set phases = [
+        {'step': 1, 'label': '1. En Sala'},
+        {'step': 2, 'label': '2. Anestesia (Pre-Op)'},
+        {'step': 3, 'label': '3. Trans-Op (Corte)'},
+        {'step': 4, 'label': '4. URPA (Post-Op)'}
+    ] %}
+    {% for p in phases %}
+        <div class="apple-phase-stepper__step {{ currentStep > p.step ? 'is-done' : (currentStep == p.step ? 'is-current' : '') }}">
+            <span class="apple-phase-stepper__bar"></span>
+            <span class="text-truncate w-100">{{ p.label }}</span>
+        </div>
+    {% endfor %}
+</div>

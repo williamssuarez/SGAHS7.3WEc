@@ -1,0 +1,121 @@
+{% set canWriteSoap = entity.estado.value != 'discharged' and is_granted('ROLE_DOCTOR') and entity.medicoTratante and app.user and app.user.id == entity.medicoTratante.id %}
+
+{% if canWriteSoap %}
+    <div class="apple-detail-surface mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom border-secondary-subtle">
+            <h5 class="fw-bold m-0 d-flex align-items-center gap-2">
+                <i class="bi bi-pencil-square text-primary" aria-hidden="true"></i>
+                <span>Redactar Nueva Evolución (SOAP)</span>
+            </h5>
+            <span class="badge rounded-pill text-bg-primary bg-opacity-25 text-body apple-tabular-nums">
+                {{ 'now'|date('d/m/Y h:i A') }}
+            </span>
+        </div>
+
+        {{ form_start(evolucionForm, {'action': path('app_hospitalizacion_nueva_evolucion', {'id': entity.id}), 'attr': {'data-controller': 'submit-once', 'data-action': 'submit->submit-once#disable'}}) }}
+        <div class="row g-3 mb-3">
+            <div class="col-md-4">
+                {{ form_row(evolucionForm.condicionGeneral) }}
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="border-start border-4 border-info ps-3">
+                    {{ form_label(evolucionForm.subjetivo, null, {'label_attr': {'class': 'form-label fw-semibold text-info'}}) }}
+                    {{ form_widget(evolucionForm.subjetivo) }}
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="border-start border-4 border-success ps-3">
+                    {{ form_label(evolucionForm.objetivo, null, {'label_attr': {'class': 'form-label fw-semibold text-success'}}) }}
+                    {{ form_widget(evolucionForm.objetivo) }}
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="border-start border-4 border-warning ps-3">
+                    {{ form_label(evolucionForm.analisis, null, {'label_attr': {'class': 'form-label fw-semibold text-warning'}}) }}
+                    {{ form_widget(evolucionForm.analisis) }}
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="border-start border-4 border-danger ps-3">
+                    {{ form_label(evolucionForm.plan, null, {'label_attr': {'class': 'form-label fw-semibold text-danger'}}) }}
+                    {{ form_widget(evolucionForm.plan) }}
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-end mt-3">
+            <button type="submit"
+                    class="btn btn-primary apple-btn-primary rounded-pill px-4 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+                    data-controller="apple-spring"
+                    data-submit-once-target="submitButton">
+                <i class="bi bi-save" aria-hidden="true"></i>
+                <span>Guardar y Firmar Evolución</span>
+            </button>
+        </div>
+        {{ form_end(evolucionForm) }}
+    </div>
+{% endif %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="fw-bold m-0 d-flex align-items-center gap-2">
+        <i class="bi bi-clock-history text-primary" aria-hidden="true"></i>
+        <span>Historial Clínico de Evoluciones</span>
+    </h5>
+    <span class="text-muted small apple-tabular-nums">{{ entity.evolucionHospitalarias|length }} nota(s)</span>
+</div>
+
+{% for evolucion in entity.evolucionHospitalarias|reverse %}
+    {% set condVal = evolucion.condicionGeneral ? evolucion.condicionGeneral.value : '' %}
+    {% set condBadge = condVal == 'stable' ? 'text-bg-success' : (condVal == 'severe' ? 'text-bg-danger' : 'text-bg-warning') %}
+    <article class="apple-detail-surface mb-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-2 mb-3 border-bottom border-secondary-subtle">
+            <div class="d-flex align-items-center gap-2 apple-tabular-nums">
+                <i class="bi bi-calendar2-week text-primary" aria-hidden="true"></i>
+                <strong>{{ evolucion.created|date('d/m/Y h:i A') }}</strong>
+                <span class="text-muted small">({{ evolucion.created|time_ago }})</span>
+            </div>
+            <span class="badge rounded-pill {{ condBadge }}">
+                {{ evolucion.condicionGeneral ? evolucion.condicionGeneral.readableText : 'Sin definir' }}
+            </span>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="border-start border-3 border-info ps-3">
+                    <span class="apple-metric-tile__label text-uppercase fw-semibold text-info">S · Subjetivo</span>
+                    <p class="mb-0 text-body text-break">{{ evolucion.subjetivo|nl2br }}</p>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="border-start border-3 border-success ps-3">
+                    <span class="apple-metric-tile__label text-uppercase fw-semibold text-success">O · Objetivo</span>
+                    <p class="mb-0 text-body text-break">{{ evolucion.objetivo|nl2br }}</p>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="border-start border-3 border-warning ps-3">
+                    <span class="apple-metric-tile__label text-uppercase fw-semibold text-warning">A · Análisis</span>
+                    <p class="mb-0 text-body text-break">{{ evolucion.analisis|nl2br }}</p>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="border-start border-3 border-danger ps-3">
+                    <span class="apple-metric-tile__label text-uppercase fw-semibold text-danger">P · Plan</span>
+                    <p class="mb-0 text-body text-break">{{ evolucion.plan|nl2br }}</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-end mt-3 pt-2 border-top border-secondary-subtle">
+            <small class="text-muted fst-italic">Firmado por: Dr(a). {{ evolucion.uidCreate|public_username }}</small>
+        </div>
+    </article>
+{% else %}
+    <div class="apple-detail-surface text-center py-4 text-muted">
+        <i class="bi bi-journal-x fs-2 d-block mb-2" aria-hidden="true"></i>
+        <span>Aún no hay evoluciones registradas para esta estancia hospitalaria.</span>
+    </div>
+{% endfor %}

@@ -1,20 +1,12 @@
-{% extends 'base.html.twig' %}
+{% extends 'catalog/_base_form.html.twig' %}
 
-{% block title %}Editar Area{% endblock %}
+{% set nombre_actual = entity.nombre|default('')|trim %}
+{% set catalog_title = 'Áreas de Hospitalización' %}
+{% set form_title = 'Editar Área' %}
+{% set form_subtitle = nombre_actual ? 'Actualiza los datos de «' ~ nombre_actual ~ '»' : 'Actualiza los datos del área seleccionada' %}
+{% set catalog_icon = 'bi-pencil-square' %}
+{% set index_route = 'app_area_index' %}
 
-{% block titlewrap %}
-    Editar Area
-{% endblock %}
-
-{% block breadcrumb %}
-    <li class="breadcrumb-item"><a href="{{ path('app_area_index') }}">Areas</a></li>
-    <li class="breadcrumb-item active" aria-current="page">Editar Area</li>
-{% endblock %}
-
-{% block body %}
-    <div class="col-md-6">
-        <div class="card card-primary card-outline mb-4">
-            {{ include('area/_form.html.twig') }}
-        </div>
-    </div>
+{% block form_content %}
+    {{ include('area/_form.html.twig', {'button_label': 'Actualizar'}) }}
 {% endblock %}

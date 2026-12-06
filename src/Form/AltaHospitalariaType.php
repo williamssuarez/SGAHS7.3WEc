@@ -21,14 +21,15 @@ class AltaHospitalariaType extends AbstractType
             ->add('condicionAlta', EnumType::class, [
                 'class' => HospitalizacionCondicionAlta::class,
                 'label' => 'Condición de Egreso',
+                'label_attr' => ['class' => 'form-label fw-semibold'],
                 'attr' => [
-                    'class' => 'form-select noSrchSelect',
+                    'class' => 'form-select noSrchSelect w-100',
+                    'data-width' => '100%',
                     'data-discharge-routing-target' => 'condition'
                 ],
                 'expanded' => false,
                 'required' => true,
                 'choice_label' => fn (HospitalizacionCondicionAlta $choice) => $choice->getReadableText(),
-                //'placeholder' => 'Seleccione...',
             ])
             ->add('diagnosticoEgreso', TextareaType::class, [
                 'label' => 'Diagnóstico Final (Epicrisis)',

@@ -3,7 +3,7 @@
 {% block title %}Auditoría{% endblock %}
 
 {% block titlewrap %}
-    Auditoría
+    Auditoría del Sistema
 {% endblock %}
 
 {% block breadcrumb %}
@@ -11,48 +11,130 @@
 {% endblock %}
 
 {% block body %}
+{% set isTodayActive = not isAllRange and startDate == presetDates.today and endDate == presetDates.today %}
+{% set isYesterdayActive = not isAllRange and startDate == presetDates.yesterday and endDate == presetDates.yesterday %}
+{% set isLast7Active = not isAllRange and startDate == presetDates.last7Start and endDate == presetDates.today %}
+{% set isLast30Active = not isAllRange and startDate == presetDates.last30Start and endDate == presetDates.today %}
+
+<div class="apple-portal-container">
     {% for label, messages in app.flashes %}
+        {% set alertVariant = label == 'error' or label == 'danger' ? 'danger' : (label == 'warning' ? 'warning' : (label == 'info' ? 'info' : 'success')) %}
+        {% set alertIcon = alertVariant == 'success' ? 'bi-check-circle-fill' : (alertVariant == 'danger' ? 'bi-exclamation-octagon-fill' : (alertVariant == 'warning' ? 'bi-exclamation-triangle-fill' : 'bi-info-circle-fill')) %}
         {% for message in messages %}
-            <div class="apple-alert apple-alert-{{ label == 'error' or label == 'danger' ? 'danger' : (label == 'warning' ? 'warning' : 'success') }} alert-dismissible fade show mb-4" role="alert">
-                <i class="bi {{ label == 'error' or label == 'danger' ? 'bi-exclamation-octagon-fill' : (label == 'warning' ? 'bi-exclamation-triangle-fill' : 'bi-check-circle-fill') }} me-2"></i>
+            <div class="apple-alert apple-alert-{{ alertVariant }} alert-dismissible fade show mb-4" role="alert">
+                <i class="bi {{ alertIcon }} me-2" aria-hidden="true"></i>
                 <div class="flex-grow-1">{{ message }}</div>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                <button type="button" class="btn-close apple-alert-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
             </div>
         {% endfor %}
     {% endfor %}
 
-    {# Tarjeta 1: Filtros de Auditoría #}
+    {# Tarjeta 1: Origen y Filtros de Auditoría #}
     <div class="apple-table-card shadow-sm mb-4">
-        <div class="apple-table-header d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-3 border-bottom">
-            <div class="d-flex align-items-center gap-3">
-                <div class="apple-header-icon-badge">
+        <div class="apple-table-header d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-3 border-bottom border-secondary-subtle">
+            <div class="d-flex align-items-center gap-3 min-width-0">
+                <div class="apple-header-icon-badge" aria-hidden="true">
                     <i class="bi bi-sliders2"></i>
                 </div>
-                <div>
+                <div class="min-width-0">
                     <h3 class="apple-table-title m-0">Filtros de Búsqueda</h3>
-                    <p class="apple-table-subtitle text-muted small m-0">
-                        <i class="bi bi-calendar-range me-1"></i> Filtra eventos por rango de fechas, tipo de acción o usuario
+                    <p class="apple-table-subtitle text-secondary small m-0">
+                        <i class="bi bi-calendar-range me-1" aria-hidden="true"></i> Segmenta por origen, período, acción compatible y usuario
                     </p>
                 </div>
             </div>
         </div>
 
+        {# Apple Segmented Control por Origen (Todos / Personal Interno / Usuarios Externos / Sistema) #}
+        <div class="mb-3">
+            <nav aria-label="Filtrar auditoría por origen de usuario" class="apple-segmented-bar-wrapper" data-controller="apple-segmented">
+                <button type="button" class="apple-scroll-btn apple-scroll-btn-left" data-apple-segmented-target="prevBtn" data-action="click->apple-segmented#scrollPrev" aria-label="Desplazar segmentos a la izquierda">
+                    <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                </button>
+
+                <div class="apple-segmented-bar" data-apple-segmented-target="bar">
+                    {% set scopeItems = [
+                        {'key': 'all', 'label': 'Todos', 'count': counts.all, 'icon': 'bi-grid-fill text-primary'},
+                        {'key': 'internal', 'label': 'Personal Interno', 'count': counts.internal, 'icon': 'bi-person-badge-fill text-info'},
+                        {'key': 'external', 'label': 'Usuarios Externos', 'count': counts.external, 'icon': 'bi-person-heart text-success'},
+                        {'key': 'system', 'label': 'Sistema', 'count': counts.system, 'icon': 'bi-cpu-fill text-warning'}
+                    ] %}
+                    {% for item in scopeItems %}
+                        {% set isActiveScope = currentScope == item.key %}
+                        {% set scopeParams = {'scope': item.key} %}
+                        {% if isAllRange %}
+                            {% set scopeParams = scopeParams|merge({'range': 'all'}) %}
+                        {% elseif startDate is not empty and endDate is not empty %}
+                            {% set scopeParams = scopeParams|merge({'startDate': startDate, 'endDate': endDate}) %}
+                        {% endif %}
+                        <a href="{{ path('app_auditoria_index', scopeParams) }}"
+                           class="apple-segmented-item {{ isActiveScope ? 'active' : '' }}"
+                           {% if isActiveScope %}aria-current="page"{% endif %}>
+                            <i class="{{ item.icon }}" aria-hidden="true"></i>
+                            <span>{{ item.label }}</span>
+                            <span class="badge rounded-pill text-bg-secondary bg-opacity-25 text-body apple-tabular-nums">{{ item.count }}</span>
+                        </a>
+                    {% endfor %}
+                </div>
+
+                <button type="button" class="apple-scroll-btn apple-scroll-btn-right" data-apple-segmented-target="nextBtn" data-action="click->apple-segmented#scrollNext" aria-label="Desplazar segmentos a la derecha">
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+            </nav>
+        </div>
+
+        {# Barra de Presets Rápidos de Fecha #}
+        <search class="apple-citas-filter-bar mb-3">
+            <nav aria-label="Atajos rápidos de período" class="apple-citas-presets">
+                <span class="apple-citas-presets__label">Período rápido</span>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{{ path('app_auditoria_index', {'scope': currentScope, 'state': currentState, 'user': currentUser, 'startDate': presetDates.today, 'endDate': presetDates.today}) }}"
+                       class="apple-citas-preset-chip {{ isTodayActive ? 'is-active' : '' }}"
+                       {% if isTodayActive %}aria-current="page"{% endif %}>
+                        Hoy
+                    </a>
+                    <a href="{{ path('app_auditoria_index', {'scope': currentScope, 'state': currentState, 'user': currentUser, 'startDate': presetDates.yesterday, 'endDate': presetDates.yesterday}) }}"
+                       class="apple-citas-preset-chip {{ isYesterdayActive ? 'is-active' : '' }}"
+                       {% if isYesterdayActive %}aria-current="page"{% endif %}>
+                        Ayer
+                    </a>
+                    <a href="{{ path('app_auditoria_index', {'scope': currentScope, 'state': currentState, 'user': currentUser, 'startDate': presetDates.last7Start, 'endDate': presetDates.today}) }}"
+                       class="apple-citas-preset-chip {{ isLast7Active ? 'is-active' : '' }}"
+                       {% if isLast7Active %}aria-current="page"{% endif %}>
+                        Últimos 7 días
+                    </a>
+                    <a href="{{ path('app_auditoria_index', {'scope': currentScope, 'state': currentState, 'user': currentUser, 'startDate': presetDates.last30Start, 'endDate': presetDates.today}) }}"
+                       class="apple-citas-preset-chip {{ isLast30Active ? 'is-active' : '' }}"
+                       {% if isLast30Active %}aria-current="page"{% endif %}>
+                        Últimos 30 días
+                    </a>
+                    <a href="{{ path('app_auditoria_index', {'scope': currentScope, 'state': currentState, 'user': currentUser, 'range': 'all'}) }}"
+                       class="apple-citas-preset-chip {{ isAllRange ? 'is-active' : '' }}"
+                       {% if isAllRange %}aria-current="page"{% endif %}>
+                        Todo
+                    </a>
+                </div>
+            </nav>
+        </search>
+
         <div class="apple-table-body">
             <form method="get" action="{{ path('app_auditoria_index') }}" class="row g-3">
-                {# Fila 1: 4 Campos Simétricos (25% cada uno en pantallas medianas y amplias) #}
+                <input type="hidden" name="scope" value="{{ currentScope }}">
+
+                {# Fila 1: 4 Campos Simétricos #}
                 <div class="col-12 col-sm-6 col-lg-3">
-                    <label class="form-label small fw-semibold text-secondary mb-1">Desde</label>
-                    <input type="date" name="startDate" value="{{ startDate }}" class="form-control apple-date-input">
+                    <label for="auditoriaStartDate" class="form-label small fw-semibold text-secondary mb-1">Desde</label>
+                    <input type="date" id="auditoriaStartDate" name="startDate" value="{{ startDate }}" class="form-control apple-date-input">
                 </div>
 
                 <div class="col-12 col-sm-6 col-lg-3">
-                    <label class="form-label small fw-semibold text-secondary mb-1">Hasta</label>
-                    <input type="date" name="endDate" value="{{ endDate }}" class="form-control apple-date-input">
+                    <label for="auditoriaEndDate" class="form-label small fw-semibold text-secondary mb-1">Hasta</label>
+                    <input type="date" id="auditoriaEndDate" name="endDate" value="{{ endDate }}" class="form-control apple-date-input">
                 </div>
 
                 <div class="col-12 col-sm-6 col-lg-3">
-                    <label class="form-label small fw-semibold text-secondary mb-1">Acción</label>
-                    <select name="state" class="form-control srchSelect w-100">
+                    <label for="auditoriaStateSelect" class="form-label small fw-semibold text-secondary mb-1">Acción</label>
+                    <select id="auditoriaStateSelect" name="state" class="form-control srchSelect w-100">
                         {% for state in tipos %}
                             <option value="{{ state.value }}" {{ currentState == state.value ? 'selected' }}>{{ state.readableText }}</option>
                         {% endfor %}
@@ -60,35 +142,73 @@
                 </div>
 
                 <div class="col-12 col-sm-6 col-lg-3">
-                    <label class="form-label small fw-semibold text-secondary mb-1">Usuario</label>
-                    <select name="user" class="form-control srchSelect w-100">
-                        <option value="" {{ currentUser == '' ? 'selected' }}>Todos</option>
-                        {% for usuario in usuarios %}
-                            <option value="{{ usuario.id }}" {{ currentUser == usuario.id ? 'selected' }}>{{ usuario.id|public_username_email|title }}</option>
-                        {% endfor %}
-                    </select>
+                    <label for="auditoriaUserSelect" class="form-label small fw-semibold text-secondary mb-1">Usuario</label>
+                    {% if currentScope == 'system' %}
+                        <input id="auditoriaUserSelect"
+                               type="text"
+                               class="form-control"
+                               value="Sistema (Automático)"
+                               disabled
+                               readonly>
+                        <input type="hidden" name="user" value="">
+                    {% else %}
+                        <select id="auditoriaUserSelect"
+                                name="user"
+                                class="form-control ajaxSrchSelect w-100"
+                                data-ajax-url="{{ path('app_auditoria_autocomplete_users') }}"
+                                data-scope="{{ currentScope }}"
+                                data-min-input="2"
+                                data-allow-clear="true"
+                                data-placeholder="Todos (buscar nombre, correo o CI...)">
+                            <option value="">Todos</option>
+                            {% if selectedUserOption %}
+                                <option value="{{ selectedUserOption.id }}" selected>{{ selectedUserOption.text }}</option>
+                            {% endif %}
+                        </select>
+                    {% endif %}
                 </div>
 
                 {# Fila 2: Barra de Acciones y Resumen (Apple Toolbar Footer) #}
                 <div class="col-12 d-flex flex-wrap align-items-center justify-content-between pt-3 mt-2 border-top border-secondary-subtle gap-2">
-                    <div class="text-secondary small d-none d-md-flex align-items-center gap-2">
-                        <i class="bi bi-funnel text-primary"></i>
-                        <span>Filtro activo: <strong>{{ startDate }}</strong> al <strong>{{ endDate }}</strong></span>
+                    <div class="text-secondary small d-none d-md-flex align-items-center gap-2 apple-tabular-nums">
+                        <i class="bi bi-funnel text-primary" aria-hidden="true"></i>
+                        {% if isAllRange %}
+                            <span>Filtro activo: <strong>Todo el historial</strong></span>
+                        {% else %}
+                            <span>Filtro activo: <strong>{{ startDate }}</strong> al <strong>{{ endDate }}</strong></span>
+                        {% endif %}
                     </div>
 
                     <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
-                        <a href="{{ path('app_auditoria_index') }}" class="btn btn-secondary apple-btn-secondary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2" data-controller="apple-spring" title="Limpiar filtros">
-                            <i class="bi bi-arrow-counterclockwise"></i>
+                        <a href="{{ path('app_auditoria_index', {'scope': currentScope}) }}"
+                           class="btn btn-secondary apple-btn-secondary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2"
+                           data-controller="apple-spring"
+                           title="Restablecer a Hoy">
+                            <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
                             <span>Limpiar</span>
                         </a>
 
-                        <button type="submit" name="export" value="pdf" class="btn btn-outline-danger apple-btn-danger rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 text-nowrap" formtarget="_blank" title="Exportar reporte en PDF" data-controller="confirm-action apple-spring" data-action="click->confirm-action#confirm" data-confirm-action-title-value="¿Generar Reporte PDF?" data-confirm-action-text-value="Solo se permiten exportar reportes de máximo 1000 registros a la vez por motivos de rendimiento. ¿Desea continuar?" data-confirm-action-icon-value="info" data-confirm-action-confirm-text-value="Generar PDF">
-                            <i class="bi bi-file-earmark-pdf-fill"></i>
+                        <button type="submit"
+                                name="export"
+                                value="pdf"
+                                class="btn btn-outline-danger apple-btn-danger rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 text-nowrap"
+                                formtarget="_blank"
+                                title="Exportar reporte en PDF"
+                                data-controller="confirm-action apple-spring"
+                                data-action="click->confirm-action#confirm"
+                                data-confirm-action-title-value="¿Generar Reporte PDF?"
+                                data-confirm-action-text-value="Solo se permiten exportar reportes de máximo 1000 registros a la vez por motivos de rendimiento. ¿Desea continuar?"
+                                data-confirm-action-icon-value="info"
+                                data-confirm-action-confirm-text-value="Generar PDF">
+                            <i class="bi bi-file-earmark-pdf-fill" aria-hidden="true"></i>
                             <span>Exportar PDF</span>
                         </button>
 
-                        <button type="submit" class="btn btn-primary apple-btn-primary rounded-pill px-4 py-2 d-inline-flex align-items-center gap-2" data-controller="apple-spring" title="Filtrar registros">
-                            <i class="bi bi-funnel-fill"></i>
+                        <button type="submit"
+                                class="btn btn-primary apple-btn-primary rounded-pill px-4 py-2 d-inline-flex align-items-center gap-2"
+                                data-controller="apple-spring"
+                                title="Filtrar registros">
+                            <i class="bi bi-funnel-fill" aria-hidden="true"></i>
                             <span>Filtrar</span>
                         </button>
                     </div>
@@ -99,33 +219,36 @@
 
     {# Tarjeta 2: Listado de Auditoría (DataTables) #}
     <div class="apple-table-card shadow-sm mb-4">
-        <div class="apple-table-header d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-3 border-bottom">
-            <div class="d-flex align-items-center gap-3">
-                <div class="apple-header-icon-badge">
+        <div class="apple-table-header d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-3 border-bottom border-secondary-subtle">
+            <div class="d-flex align-items-center gap-3 min-width-0">
+                <div class="apple-header-icon-badge" aria-hidden="true">
                     <i class="bi bi-shield-shaded"></i>
                 </div>
-                <div>
+                <div class="min-width-0">
                     <h3 class="apple-table-title m-0">Registro de Auditoría</h3>
-                    <p class="apple-table-subtitle text-muted small m-0">
-                        <i class="bi bi-info-circle me-1"></i> Búsqueda en tiempo real por <strong>Detalles</strong> o <strong>Dirección IP</strong>
+                    <p class="apple-table-subtitle text-secondary small m-0">
+                        <i class="bi bi-info-circle me-1" aria-hidden="true"></i> Búsqueda en tiempo real por <strong>Detalles</strong> o <strong>Dirección IP</strong>
                     </p>
                 </div>
             </div>
 
             <div class="d-flex align-items-center">
                 <span class="apple-role-pill text-bg-warning d-inline-flex align-items-center gap-1">
-                    <i class="bi bi-exclamation-triangle-fill"></i> Máx. 1,000 registros para PDF
+                    <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> Máx. 1,000 registros para PDF
                 </span>
             </div>
         </div>
 
         <div class="apple-table-body">
-            <div class="dtHereServer" data-dt-config="{{ datatable_settings(datatable)|escape('html_attr') }}">
-                <div class="text-center py-5 text-muted">
+            <div class="dtHereServer table-responsive"
+                 data-page-length="10"
+                 data-dt-config="{{ datatable_settings(datatable)|escape('html_attr') }}">
+                <div class="text-center py-5 text-secondary">
                     <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
                     Cargando eventos de auditoría...
                 </div>
             </div>
         </div>
     </div>
+</div>
 {% endblock %}

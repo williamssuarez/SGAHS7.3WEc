@@ -1,64 +1,250 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Administracion de Emergencias{% endblock %}
+{% block title %}Historial de Emergencias{% endblock %}
 
 {% block titlewrap %}
-    Administracion de Emergencias
+    Historial de Emergencias
 {% endblock %}
 
 {% block breadcrumb %}
-    <li class="breadcrumb-item active" aria-current="page">Administracion de Emergencias</li>
+    <li class="breadcrumb-item"><a href="{{ path('app_emergencia_index') }}">Emergencias</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Historial</li>
 {% endblock %}
 
 {% block body %}
+{% set isTodayActive = not isAllRange and startDate == presetDates.today and endDate == presetDates.today %}
+{% set isLast7Active = not isAllRange and startDate == presetDates.last7Start and endDate == presetDates.today %}
+{% set isLast30Active = not isAllRange and startDate == presetDates.last30Start and endDate == presetDates.today %}
+{% set isMonthActive = not isAllRange and startDate == presetDates.monthStart and endDate == presetDates.today %}
+
+<div class="apple-portal-container">
     {% for label, messages in app.flashes %}
+        {% set alertVariant = label == 'error' ? 'danger' : label %}
+        {% set alertIcon = alertVariant == 'success' ? 'bi-check-circle-fill' : (alertVariant == 'danger' ? 'bi-exclamation-octagon-fill' : (alertVariant == 'warning' ? 'bi-exclamation-triangle-fill' : 'bi-info-circle-fill')) %}
         {% for message in messages %}
-            <div class="alert alert-{{ label }} alert-dismissible fade show" role="alert">
-                <i class="bi bi-info-circle-fill me-2"></i> {{ message }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <div class="apple-alert apple-alert-{{ alertVariant }} alert-dismissible fade show mb-4" role="alert">
+                <i class="bi {{ alertIcon }}" aria-hidden="true"></i>
+                <div>{{ message }}</div>
+                <button type="button" class="btn-close apple-alert-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
             </div>
         {% endfor %}
     {% endfor %}
-    <div class="card card-primary card-outline mb-4">
-        <div class="card-body">
-            <form method="get" action="{{ path('app_emergencia_listado') }}" class="row g-3 mb-4">
-                <div class="row">
-                    <div class="col-md-3">
-                        <label>Desde</label>
-                        <input type="date" name="startDate" value="{{ startDate }}" class="form-control">
-                    </div>
-                    <div class="col-md-3">
-                        <label>Hasta</label>
-                        <input type="date" name="endDate" value="{{ endDate }}" class="form-control">
-                    </div>
-                    <div class="col-md-3">
-                        <label>Estado</label>
-                        <select name="state" class="form-control noSrchSelect">
-                            <option value="sent_home" {{ currentState == 'sent_home' ? 'selected' }}>Alta Médica</option>
-                            <option value="admitted_room" {{ currentState == 'admitted_room' ? 'selected' }}>Hospitalización</option>
-                            <option value="transfer" {{ currentState == 'transfer' ? 'selected' }}>Traslado</option>
-                            <option value="left" {{ currentState == 'left' ? 'selected' }}>Fuga/Retiro Voluntario</option>
-                            <option value="deceased" {{ currentState == 'deceased' ? 'selected' }}>Fallecimiento</option>
-                            <option value="derived_consultation" {{ currentState == 'derived_consultation' ? 'selected' }}>Enviado a Consulta</option>
-                            <option value="all" {{ currentState == 'all' ? 'selected' }}>Todas las Emergencias</option>
-                        </select>
-                    </div>
-                    <div class="col-md-3 d-flex align-items-end">
-                        <button type="submit" class="btn btn-primary">Filtrar</button>
-                        <a href="{{ path('app_emergencia_listado') }}" class="btn btn-secondary ms-2">Limpiar</a>
+
+    <div class="apple-table-card shadow-sm mb-4">
+        {# Cabecera Apple #}
+        <div class="apple-table-header d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3 pb-3 mb-3 border-bottom border-secondary-subtle">
+            <div class="d-flex align-items-center gap-3 min-width-0">
+                <div class="apple-header-icon-badge apple-header-icon-badge--danger" aria-hidden="true">
+                    <i class="bi bi-clock-history"></i>
+                </div>
+                <div class="min-width-0">
+                    <h2 class="apple-table-title h4 m-0">Historial de Emergencias</h2>
+                    <p class="apple-table-subtitle text-muted small m-0">
+                        Consulta de altas médicas, hospitalizaciones, traslados, derivaciones y expedientes cerrados
+                    </p>
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
+                <a href="{{ path('app_emergencia_index') }}"
+                   class="btn btn-outline-danger rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+                   data-controller="apple-spring">
+                    <i class="fa-solid fa-bed-pulse" aria-hidden="true"></i>
+                    <span>Tablero Activo</span>
+                </a>
+
+                {% if is_granted('ROLE_INTERNAL') %}
+                    <a href="{{ path('app_cama_index') }}"
+                       class="btn btn-outline-primary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+                       data-controller="apple-spring">
+                        <i class="bi bi-grid-1x2-fill" aria-hidden="true"></i>
+                        <span>Mapa de Camas</span>
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+
+        {# KPIs del Período #}
+        <div class="apple-citas-kpis mb-3" aria-label="Resumen de emergencias cerradas en el período">
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--blue" aria-hidden="true">
+                    <i class="bi bi-collection-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Total en Período</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ counts.all }}</span>
+                        <span class="apple-metric-tile__unit">egresos</span>
                     </div>
                 </div>
-            </form>
-        </div>
-    </div>
+            </div>
 
-    <div class="card card-primary card-outline mb-4">
-        <div class="card-header d-flex justify-content-between align-items-center"><h3 class="card-title m-0">Emergencias</h3><span class="text-muted small ms-auto"><i class="bi bi-info-circle"></i> Puedes buscar por <strong>Paciente o Diagnostico</strong></span></div>
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--green" aria-hidden="true">
+                    <i class="bi bi-check-circle-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Alta Médica</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ counts.sent_home }}</span>
+                        <span class="apple-metric-tile__unit">a domicilio</span>
+                    </div>
+                </div>
+            </div>
 
-        <div class="card-body">
-            <div class="dtHereServer table-responsive" data-dt-config="{{ datatable_settings(datatable)|escape('html_attr') }}">Cargando registros...</div>
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--cyan" aria-hidden="true">
+                    <i class="bi bi-hospital-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Hospitalizaciones</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ counts.admitted_room }}</span>
+                        <span class="apple-metric-tile__unit">ingresados</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--amber" aria-hidden="true">
+                    <i class="bi bi-arrow-right-circle-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">A Consulta Externa</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ counts.derived_consultation }}</span>
+                        <span class="apple-metric-tile__unit">derivados</span>
+                    </div>
+                </div>
+            </div>
         </div>
+
+        {# Apple Segmented Control por Condición de Egreso #}
+        <div class="mb-3">
+            <nav aria-label="Filtrar historial por condición de egreso" class="apple-segmented-bar-wrapper" data-controller="apple-segmented">
+                <button type="button" class="apple-scroll-btn apple-scroll-btn-left" data-apple-segmented-target="prevBtn" data-action="click->apple-segmented#scrollPrev" aria-label="Desplazar estados a la izquierda">
+                    <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                </button>
+
+                <div class="apple-segmented-bar" data-apple-segmented-target="bar">
+                    {% set stateLinks = [
+                        {'key': 'all', 'label': 'Todas', 'count': counts.all, 'icon': 'bi-grid-fill text-primary'},
+                        {'key': 'sent_home', 'label': 'Alta Médica', 'count': counts.sent_home, 'icon': 'bi-check-circle-fill text-success'},
+                        {'key': 'admitted_room', 'label': 'Hospitalización', 'count': counts.admitted_room, 'icon': 'bi-hospital-fill text-primary'},
+                        {'key': 'transfer', 'label': 'Traslado', 'count': counts.transfer, 'icon': 'fa-solid fa-truck-medical text-warning'},
+                        {'key': 'left', 'label': 'Fuga / Retiro', 'count': counts.left, 'icon': 'bi-box-arrow-right text-secondary'},
+                        {'key': 'deceased', 'label': 'Fallecimiento', 'count': counts.deceased, 'icon': 'bi-exclamation-octagon-fill text-danger'},
+                        {'key': 'derived_consultation', 'label': 'A Consulta', 'count': counts.derived_consultation, 'icon': 'bi-arrow-right-circle-fill text-info'}
+                    ] %}
+                    {% for item in stateLinks %}
+                        {% set isActiveState = currentState == item.key %}
+                        {% set routeParams = {'state': item.key} %}
+                        {% if isAllRange %}
+                            {% set routeParams = routeParams|merge({'range': 'all'}) %}
+                        {% elseif startDate is not empty and endDate is not empty %}
+                            {% set routeParams = routeParams|merge({'startDate': startDate, 'endDate': endDate}) %}
+                        {% endif %}
+                        <a href="{{ path('app_emergencia_listado', routeParams) }}"
+                           class="apple-segmented-item {{ isActiveState ? 'active' : '' }}"
+                           {% if isActiveState %}aria-current="page"{% endif %}>
+                            <i class="{{ item.icon }}" aria-hidden="true"></i>
+                            <span>{{ item.label }}</span>
+                            <span class="badge rounded-pill text-bg-secondary bg-opacity-25 text-body apple-tabular-nums">{{ item.count }}</span>
+                        </a>
+                    {% endfor %}
+                </div>
+
+                <button type="button" class="apple-scroll-btn apple-scroll-btn-right" data-apple-segmented-target="nextBtn" data-action="click->apple-segmented#scrollNext" aria-label="Desplazar estados a la derecha">
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+            </nav>
+        </div>
+
+        {# Barra de Filtros de Fecha Apple #}
+        <search class="apple-citas-filter-bar mb-3">
+            <div class="d-flex flex-column flex-xl-row align-items-stretch align-items-xl-end justify-content-between gap-3">
+                <nav aria-label="Atajos rápidos de período" class="apple-citas-presets">
+                    <span class="apple-citas-presets__label">Período rápido</span>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="{{ path('app_emergencia_listado', {'state': currentState, 'startDate': presetDates.today, 'endDate': presetDates.today}) }}"
+                           class="apple-citas-preset-chip {{ isTodayActive ? 'is-active' : '' }}"
+                           {% if isTodayActive %}aria-current="page"{% endif %}>
+                            Hoy
+                        </a>
+                        <a href="{{ path('app_emergencia_listado', {'state': currentState, 'startDate': presetDates.last7Start, 'endDate': presetDates.today}) }}"
+                           class="apple-citas-preset-chip {{ isLast7Active ? 'is-active' : '' }}"
+                           {% if isLast7Active %}aria-current="page"{% endif %}>
+                            Últimos 7 días
+                        </a>
+                        <a href="{{ path('app_emergencia_listado', {'state': currentState, 'startDate': presetDates.last30Start, 'endDate': presetDates.today}) }}"
+                           class="apple-citas-preset-chip {{ isLast30Active ? 'is-active' : '' }}"
+                           {% if isLast30Active %}aria-current="page"{% endif %}>
+                            Últimos 30 días
+                        </a>
+                        <a href="{{ path('app_emergencia_listado', {'state': currentState, 'startDate': presetDates.monthStart, 'endDate': presetDates.today}) }}"
+                           class="apple-citas-preset-chip {{ isMonthActive ? 'is-active' : '' }}"
+                           {% if isMonthActive %}aria-current="page"{% endif %}>
+                            Este mes
+                        </a>
+                        <a href="{{ path('app_emergencia_listado', {'state': currentState, 'range': 'all'}) }}"
+                           class="apple-citas-preset-chip {{ isAllRange ? 'is-active' : '' }}"
+                           {% if isAllRange %}aria-current="page"{% endif %}>
+                            Todo
+                        </a>
+                    </div>
+                </nav>
+
+                <form method="get" action="{{ path('app_emergencia_listado') }}" class="apple-citas-date-form">
+                    <input type="hidden" name="state" value="{{ currentState }}">
+
+                    <div class="apple-citas-date-field">
+                        <label for="erStartDate" class="form-label mb-1">Desde</label>
+                        <input type="date"
+                               id="erStartDate"
+                               name="startDate"
+                               value="{{ startDate }}"
+                               class="form-control apple-date-input">
+                    </div>
+
+                    <div class="apple-citas-date-field">
+                        <label for="erEndDate" class="form-label mb-1">Hasta</label>
+                        <input type="date"
+                               id="erEndDate"
+                               name="endDate"
+                               value="{{ endDate }}"
+                               class="form-control apple-date-input">
+                    </div>
+
+                    <div class="apple-citas-date-actions">
+                        <button type="submit"
+                                class="btn btn-primary apple-btn-primary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2"
+                                data-controller="apple-spring">
+                            <i class="bi bi-funnel-fill" aria-hidden="true"></i>
+                            <span>Aplicar</span>
+                        </button>
+                        <a href="{{ path('app_emergencia_listado', {'state': currentState}) }}"
+                           class="btn btn-outline-secondary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2"
+                           title="Volver al rango predeterminado de Últimos 30 días">
+                            <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                            <span>Restablecer</span>
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </search>
+
+        <div class="d-flex justify-content-end mb-2">
+            <span class="text-secondary small">
+                <i class="bi bi-search me-1" aria-hidden="true"></i> Busca por <strong>Paciente</strong> o <strong>Diagnóstico</strong>
+            </span>
+        </div>
+
+        <div class="dtHereServer table-responsive"
+             tabindex="0"
+             role="region"
+             aria-label="Historial de emergencias"
+             data-page-length="10"
+             data-dt-config="{{ datatable_settings(datatable)|escape('html_attr') }}">Cargando registros...</div>
     </div>
+</div>
 {% endblock %}
-
-

@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import Swal from 'sweetalert2';
 import $ from "jquery";
+import 'select2';
 import { generateCsrfToken, generateCsrfHeaders, removeCsrfToken } from './csrf_protection_controller';
 
 export default class extends Controller {
@@ -9,10 +10,18 @@ export default class extends Controller {
     async openModal(event) {
         event.preventDefault();
 
-        Swal.fire({ title: 'Cargando...', didOpen: () => Swal.showLoading() });
+        Swal.fire({
+            title: 'Cargando...',
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            didOpen: () => Swal.showLoading()
+        });
 
         try {
-            const response = await fetch(this.urlValue, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            const response = await fetch(this.urlValue, {
+                credentials: 'same-origin',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            });
             const htmlContent = await response.text();
 
             Swal.fire({
@@ -23,12 +32,20 @@ export default class extends Controller {
                 confirmButtonText: 'Confirmar Alta y Liberar Cama',
                 confirmButtonColor: '#198754', // Bootstrap Success Green
                 cancelButtonText: 'Cancelar',
+                allowOutsideClick: false,
+                allowEscapeKey: false,
                 didOpen: (popup) => {
                     $(popup).find('.noSrchSelect').select2({
                         theme: "bootstrap-5",
                         width: '100%',
                         language: "es",
                         minimumResultsForSearch: Infinity,
+                        dropdownParent: $(popup)
+                    });
+                    $(popup).find('.srchSelect').select2({
+                        theme: "bootstrap-5",
+                        width: '100%',
+                        language: "es",
                         dropdownParent: $(popup)
                     });
                 },

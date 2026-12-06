@@ -1,50 +1,61 @@
-{% extends 'base.html.twig' %}
+{% extends 'catalog/_base_show.html.twig' %}
 
-{% block title %}HorarioVisitas{% endblock %}
+{% set catalog_title = 'Horarios de Visitas' %}
+{% set catalog_singular = 'Horario de Visita' %}
+{% set show_title = horario_visita.readableDias|default('Horario') %}
+{% set catalog_icon = 'bi-calendar2-week' %}
+{% set index_route = 'app_horario_visitas_index' %}
+{% set index_params = horario_visita.area ? {'area': horario_visita.area.id} : {} %}
+{% set edit_route = 'app_horario_visitas_edit' %}
+{% set delete_route = 'app_horario_visitas_delete' %}
 
-{% block body %}
-    <h1>HorarioVisitas</h1>
+{% block detail_content %}
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+        {% if horario_visita.area %}
+            <a href="{{ path('app_area_show', {'id': horario_visita.area.id}) }}"
+               class="apple-role-pill text-bg-primary text-decoration-none">
+                <i class="bi bi-building" aria-hidden="true"></i>
+                <span>Área: {{ horario_visita.area.nombre }}</span>
+            </a>
+        {% endif %}
+        <span class="apple-role-pill text-bg-success">
+            <i class="bi bi-calendar-event" aria-hidden="true"></i>
+            <span>{{ horario_visita.readableDias }}</span>
+        </span>
+    </div>
 
-    <table class="table">
-        <tbody>
-            <tr>
-                <th>Id</th>
-                <td>{{ horario_visita.id }}</td>
-            </tr>
-            <tr>
-                <th>DiaSemana</th>
-                <td>{{ horario_visita.diaSemana }}</td>
-            </tr>
-            <tr>
-                <th>HoraInicio</th>
-                <td>{{ horario_visita.horaInicio ? horario_visita.horaInicio|date('H:i:s') : '' }}</td>
-            </tr>
-            <tr>
-                <th>HoraFin</th>
-                <td>{{ horario_visita.horaFin ? horario_visita.horaFin|date('H:i:s') : '' }}</td>
-            </tr>
-            <tr>
-                <th>UidCreate</th>
-                <td>{{ horario_visita.uidCreate }}</td>
-            </tr>
-            <tr>
-                <th>UidUpdate</th>
-                <td>{{ horario_visita.uidUpdate }}</td>
-            </tr>
-            <tr>
-                <th>Created</th>
-                <td>{{ horario_visita.created ? horario_visita.created|date('Y-m-d H:i:s') : '' }}</td>
-            </tr>
-            <tr>
-                <th>Updated</th>
-                <td>{{ horario_visita.updated ? horario_visita.updated|date('Y-m-d H:i:s') : '' }}</td>
-            </tr>
-        </tbody>
-    </table>
+    <div class="apple-detail-surface">
+        <div class="apple-detail-surface__header">
+            <div class="apple-detail-surface__title">
+                <i class="bi bi-clock-fill text-primary" aria-hidden="true"></i>
+                <span>Franja Horaria Autorizada</span>
+            </div>
+        </div>
 
-    <a href="{{ path('app_horario_visitas_index') }}">back to list</a>
+        <div class="apple-metric-tiles">
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--green" aria-hidden="true">
+                    <i class="bi bi-sunrise-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Hora de Inicio</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        {{ horario_visita.horaInicio ? horario_visita.horaInicio|date('H:i', false) : '--:--' }}
+                    </div>
+                </div>
+            </div>
 
-    <a href="{{ path('app_horario_visitas_edit', {'id': horario_visita.id}) }}">edit</a>
-
-    {{ include('horario_visitas/_delete_form.html.twig') }}
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--amber" aria-hidden="true">
+                    <i class="bi bi-sunset-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Hora de Finalización</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        {{ horario_visita.horaFin ? horario_visita.horaFin|date('H:i', false) : '--:--' }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 {% endblock %}

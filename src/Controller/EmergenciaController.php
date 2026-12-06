@@ -79,26 +79,28 @@ final class EmergenciaController extends AbstractController
     }
 
     #[Route('/listado', name: 'app_emergencia_listado', methods: ['GET', 'POST'])]
-    public function listado(Request $request, \Omines\DataTablesBundle\DataTableFactory $dataTableFactory): Response
+    public function listado(Request $request, \Omines\DataTablesBundle\DataTableFactory $dataTableFactory, EmergenciaRepository $emergenciaRepository): Response
     {
-        // Default values: today and 'expected' state
-        $today = new \DateTime('now');
+        $allowedStates = [
+            'all',
+            EmergenciasCondicionAlta::SENT_HOME->value,
+            EmergenciasCondicionAlta::ADMITTED_ROOM->value,
+            EmergenciasCondicionAlta::TRANSFER->value,
+            EmergenciasCondicionAlta::LEFT->value,
+            EmergenciasCondicionAlta::DECEASED->value,
+            EmergenciasEstados::DERIVED_CONSULTATION->value,
+        ];
 
-        $startDate = $request->query->get('startDate')
-            ? new \DateTime($request->query->get('startDate'))
-            : clone $today->setTime(0, 0, 0);
+        $rawState = $request->query->get('state', 'all');
+        $state = is_string($rawState) && in_array($rawState, $allowedStates, true) ? $rawState : 'all';
 
-        $endDate = $request->query->get('endDate')
-            ? new \DateTime($request->query->get('endDate'))
-            : clone $today->setTime(23, 59, 59);
-
-        $state = $request->query->get('state', \App\Enum\EmergenciasCondicionAlta::SENT_HOME->value);
+        [$startDate, $endDate, $isAllRange, $presetDates] = $this->resolveHistoryDateRange($request);
 
         $table = $dataTableFactory->createFromType(\App\DataTable\Type\EmergenciaTableType::class, [
             'startDate' => $startDate,
             'endDate' => $endDate,
             'state' => $state,
-        ], ['pageLength' => 5])->handleRequest($request);
+        ], ['pageLength' => 10])->handleRequest($request);
 
         if ($table->isCallback()) {
             return $table->getResponse();
@@ -107,9 +109,57 @@ final class EmergenciaController extends AbstractController
         return $this->render('emergencia/listado.html.twig', [
             'datatable' => $table,
             'currentState' => $state,
-            'startDate' => $startDate->format('Y-m-d'),
-            'endDate' => $endDate->format('Y-m-d'),
+            'startDate' => $startDate ? $startDate->format('Y-m-d') : '',
+            'endDate' => $endDate ? $endDate->format('Y-m-d') : '',
+            'isAllRange' => $isAllRange,
+            'presetDates' => $presetDates,
+            'counts' => $emergenciaRepository->getHistoryCountsByPeriod($startDate, $endDate),
         ]);
+    }
+
+    private function resolveHistoryDateRange(Request $request): array
+    {
+        $today = new \DateTime('now');
+        $presetDates = [
+            'today' => $today->format('Y-m-d'),
+            'last7Start' => (clone $today)->modify('-6 days')->format('Y-m-d'),
+            'last30Start' => (clone $today)->modify('-29 days')->format('Y-m-d'),
+            'monthStart' => (clone $today)->modify('first day of this month')->format('Y-m-d'),
+        ];
+
+        if ($request->query->get('range') === 'all') {
+            return [null, null, true, $presetDates];
+        }
+
+        $rawStart = $request->query->get('startDate');
+        $rawEnd = $request->query->get('endDate');
+
+        $startDate = null;
+        if (is_string($rawStart) && $rawStart !== '') {
+            $parsedStart = \DateTime::createFromFormat('Y-m-d', $rawStart);
+            if ($parsedStart instanceof \DateTime) {
+                $startDate = $parsedStart->setTime(0, 0, 0);
+            }
+        }
+        $startDate ??= (clone $today)->modify('-29 days')->setTime(0, 0, 0);
+
+        $endDate = null;
+        if (is_string($rawEnd) && $rawEnd !== '') {
+            $parsedEnd = \DateTime::createFromFormat('Y-m-d', $rawEnd);
+            if ($parsedEnd instanceof \DateTime) {
+                $endDate = $parsedEnd->setTime(23, 59, 59);
+            }
+        }
+        $endDate ??= (clone $today)->setTime(23, 59, 59);
+
+        if ($startDate > $endDate) {
+            [$startDate, $endDate] = [
+                (clone $endDate)->setTime(0, 0, 0),
+                (clone $startDate)->setTime(23, 59, 59),
+            ];
+        }
+
+        return [$startDate, $endDate, false, $presetDates];
     }
 
     #[Route('/{id}/expediente', name: 'app_emergencia_show_record', methods: ['GET'])]

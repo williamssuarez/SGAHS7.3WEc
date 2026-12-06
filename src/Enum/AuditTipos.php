@@ -156,4 +156,44 @@ enum AuditTipos: string
     {
         return array_column(self::cases(), 'value');
     }
+
+    /**
+     * Retorna los tipos de auditoría compatibles con el origen seleccionado (all, internal, external, system).
+     *
+     * @return list<self>
+     */
+    public static function casesForScope(string $scope): array
+    {
+        $externalCases = [
+            self::ALL,
+            self::PATIENT_ALLERGY_NEW,
+            self::PATIENT_ALLERGY_EDIT,
+            self::CONSULT_FILE_NEW,
+            self::PATIENT_FILE_DELETE,
+            self::PATIENT_WEB_LINKED,
+            self::USER_PASSWORD_CHANGED_MANDATORY,
+        ];
+
+        $systemCases = [
+            self::ALL,
+            self::SYSTEM_RECEPTION_AUTO_CANCELED,
+            self::SYSTEM_DATABASE_BACKUP_AUTO,
+            self::SYSTEM_AUTO_LINK_ACCOUNT,
+        ];
+
+        return match ($scope) {
+            'external' => $externalCases,
+            'system' => $systemCases,
+            'internal' => array_values(array_filter(
+                self::cases(),
+                static fn (self $case): bool => !in_array($case, [
+                    self::SYSTEM_RECEPTION_AUTO_CANCELED,
+                    self::SYSTEM_DATABASE_BACKUP_AUTO,
+                    self::SYSTEM_AUTO_LINK_ACCOUNT,
+                    self::PATIENT_WEB_LINKED,
+                ], true)
+            )),
+            default => self::cases(),
+        };
+    }
 }

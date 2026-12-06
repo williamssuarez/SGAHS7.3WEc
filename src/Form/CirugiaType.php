@@ -7,6 +7,7 @@ use App\Entity\Cirugia;
 use App\Entity\InternalProfile;
 use App\Entity\Paciente;
 use App\Entity\Quirofano;
+use App\Repository\QuirofanoRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
@@ -96,6 +97,7 @@ class CirugiaType extends AbstractType
             ])
             ->add('quirofano', EntityType::class, [
                 'class' => Quirofano::class,
+                'query_builder' => fn (QuirofanoRepository $er) => $er->getActivesforSelect(),
                 'choice_label' => 'nombre',
                 'label' => 'Quirófano (Opcional)',
                 'required' => false,

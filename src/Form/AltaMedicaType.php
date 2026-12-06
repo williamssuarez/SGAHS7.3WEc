@@ -140,7 +140,7 @@ class AltaMedicaType extends AbstractType
                 'label' => '¿La cama requiere limpieza?',
                 'label_attr' => ['class' => 'form-check-label'],
                 'attr' => [
-                    'class' => 'form-check-input bigCheckbox',
+                    'class' => 'form-check-input',
                     'data-conditional-field-target' => 'trigger',
                     'data-action' => 'change->conditional-field#toggle'
                 ],

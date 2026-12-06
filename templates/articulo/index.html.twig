@@ -1,71 +1,171 @@
-{% extends 'base.html.twig' %}
+{% extends 'catalog/_base_index.html.twig' %}
+{% import 'catalog/_actions.html.twig' as actions %}
 
-{% block title %}Artículos{% endblock %}
+{% set catalog_title = 'Artículos Quirúrgicos' %}
+{% set catalog_header_title = 'Catálogo de Artículos' %}
+{% set catalog_subtitle = 'Medicamentos, material médico-quirúrgico e insumos con stock consolidado' %}
+{% set catalog_icon = 'bi-capsule-pill' %}
+{% set new_route = 'app_articulo_new' %}
+{% set new_params = activeCategoria ? {'categoria': activeCategoria} : {} %}
 
-{% block titlewrap %}
-    Artículos
+{% block header_actions %}
+    <a href="{{ path('app_inventario_lote_index') }}"
+       class="btn btn-outline-primary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+       data-controller="apple-spring">
+        <i class="bi bi-boxes" aria-hidden="true"></i>
+        <span>Ver Inventario (Lotes)</span>
+    </a>
 {% endblock %}
 
-{% block breadcrumb %}
-    <li class="breadcrumb-item active" aria-current="page">Artículos</li>
-{% endblock %}
-
-{% block body %}
-    {% for label, messages in app.flashes %}
-        {% for message in messages %}
-            <div class="alert alert-{{ label }} alert-dismissible fade show" role="alert">
-                <i class="bi bi-info-circle-fill me-2"></i> {{ message }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+{% block catalog_filters %}
+<div class="apple-portal-container">
+    <div class="apple-citas-kpis mb-3" aria-label="Resumen de inventario por artículo">
+        <div class="apple-metric-tile">
+            <span class="apple-tile-icon apple-tile-icon--blue" aria-hidden="true">
+                <i class="bi bi-capsule-pill"></i>
+            </span>
+            <div class="apple-metric-tile__content">
+                <span class="apple-metric-tile__label">Artículos Activos</span>
+                <div class="apple-metric-tile__value apple-tabular-nums">
+                    <span>{{ kpis.total }}</span>
+                    <span class="apple-metric-tile__unit">registrados</span>
+                </div>
             </div>
-        {% endfor %}
-    {% endfor %}
-    <div class="card card-primary card-outline mb-4">
-        <div class="card-header">
-            <h3 class="card-title">Artículos Registrados</h3>
         </div>
 
-        <div class="card-body">
-            <table class="table table-striped dtHere">
-                <thead>
-                <tr>
-                    <th>Nombre</th>
-                    <th>Categoria</th>
-                    <th>Descripcion</th>
-                    <th>Codigo de Barras</th>
-                    <th>Unidad</th>
-                    <th>Stock Minimo</th>
-                    <th>Acciones</th>
-                </tr>
-                </thead>
-                <tbody>
-                {% for entity in entities %}
-                    <tr class="align-middle">
-                        <td>{{ entity.nombre }}</td>
-                        <td>{{ entity.categoria.readableText }}</td>
-                        <td>{{ entity.descripcion }}</td>
-                        <td>{{ entity.codigoBarras }}</td>
-                        <td>{{ entity.unidadMedida }}</td>
-                        <td>{{ entity.stockMinimo }}</td>
-                        <td>
-                            <a class="btn btn-success" href="{{ path('app_articulo_edit', {'id': entity.id}) }}">
-                                <i class="bi bi-pencil-square"></i> Editar
-                            </a>
-                            <button class="btn btn-danger"
-                                    onclick="softDeleteRecord(
-                                        '{{ path('app_articulo_delete', {'id': entity.id}) }}',
-                                        '{{ csrf_token('delete' ~ entity.id) }}'
-                                        )">
-                                <i class="bi bi-trash"></i> Eliminar
-                            </button>
-                        </td>
-                    </tr>
-                {% endfor %}
-                </tbody>
-            </table>
+        <div class="apple-metric-tile">
+            <span class="apple-tile-icon apple-tile-icon--green" aria-hidden="true">
+                <i class="bi bi-check-circle-fill"></i>
+            </span>
+            <div class="apple-metric-tile__content">
+                <span class="apple-metric-tile__label">Stock Óptimo</span>
+                <div class="apple-metric-tile__value apple-tabular-nums">
+                    <span>{{ kpis.healthy }}</span>
+                    <span class="apple-metric-tile__unit">sobre mínimo</span>
+                </div>
+            </div>
         </div>
 
-        <div class="card-footer clearfix">
-            <a href="{{ path('app_articulo_new') }}" class="btn btn-primary btn-lg"><i class="bi bi-plus-circle-fill"></i> Nuevo</a>
+        <div class="apple-metric-tile">
+            <span class="apple-tile-icon apple-tile-icon--amber" aria-hidden="true">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+            </span>
+            <div class="apple-metric-tile__content">
+                <span class="apple-metric-tile__label">Stock Bajo</span>
+                <div class="apple-metric-tile__value apple-tabular-nums">
+                    <span>{{ kpis.lowStock }}</span>
+                    <span class="apple-metric-tile__unit">en mínimo</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="apple-metric-tile">
+            <span class="apple-tile-icon apple-tile-icon--red" aria-hidden="true">
+                <i class="bi bi-x-octagon-fill"></i>
+            </span>
+            <div class="apple-metric-tile__content">
+                <span class="apple-metric-tile__label">Agotados</span>
+                <div class="apple-metric-tile__value apple-tabular-nums">
+                    <span>{{ kpis.outOfStock }}</span>
+                    <span class="apple-metric-tile__unit">sin stock</span>
+                </div>
+            </div>
         </div>
     </div>
+
+    <nav class="apple-segmented-bar-wrapper mb-3"
+         data-controller="apple-segmented"
+         aria-label="Filtrar artículos por categoría">
+        <button type="button"
+                class="apple-scroll-btn apple-scroll-btn-left"
+                data-apple-segmented-target="prevBtn"
+                data-action="click->apple-segmented#scrollPrev"
+                aria-label="Desplazar categorías a la izquierda">
+            <i class="bi bi-chevron-left" aria-hidden="true"></i>
+        </button>
+
+        <div class="apple-segmented-bar" data-apple-segmented-target="bar">
+            <a href="{{ path('app_articulo_index') }}"
+               class="apple-segmented-item text-decoration-none {{ activeCategoria is null ? 'active' : '' }}"
+               {{ activeCategoria is null ? 'aria-current="page"' : '' }}
+               data-controller="apple-spring"
+               data-apple-spring-scale-value="0.97">
+                <i class="bi bi-grid" aria-hidden="true"></i>
+                <span>Todas ({{ categoryCounts.all|default(0) }})</span>
+            </a>
+
+            {% for cat in categorias %}
+                {% set isCurrent = (activeCategoria == cat.value) %}
+                <a href="{{ path('app_articulo_index', {'categoria': cat.value}) }}"
+                   class="apple-segmented-item text-decoration-none {{ isCurrent ? 'active' : '' }}"
+                   {{ isCurrent ? 'aria-current="page"' : '' }}
+                   data-controller="apple-spring"
+                   data-apple-spring-scale-value="0.97">
+                    <i class="bi bi-tag" aria-hidden="true"></i>
+                    <span>{{ cat.readableText }} ({{ categoryCounts[cat.value]|default(0) }})</span>
+                </a>
+            {% endfor %}
+        </div>
+
+        <button type="button"
+                class="apple-scroll-btn apple-scroll-btn-right"
+                data-apple-segmented-target="nextBtn"
+                data-action="click->apple-segmented#scrollNext"
+                aria-label="Desplazar categorías a la derecha">
+            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        </button>
+    </nav>
+</div>
+{% endblock %}
+
+{% block table_head %}
+    <th>Artículo</th>
+    <th>Categoría</th>
+    <th>Stock Actual</th>
+    <th>Lotes</th>
+    <th>Descripción</th>
+{% endblock %}
+
+{% block table_body %}
+    {% for entity in entities %}
+        {% set stock = stockByArticulo[entity.id]|default(0) %}
+        {% set batches = batchCountByArticulo[entity.id]|default(0) %}
+        {% set isOut = stock <= 0 %}
+        {% set isLow = not isOut and stock <= entity.stockMinimo %}
+        {% set stockClass = isOut ? 'text-bg-danger' : (isLow ? 'text-bg-warning' : 'text-bg-success') %}
+        {% set stockLabel = isOut ? 'Agotado' : (isLow ? 'Bajo' : 'Óptimo') %}
+        <tr>
+            <td>
+                <div class="fw-semibold text-break">{{ entity.nombre }}</div>
+                <small class="text-secondary font-monospace">{{ entity.codigoBarras }}</small>
+            </td>
+            <td>
+                <span class="apple-role-pill text-bg-secondary bg-opacity-25 text-body">
+                    {{ entity.categoria.readableText }}
+                </span>
+            </td>
+            <td class="apple-tabular-nums">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <span class="apple-role-pill {{ stockClass }}">
+                        {{ stock }} {{ entity.unidadMedida }}
+                    </span>
+                    <small class="text-secondary">{{ stockLabel }} · Mín: {{ entity.stockMinimo }}</small>
+                </div>
+            </td>
+            <td class="apple-tabular-nums">
+                <span class="badge rounded-pill text-bg-info bg-opacity-25 text-body">
+                    {{ batches }} lote{{ batches == 1 ? '' : 's' }}
+                </span>
+            </td>
+            <td class="text-secondary small text-break">{{ entity.descripcion|default('Sin descripción') }}</td>
+            <td>
+                {{ actions.row_actions(
+                    path('app_articulo_show', {'id': entity.id}),
+                    path('app_articulo_edit', {'id': entity.id}),
+                    path('app_articulo_delete', {'id': entity.id}),
+                    entity.id
+                ) }}
+            </td>
+        </tr>
+    {% endfor %}
 {% endblock %}

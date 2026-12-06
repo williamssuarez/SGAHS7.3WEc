@@ -1,22 +1,68 @@
 {% if column.name == 'visitante' %}
+    {% set docVal = row.identificacionVisitante %}
     <strong>{{ row.nombreVisitante }}</strong><br>
-    <small class="text-muted">CI: {{ row.identificacionVisitante|number_format(0, ',', '.') }}</small>
+    <small class="text-muted apple-tabular-nums">
+        CI: {{ docVal matches '/^\\d+$/' ? docVal|number_format(0, ',', '.') : docVal }}
+    </small>
 
 {% elseif column.name == 'parentesco' %}
-    <span class="badge bg-secondary">{{ row.parentesco }}</span>
+    <span class="badge rounded-pill text-bg-secondary">{{ row.parentesco }}</span>
 
 {% elseif column.name == 'paciente' %}
-    {{ row.hospitalizacion.paciente.nombre }} {{ row.hospitalizacion.paciente.apellido }}
+    <strong>{{ row.hospitalizacion.paciente.nombre }} {{ row.hospitalizacion.paciente.apellido }}</strong>
 
 {% elseif column.name == 'ubicacion' %}
-    {{ row.hospitalizacion.camaActual.habitacion.area.nombre }}<br>
-    <strong>Hab: {{ row.hospitalizacion.camaActual.habitacion.nombre }}</strong>
+    {% if row.hospitalizacion.camaActual %}
+        <span class="badge rounded-pill text-bg-info bg-opacity-25 text-body mb-1">
+            {{ row.hospitalizacion.camaActual.habitacion.area.nombre }}
+        </span><br>
+        <small class="text-muted apple-tabular-nums">
+            {{ row.hospitalizacion.camaActual.habitacion.nombre }} · Cama {{ row.hospitalizacion.camaActual.codigo }}
+        </small>
+    {% else %}
+        <span class="text-muted fst-italic">Sin ubicación</span>
+    {% endif %}
 
 {% elseif column.name == 'horaEntrada' %}
-    <span class="text-success"><i class="bi bi-box-arrow-in-right"></i> {{ row.fechaHoraEntrada|date('d/m/Y H:i') }}</span>
+    <span class="text-success fw-semibold apple-tabular-nums">
+        <i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i>{{ row.fechaHoraEntrada|date('d/m/Y h:i A') }}
+    </span>
 
 {% elseif column.name == 'horaSalida' %}
-    <span class="text-danger"><i class="bi bi-box-arrow-left"></i> {{ row.fechaHoraSalida ? row.fechaHoraSalida|date('d/m/Y H:i') : 'N/A' }}</span>
+    {% if row.fechaHoraSalida %}
+        <span class="text-danger fw-semibold apple-tabular-nums">
+            <i class="bi bi-box-arrow-left me-1" aria-hidden="true"></i>{{ row.fechaHoraSalida|date('d/m/Y h:i A') }}
+        </span>
+    {% else %}
+        <span class="text-muted fst-italic">En planta</span>
+    {% endif %}
+
+{% elseif column.name == 'estado' %}
+    {% if row.estado == 'ACTIVA' %}
+        <span class="badge rounded-pill text-bg-success">
+            <i class="bi bi-person-check me-1" aria-hidden="true"></i>Activa
+        </span>
+    {% else %}
+        <span class="badge rounded-pill text-bg-secondary">
+            <i class="bi bi-check-all me-1" aria-hidden="true"></i>Finalizada
+        </span>
+    {% endif %}
+
+{% elseif column.name == 'accion' %}
+    <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+        <a href="{{ path('app_visita_hospitalaria_show', {'id': row.id}) }}"
+           class="btn btn-outline-primary btn-sm rounded-pill px-3 d-inline-flex align-items-center gap-1"
+           data-controller="apple-spring">
+            <i class="bi bi-eye" aria-hidden="true"></i>
+            <span>Detalle</span>
+        </a>
+        <a href="{{ path('app_visita_hospitalaria_edit', {'id': row.id}) }}"
+           class="btn btn-outline-secondary btn-sm rounded-pill px-3 d-inline-flex align-items-center gap-1"
+           data-controller="apple-spring">
+            <i class="bi bi-pencil" aria-hidden="true"></i>
+            <span>Editar</span>
+        </a>
+    </div>
 
 {% else %}
     {{ value }}

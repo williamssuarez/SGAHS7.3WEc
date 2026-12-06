@@ -38,13 +38,15 @@
             <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
                 {% block header_actions %}{% endblock %}
                 {% if new_route is defined and new_route %}
-                    <a href="{{ path(new_route) }}" class="btn btn-primary apple-btn-primary rounded-pill px-4 py-2 d-inline-flex align-items-center gap-2" data-controller="apple-spring">
+                    <a href="{{ path(new_route, new_params|default({})) }}" class="btn btn-primary apple-btn-primary rounded-pill px-4 py-2 d-inline-flex align-items-center gap-2" data-controller="apple-spring">
                         <i class="bi bi-plus-lg"></i>
                         <span>Nuevo</span>
                     </a>
                 {% endif %}
             </div>
         </div>
+
+        {% block catalog_filters %}{% endblock %}
 
         <div class="apple-table-body">
             <div class="table-responsive">

@@ -70,6 +70,14 @@ class CirugiaTableType implements DataTableTypeInterface
                 'searchable' => true,
                 'globalSearchable' => true,
             ])
+            ->add('cirujanoApellido', TwigColumn::class, [
+                'label' => 'Cirujano Apellido',
+                'template' => 'cirugia/_columns.html.twig',
+                'field' => 'm.apellido',
+                'visible' => false,
+                'searchable' => true,
+                'globalSearchable' => true,
+            ])
             ->add('quirofano', TwigColumn::class, [
                 'label' => 'Quirófano',
                 'template' => 'cirugia/_columns.html.twig',
@@ -92,12 +100,13 @@ class CirugiaTableType implements DataTableTypeInterface
                 'searchable' => false,
                 'orderable' => false,
             ])
+            ->addOrderBy('fechaHora', DataTable::SORT_DESCENDING)
             ->createAdapter(ORMAdapter::class, [
                 'entity' => Cirugia::class,
                 'query' => function (QueryBuilder $builder) use ($options) {
-                    $startDate = $options['startDate'];
-                    $endDate = $options['endDate'];
-                    $estado = $options['estado'];
+                    $startDate = $options['startDate'] ?? null;
+                    $endDate = $options['endDate'] ?? null;
+                    $estado = $options['estado'] ?? null;
 
                     $this->cirugiaRepository->createDataTablesQueryBuilder($builder, $startDate, $endDate, $estado);
 
@@ -106,7 +115,6 @@ class CirugiaTableType implements DataTableTypeInterface
                         ->leftJoin('c.paciente', 'p')
                         ->leftJoin('c.quirofano', 'q')
                         ->leftJoin('c.cirujanoPrincipal', 'm')
-                        
                         ->addSelect('p', 'q', 'm');
                 },
             ]);

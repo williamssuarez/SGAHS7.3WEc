@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Historial Forense de Lote · {{ lote.lote }}</title>
+    <style>
+        @page { margin: 16mm 14mm 18mm 14mm; }
+        body { font-family: Helvetica, Arial, sans-serif; font-size: 10.5px; color: #1d1d1f; line-height: 1.4; margin: 0; }
+        .doc-header { width: 100%; border-collapse: collapse; border-bottom: 2px solid #0071e3; margin-bottom: 14px; }
+        .doc-header td { border: none; padding: 0 0 10px 0; vertical-align: bottom; }
+        .inst-name { font-size: 14px; font-weight: bold; color: #0071e3; text-transform: uppercase; letter-spacing: 0.3px; }
+        .dept-name { font-size: 10px; color: #6e6e73; margin-top: 2px; }
+        .doc-title { font-size: 15px; font-weight: bold; color: #1d1d1f; margin-top: 5px; }
+        .meta-right { text-align: right; font-size: 9.5px; color: #6e6e73; }
+        .ref-badge { display: inline-block; background-color: #f5f5f7; border: 1px solid #d2d2d7; color: #1d1d1f; font-weight: bold; padding: 3px 8px; font-size: 9.5px; margin-bottom: 4px; }
+
+        .kpi-grid { width: 100%; border-collapse: separate; border-spacing: 6px 0; margin: 0 -6px 12px -6px; }
+        .kpi-cell { width: 25%; background-color: #f5f5f7; border: 1px solid #e5e5ea; padding: 8px 10px; vertical-align: top; }
+        .kpi-label { font-size: 8.5px; text-transform: uppercase; color: #6e6e73; font-weight: bold; letter-spacing: 0.4px; margin-bottom: 3px; }
+        .kpi-val { font-size: 12px; font-weight: bold; color: #1d1d1f; }
+        .kpi-sub { font-size: 8.5px; color: #6e6e73; margin-top: 2px; }
+
+        .section-bar { background-color: #f5f5f7; border-left: 3px solid #0071e3; padding: 5px 8px; font-weight: bold; font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.4px; color: #1d1d1f; margin-top: 12px; margin-bottom: 6px; }
+
+        table.data-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+        table.data-table th, table.data-table td { border: 1px solid #e5e5ea; padding: 6px 7px; text-align: left; vertical-align: top; font-size: 9.5px; }
+        table.data-table th { background-color: #f5f5f7; color: #6e6e73; font-weight: bold; font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.3px; }
+        table.data-table tr { page-break-inside: avoid; }
+        .meta-label { width: 20%; background-color: #fafafa; color: #6e6e73; font-weight: bold; }
+
+        .pill { display: inline-block; padding: 2px 7px; font-size: 8.5px; font-weight: bold; border: 1px solid transparent; }
+        .pill-success { background-color: #eaf7ee; color: #1a7e37; border-color: #b7e4c7; }
+        .pill-danger { background-color: #fdebec; color: #c91d22; border-color: #f5c2c7; }
+        .pill-warning { background-color: #fff6e5; color: #a15c07; border-color: #ffe0a3; }
+        .pill-info { background-color: #eaf3ff; color: #005bb5; border-color: #b6d4fe; }
+        .pill-secondary { background-color: #f2f2f7; color: #515154; border-color: #d2d2d7; }
+
+        .qty-pos { color: #1a7e37; font-weight: bold; }
+        .qty-neg { color: #c91d22; font-weight: bold; }
+        .qty-warn { color: #a15c07; font-weight: bold; }
+        .qty-info { color: #005bb5; font-weight: bold; }
+
+        .footer-audit { margin-top: 26px; page-break-inside: avoid; width: 100%; border-collapse: collapse; }
+        .footer-audit td { border: none; padding-top: 8px; vertical-align: bottom; font-size: 8.5px; color: #6e6e73; }
+        .sig-box { border-top: 1px solid #1d1d1f; width: 220px; text-align: center; padding-top: 4px; color: #1d1d1f; margin-left: auto; }
+    </style>
+</head>
+<body>
+{% set isLowStock = lote.cantidadActual <= lote.articulo.stockMinimo %}
+{% set movimientos = lote.movimientoInventarios|sort((a, b) => b.created <=> a.created) %}
+
+<table class="doc-header">
+    <tr>
+        <td style="width: 65%;">
+            <div class="inst-name">{{ mainConfig ? mainConfig.nombreInstitucion : 'SGAHS' }}</div>
+            <div class="dept-name">Departamento de Farmacia e Inventario Quirúrgico</div>
+            <div class="doc-title">HISTORIAL FORENSE DE LOTE</div>
+        </td>
+        <td style="width: 35%;" class="meta-right">
+            <div class="ref-badge">Lote ID #{{ lote.id }} · {{ lote.lote }}</div><br>
+            {% if isExpired %}
+                <span class="pill pill-danger">CADUCADO</span>
+            {% elseif isLowStock %}
+                <span class="pill pill-warning">STOCK BAJO</span>
+            {% else %}
+                <span class="pill pill-success">OPERATIVO</span>
+            {% endif %}
+            <div style="margin-top: 4px;">
+                Emitido: {{ 'now'|date('d/m/Y · h:i A', 'America/Caracas') }}
+            </div>
+        </td>
+    </tr>
+</table>
+
+<table class="kpi-grid">
+    <tr>
+        <td class="kpi-cell">
+            <div class="kpi-label">Artículo / Lote</div>
+            <div class="kpi-val">{{ lote.articulo.nombre }}</div>
+            <div class="kpi-sub">Cód: {{ lote.lote }}</div>
+        </td>
+        <td class="kpi-cell">
+            <div class="kpi-label">Existencia Actual</div>
+            <div class="kpi-val">{{ lote.cantidadActual }} {{ lote.articulo.unidadMedida }}</div>
+            <div class="kpi-sub">Mínimo req.: {{ lote.articulo.stockMinimo }} · {{ isLowStock ? 'Por debajo o en mínimo' : 'Suficiente' }}</div>
+        </td>
+        <td class="kpi-cell">
+            <div class="kpi-label">Caducidad</div>
+            <div class="kpi-val" style="color: {{ isExpired ? '#c91d22' : '#1d1d1f' }};">
+                {{ lote.fechaCaducidad ? lote.fechaCaducidad|date('d/m/Y') : 'N/A' }}
+            </div>
+            <div class="kpi-sub">{{ isExpired ? 'Lote vencido' : ('Vence en ' ~ daysToExpiry ~ ' día(s)') }}</div>
+        </td>
+        <td class="kpi-cell">
+            <div class="kpi-label">Precios y Margen</div>
+            <div class="kpi-val">
+                {% if marginPct is not null %}
+                    {{ marginPct >= 0 ? '+' : '' }}{{ marginPct|number_format(2, '.', ',') }}%
+                {% else %}
+                    Sin costo base
+                {% endif %}
+            </div>
+            <div class="kpi-sub">
+                C: ${{ lote.precioCompra|number_format(2, '.', ',') }} · V: ${{ lote.precioVenta|number_format(2, '.', ',') }}
+                {% if marginPct is not null %} (${{ marginAmount|number_format(2, '.', ',') }}){% endif %}
+            </div>
+        </td>
+    </tr>
+</table>
+
+<div class="section-bar">Ficha Técnica del Lote</div>
+<table class="data-table">
+    <tr>
+        <td class="meta-label">Artículo Asociado:</td>
+        <td style="width: 30%;"><strong>{{ lote.articulo.nombre }}</strong></td>
+        <td class="meta-label">Unidad de Medida:</td>
+        <td style="width: 30%;">{{ lote.articulo.unidadMedida }}</td>
+    </tr>
+    <tr>
+        <td class="meta-label">Número de Lote:</td>
+        <td>{{ lote.lote }}</td>
+        <td class="meta-label">Movimientos Auditados:</td>
+        <td><strong>{{ movimientos|length }}</strong> registro(s)</td>
+    </tr>
+</table>
+
+<div class="section-bar">Registro Cronológico de Movimientos ({{ movimientos|length }})</div>
+{% if movimientos|length > 0 %}
+    <table class="data-table">
+        <thead>
+        <tr>
+            <th style="width: 5%;">#</th>
+            <th style="width: 17%;">Fecha y Hora</th>
+            <th style="width: 16%;">Tipo</th>
+            <th style="width: 10%; text-align: right;">Cant.</th>
+            <th style="width: 22%;">Usuario Responsable</th>
+            <th style="width: 30%;">Referencia / Motivo</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for mov in movimientos %}
+            {% set tipoVal = mov.tipoMovimiento.value %}
+            {% set isEntrada = tipoVal == 'entrada' %}
+            {% set isAjuste = tipoVal == 'ajuste' %}
+            {% set isEdicion = tipoVal == 'edicion' %}
+            {% set badge = mov.tipoMovimientoBadgeConfig %}
+            {% set pillClass = isEntrada ? 'pill-success' : (isAjuste ? 'pill-warning' : (isEdicion ? 'pill-info' : 'pill-danger')) %}
+            <tr>
+                <td style="color: #6e6e73;">{{ loop.index }}</td>
+                <td>{{ mov.created|date('d/m/Y') }}<br><span style="color: #6e6e73;">{{ mov.created|date('h:i A') }}</span></td>
+                <td><span class="pill {{ pillClass }}">{{ badge.label }}</span></td>
+                <td style="text-align: right;">
+                    {% if isEdicion %}
+                        <span class="qty-info">{{ mov.cantidad|abs }}</span>
+                    {% elseif isAjuste %}
+                        <span class="qty-warn">{{ mov.cantidad >= 0 ? '+' : '' }}{{ mov.cantidad }}</span>
+                    {% else %}
+                        <span class="{{ isEntrada ? 'qty-pos' : 'qty-neg' }}">
+                            {{ isEntrada ? '+' : '-' }}{{ mov.cantidad|abs }}
+                        </span>
+                    {% endif %}
+                </td>
+                <td>{{ mov.uidCreate|public_username }}</td>
+                <td style="color: #3a3a3c;">{{ mov.referenciaOrigen|default('Sin referencia especificada') }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+{% else %}
+    <p style="font-style: italic; color: #6e6e73; font-size: 9.5px;">No existen movimientos registrados para este lote.</p>
+{% endif %}
+
+<table class="footer-audit">
+    <tr>
+        <td style="width: 55%;">
+            <strong>Documento Oficial de Trazabilidad</strong><br>
+            Generado por: {{ app.user ? app.user.id|public_username : 'Sistema SGAHS' }}<br>
+            Fecha y hora (America/Caracas): {{ 'now'|date('d/m/Y · h:i A', 'America/Caracas') }}
+        </td>
+        <td style="width: 45%;">
+            <div class="sig-box">
+                <strong>Firma y Sello · Farmacia / Auditoría</strong><br>
+                <span style="font-size: 8px; color: #6e6e73;">{{ mainConfig ? mainConfig.nombreInstitucion : 'SGAHS' }}</span>
+            </div>
+        </td>
+    </tr>
+</table>
+</body>
+</html>

@@ -1,47 +1,133 @@
-{% extends 'base.html.twig' %}
+{% extends 'catalog/_base_show.html.twig' %}
 
-{% block title %}Detalles{% endblock %}
+{% set catalog_title = 'Habitaciones de Hospitalización' %}
+{% set catalog_singular = 'Habitación' %}
+{% set catalog_icon = 'bi-door-open' %}
+{% set index_route = 'app_habitacion_index' %}
+{% set index_params = entity.area ? {'area': entity.area.id} : {} %}
+{% set edit_route = 'app_habitacion_edit' %}
+{% set delete_route = 'app_habitacion_delete' %}
+{% set allow_delete = (camas|length == 0) %}
 
-{% block titlewrap %}
-    Detalles
-{% endblock %}
+{% block detail_content %}
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        {% if entity.area %}
+            <a href="{{ path('app_area_show', {'id': entity.area.id}) }}"
+               class="apple-role-pill text-bg-primary text-decoration-none">
+                <i class="bi bi-building" aria-hidden="true"></i>
+                <span>Área: {{ entity.area.nombre }}</span>
+            </a>
+        {% endif %}
+        {% if entity.ubicacion %}
+            <span class="apple-role-pill text-bg-secondary">
+                <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                <span>{{ entity.ubicacion }}</span>
+            </span>
+        {% endif %}
+    </div>
 
-{% block breadcrumb %}
-    <li class="breadcrumb-item"><a href="{{ path('app_habitacion_index') }}">Habitaciones</a></li>
-    <li class="breadcrumb-item active" aria-current="page">Detalles</li>
-{% endblock %}
+    <div class="mb-4">
+        <span class="text-secondary small fw-semibold text-uppercase d-block mb-1">Nombre de Habitación</span>
+        <div class="fs-5 fw-bold text-body text-break">{{ entity.nombre }}</div>
+    </div>
 
-{% block body %}
-    <div class="col-md-6">
-        <div class="card card-primary card-outline mb-4">
-            <div class="card-body">
-                <div class="mb-3">
-                    <h3>{{ entity.nombre }}</h3>
-                </div>
-                <div class="mb-3">
-                    <h3>{{ entity.ubicacion }}</h3>
-                </div>
-                <div class="mb-3">
-                    <h3>{{ entity.area }}</h3>
-                </div>
+    <div class="apple-detail-surface">
+        <div class="apple-detail-surface__header">
+            <div class="apple-detail-surface__title">
+                <i class="fa-solid fa-bed text-primary" aria-hidden="true"></i>
+                <span>Camas Instaladas</span>
             </div>
 
-            <div class="card-footer">
-                <div class="row">
-                    <div class="col-md-12">
-                        <div class="d-flex justify-content-between">
-                            <a class="btn btn-primary" href="{{ path('app_habitacion_index') }}">
-                                <i class="bi bi-arrow-left"></i> Volver
-                            </a>
+            {% if entity.area %}
+                <a href="{{ path('app_hospitalizacioncama_index', {'area': entity.area.id}) }}"
+                   class="btn btn-sm btn-outline-primary rounded-pill px-3 d-inline-flex align-items-center gap-1 fw-semibold"
+                   data-controller="apple-spring">
+                    <i class="bi bi-grid-1x2-fill" aria-hidden="true"></i>
+                    <span>Ver en Mapa</span>
+                </a>
+            {% endif %}
+        </div>
 
-                            <a class="btn btn-success" href="{{ path('app_habitacion_edit', {'id': entity.id}) }}">
-                                <i class="bi bi-pencil-square"></i> Editar
-                            </a>
-                        </div>
+        <div class="apple-metric-tiles mb-3">
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--cyan" aria-hidden="true">
+                    <i class="fa-solid fa-bed"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Registradas</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ bedStats.total }}</span>
+                        <span class="apple-metric-tile__unit">activas</span>
                     </div>
                 </div>
             </div>
 
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--green" aria-hidden="true">
+                    <i class="bi bi-check-circle-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Disponibles</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ bedStats.available }}</span>
+                        <span class="apple-metric-tile__unit">listas</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--blue" aria-hidden="true">
+                    <i class="bi bi-person-heart"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Ocupadas</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ bedStats.ocupied }}</span>
+                        <span class="apple-metric-tile__unit">en uso</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--amber" aria-hidden="true">
+                    <i class="fa-solid fa-broom"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Limpieza / Mant.</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ bedStats.cleaning + bedStats.maintenance }}</span>
+                        <span class="apple-metric-tile__unit">no disp.</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% if camas is not empty %}
+            <div class="d-flex flex-wrap gap-2">
+                {% for cama in camas %}
+                    {% set badge = cama.estadosBadgeConfig %}
+                    {% set activeHosp = activePatientsByCama[cama.id]|default(null) %}
+                    <a href="{{ path('app_hospitalizacioncama_show', {'id': cama.id}) }}"
+                       class="apple-role-pill {{ badge.class }} text-decoration-none"
+                       data-controller="apple-spring">
+                        <i class="fa-solid fa-bed" aria-hidden="true"></i>
+                        <span>{{ cama.codigo }} · {{ badge.label }}{% if activeHosp %} ({{ activeHosp.paciente.nombre }} {{ activeHosp.paciente.apellido }}){% endif %}</span>
+                    </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="apple-detail-surface__empty text-secondary">
+                No hay camas activas instaladas en esta habitación todavía.
+            </p>
+        {% endif %}
+
+        <div class="apple-detail-surface__footer">
+            <a href="{{ path('app_hospitalizacioncama_new', {'habitacion': entity.id}) }}"
+               class="btn btn-sm btn-primary apple-btn-primary rounded-pill px-3 d-inline-flex align-items-center gap-1 fw-semibold"
+               data-controller="apple-spring">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                <span>Agregar Cama</span>
+            </a>
         </div>
     </div>
 {% endblock %}

@@ -132,4 +132,70 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
 
         return $query->getResult();
     }
+
+    /**
+     * Búsqueda paginada de usuarios (incluyendo inactivos/bloqueados) para el autocomplete de Auditoría.
+     *
+     * @return list<User>
+     */
+    public function searchUsersForAudit(string $term, string $scope = 'all', int $limit = 20): array
+    {
+        $cleanTerm = mb_strtolower(trim($term));
+        $qb = $this->createQueryBuilder('u')
+            ->select('u', 'ip', 'ep', 'sts')
+            ->leftJoin('u.internalProfile', 'ip')
+            ->leftJoin('u.externalProfile', 'ep')
+            ->leftJoin('u.status', 'sts')
+            ->orderBy('u.id', 'DESC')
+            ->setMaxResults($limit);
+
+        if ($scope === 'internal') {
+            $qb->andWhere('ip.id IS NOT NULL');
+        } elseif ($scope === 'external') {
+            $qb->andWhere('ep.id IS NOT NULL');
+        } else {
+            $qb->andWhere('ip.id IS NOT NULL OR ep.id IS NOT NULL');
+        }
+
+        if ($cleanTerm !== '') {
+            $like = '%' . $cleanTerm . '%';
+            $qb->andWhere(
+                $qb->expr()->orX(
+                    'LOWER(u.email) LIKE :q',
+                    'LOWER(ip.nombre) LIKE :q',
+                    'LOWER(ip.apellido) LIKE :q',
+                    'LOWER(ip.nroDocumento) LIKE :q',
+                    'LOWER(ep.nombre) LIKE :q',
+                    'LOWER(ep.apellido) LIKE :q',
+                    'LOWER(ep.nroDocumento) LIKE :q'
+                )
+            )->setParameter('q', $like);
+        }
+
+        return $qb->getQuery()->getResult();
+    }
+
+    public function formatAuditUserLabel(User $user): string
+    {
+        if ($user->getExternalProfile()) {
+            $fullName = trim(($user->getExternalProfile()->getNombre() ?? '') . ' ' . ($user->getExternalProfile()->getApellido() ?? ''));
+            $typeLabel = 'Externo';
+        } elseif ($user->getInternalProfile()) {
+            $fullName = trim(($user->getInternalProfile()->getNombre() ?? '') . ' ' . ($user->getInternalProfile()->getApellido() ?? ''));
+            $typeLabel = 'Interno';
+        } else {
+            $fullName = $user->getEmail() ?? ('Usuario #' . $user->getId());
+            $typeLabel = 'Cuenta';
+        }
+
+        $statusCode = $user->getStatus()?->getCodigo();
+        $statusSuffix = '';
+        if ($statusCode === 'LOCKRECORD') {
+            $statusSuffix = ' [Bloqueado]';
+        } elseif ($statusCode !== null && $statusCode !== 'ACTRECORD') {
+            $statusSuffix = ' [Inactivo]';
+        }
+
+        return sprintf('%s (%s - %s)%s', $fullName, $typeLabel, (string) $user->getEmail(), $statusSuffix);
+    }
 }

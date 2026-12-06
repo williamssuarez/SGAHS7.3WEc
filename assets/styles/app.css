@@ -2,3 +2,8 @@
     transform: scale(2); /* Scales the checkbox to twice its original size */
     /* You can use decimal values like 1.5 for a smaller increase */
 }
+
+/* Evitar interacción/activación directa del puntero en el <select> nativo oculto por Select2 */
+select.select2-hidden-accessible {
+    pointer-events: none !important;
+}

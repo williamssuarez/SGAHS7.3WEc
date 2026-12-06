@@ -70,6 +70,30 @@ class HospitalizacionTableType implements DataTableTypeInterface
                 'searchable' => true,
                 'globalSearchable' => true,
             ])
+            ->add('ubicacion', TwigColumn::class, [
+                'label' => 'Ubicación',
+                'template' => 'hospitalizaciones/_columns.html.twig',
+                'className' => 'align-middle',
+                'field' => 'area.nombre',
+                'searchable' => true,
+                'globalSearchable' => true,
+            ])
+            ->add('habitacionNombre', TwigColumn::class, [
+                'label' => 'Habitación',
+                'template' => 'hospitalizaciones/_columns.html.twig',
+                'field' => 'hab.nombre',
+                'visible' => false,
+                'searchable' => true,
+                'globalSearchable' => true,
+            ])
+            ->add('camaCodigo', TwigColumn::class, [
+                'label' => 'Cama',
+                'template' => 'hospitalizaciones/_columns.html.twig',
+                'field' => 'cama.codigo',
+                'visible' => false,
+                'searchable' => true,
+                'globalSearchable' => true,
+            ])
             ->add('estado', TwigColumn::class, [
                 'label' => 'Estado',
                 'template' => 'hospitalizaciones/_columns.html.twig',
@@ -88,8 +112,8 @@ class HospitalizacionTableType implements DataTableTypeInterface
             ->createAdapter(ORMAdapter::class, [
                 'entity' => Hospitalizaciones::class,
                 'query' => function (QueryBuilder $builder) use ($options) {
-                    $startDate = $options['startDate'];
-                    $endDate = $options['endDate'];
+                    $startDate = $options['startDate'] ?? null;
+                    $endDate = $options['endDate'] ?? null;
                     $state = $options['state'] ?? 'all';
 
                     if ($state == 'all') {
@@ -98,11 +122,14 @@ class HospitalizacionTableType implements DataTableTypeInterface
                         $this->hospitalizacionRepository->createDataTablesStateQueryBuilder($builder, $state, $startDate, $endDate);
                     }
 
-                    // Joins for search fields
+                    // Joins for search/location fields (leftJoin preserves pending_bed rows)
                     $builder
                         ->leftJoin('h.paciente', 'pac')
                         ->leftJoin('h.medicoTratante', 'med')
-                        ->leftJoin('med.internalProfile', 'medProfile');
+                        ->leftJoin('med.internalProfile', 'medProfile')
+                        ->leftJoin('h.camaActual', 'cama')
+                        ->leftJoin('cama.habitacion', 'hab')
+                        ->leftJoin('hab.area', 'area');
                 },
             ]);
     }

@@ -1,0 +1,306 @@
+{# templates/cirugia/_agenda_board.html.twig #}
+<div class="d-none" data-agenda-kpis="{{ kpis|json_encode|e('html_attr') }}"></div>
+
+{% if grid is empty %}
+    <div class="apple-detail-surface text-center py-5">
+        <i class="bi bi-door-open display-4 text-secondary opacity-50 d-block mb-3" aria-hidden="true"></i>
+        <h3 class="h5 fw-semibold mb-1">No hay salas de quirófano activas configuradas</h3>
+        <p class="text-secondary small mb-3">Configura al menos una sala activa para gestionar la programación quirúrgica.</p>
+        <a href="{{ path('app_quirofano_index') }}" class="btn btn-outline-primary rounded-pill px-4" data-controller="apple-spring">
+            Ir a Salas de Quirófano
+        </a>
+    </div>
+{% else %}
+    {% for roomName, surgeries in grid %}
+        {% set isUnassignedRoom = (roomName == 'Pendientes por Asignar Sala') %}
+        {% set meta = roomMeta[roomName]|default(null) %}
+        {% set isMaintenance = (meta and meta.estado == 'maintenance') %}
+        {% set isRoomOccupied = false %}
+        {% for cirugia in surgeries %}
+            {% if cirugia.estado.value in ['en_sala', 'pre_op', 'trans_op', 'post_op'] %}
+                {% set isRoomOccupied = true %}
+            {% endif %}
+        {% endfor %}
+
+        <section class="apple-room-group mb-4" data-cirugia-agenda-target="roomPanel">
+            <div class="apple-room-group__header">
+                <div class="d-flex flex-wrap align-items-center gap-2 min-width-0">
+                    <i class="bi {{ isUnassignedRoom ? 'bi-exclamation-triangle-fill text-warning' : 'bi-door-closed-fill text-primary' }}" aria-hidden="true"></i>
+                    <h3 class="h5 fw-bold m-0 text-break">{{ roomName }}</h3>
+
+                    {% if isUnassignedRoom %}
+                        <span class="apple-role-pill text-bg-warning">Por Asignar Sala</span>
+                    {% elseif isRoomOccupied %}
+                        <span class="apple-role-pill text-bg-danger d-inline-flex align-items-center gap-1">
+                            <span class="apple-live-dot" aria-hidden="true"></span>
+                            <span>En Uso</span>
+                        </span>
+                    {% elseif isMaintenance %}
+                        <span class="apple-role-pill text-bg-warning">En Mantenimiento</span>
+                    {% else %}
+                        <span class="apple-role-pill text-bg-success">Disponible</span>
+                    {% endif %}
+                </div>
+
+                <span class="badge rounded-pill text-bg-secondary apple-tabular-nums">
+                    {{ surgeries|length }} {{ surgeries|length == 1 ? 'procedimiento' : 'procedimientos' }}
+                </span>
+            </div>
+
+            {% if surgeries is empty %}
+                <div class="text-center text-secondary py-4 small">
+                    <i class="bi bi-door-open fs-3 d-block mb-2 opacity-50" aria-hidden="true"></i>
+                    <span>Sala sin programación para esta fecha. Disponible.</span>
+                </div>
+            {% else %}
+                <div class="row g-3">
+                    {% for cirugia in surgeries %}
+                        {% set stateVal = cirugia.estado.value %}
+                        {% set badgeConfig = cirugia.cirugiaEstadosBadgeConfig %}
+                        {% set isActiveState = (stateVal in ['en_sala', 'pre_op', 'trans_op', 'post_op']) %}
+                        {% set stateGroup = isActiveState ? 'active' : (stateVal == 'programada' ? 'programada' : 'finished') %}
+                        {% set isClosed = (stateVal in ['finalizada', 'cancelada']) %}
+
+                        {% set missingPrereqs = [] %}
+                        {% if stateVal == 'programada' %}
+                            {% if not cirugia.quirofano %}
+                                {% set missingPrereqs = missingPrereqs|merge(['Quirófano']) %}
+                            {% endif %}
+                            {% if not cirugia.cirujanoPrincipal %}
+                                {% set missingPrereqs = missingPrereqs|merge(['Cirujano']) %}
+                            {% endif %}
+                            {% if not cirugia.anestesiologo %}
+                                {% set missingPrereqs = missingPrereqs|merge(['Anestesiólogo']) %}
+                            {% endif %}
+                        {% endif %}
+                        {% set missingProtocolo = (stateVal == 'post_op' and not cirugia.protocoloOperatorio) %}
+
+                        {% set searchBlob = [
+                            cirugia.paciente.nombre,
+                            cirugia.paciente.apellido,
+                            cirugia.procedimientoPropuesto,
+                            cirugia.diagnosticoPreoperatorio,
+                            cirugia.cirujanoPrincipal ? (cirugia.cirujanoPrincipal.nombre ~ ' ' ~ cirugia.cirujanoPrincipal.apellido) : '',
+                            cirugia.anestesiologo ? (cirugia.anestesiologo.nombre ~ ' ' ~ cirugia.anestesiologo.apellido) : '',
+                            roomName
+                        ]|join(' ') %}
+
+                        <div class="col-12 col-md-6 col-xl-4"
+                             data-cirugia-agenda-target="surgeryCard"
+                             data-state-group="{{ stateGroup }}"
+                             data-unassigned="{{ cirugia.quirofano ? 'false' : 'true' }}"
+                             data-search="{{ searchBlob|e('html_attr') }}">
+                            <article class="apple-detail-surface apple-surgery-card apple-surgery-card--{{ stateVal }} h-100 d-flex flex-column mb-0">
+                                <div class="apple-detail-surface__header">
+                                    <div class="d-flex flex-wrap align-items-center gap-1 min-width-0">
+                                        <span class="fw-bold text-primary apple-tabular-nums">
+                                            {{ cirugia.fechaHoraProgramada|date('H:i', false) }}
+                                        </span>
+                                        {% if cirugia.fechaHoraProgramada|date('Y-m-d') != selectedDate|date('Y-m-d') %}
+                                            <span class="badge rounded-pill text-bg-warning apple-tabular-nums"
+                                                  title="Iniciada en fecha previa: {{ cirugia.fechaHoraProgramada|date('d/m/Y H:i') }}">
+                                                <i class="bi bi-clock-history" aria-hidden="true"></i> {{ cirugia.fechaHoraProgramada|date('d/m') }}
+                                            </span>
+                                        {% endif %}
+                                    </div>
+                                    <span class="apple-role-pill {{ badgeConfig.class }}">{{ badgeConfig.label }}</span>
+                                </div>
+
+                                <div class="mb-2">
+                                    <h4 class="h6 fw-bold mb-1 text-break">{{ cirugia.paciente.nombre }} {{ cirugia.paciente.apellido }}</h4>
+                                    <p class="small fw-semibold mb-1 text-break">{{ cirugia.procedimientoPropuesto }}</p>
+                                    {% if cirugia.diagnosticoPreoperatorio %}
+                                        <p class="small text-secondary mb-0 text-truncate" title="{{ cirugia.diagnosticoPreoperatorio }}">
+                                            {{ cirugia.diagnosticoPreoperatorio }}
+                                        </p>
+                                    {% endif %}
+                                </div>
+
+                                <div class="small text-secondary mb-3 d-flex flex-column gap-1">
+                                    <div class="text-truncate">
+                                        <i class="bi bi-person-badge me-1" aria-hidden="true"></i>
+                                        {% if cirugia.cirujanoPrincipal %}
+                                            <span>Dr(a). {{ cirugia.cirujanoPrincipal.nombre }} {{ cirugia.cirujanoPrincipal.apellido }}</span>
+                                        {% else %}
+                                            <span class="text-danger fst-italic">Cirujano por asignar</span>
+                                        {% endif %}
+                                    </div>
+                                    <div class="text-truncate">
+                                        <i class="bi bi-lungs me-1" aria-hidden="true"></i>
+                                        {% if cirugia.anestesiologo %}
+                                            <span>Anest.: Dr(a). {{ cirugia.anestesiologo.nombre }} {{ cirugia.anestesiologo.apellido }}</span>
+                                        {% else %}
+                                            <span class="text-warning fst-italic">Anestesiólogo por asignar</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+
+                                {% if isActiveState %}
+                                    {% set phaseOrder = {'en_sala': 1, 'pre_op': 2, 'trans_op': 3, 'post_op': 4} %}
+                                    {% set currentStep = phaseOrder[stateVal]|default(1) %}
+                                    <div class="apple-phase-stepper mb-3" aria-label="Fase actual">
+                                        {% set phases = [
+                                            {'step': 1, 'label': 'Sala'},
+                                            {'step': 2, 'label': 'Anest.'},
+                                            {'step': 3, 'label': 'Corte'},
+                                            {'step': 4, 'label': 'URPA'}
+                                        ] %}
+                                        {% for p in phases %}
+                                            <div class="apple-phase-stepper__step {{ currentStep > p.step ? 'is-done' : (currentStep == p.step ? 'is-current' : '') }}">
+                                                <span class="apple-phase-stepper__bar"></span>
+                                                <span class="text-truncate w-100">{{ p.label }}</span>
+                                            </div>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+
+                                {% if cirugia.horaIngresoSala or cirugia.horaInicioAnestesia or cirugia.horaIncision or cirugia.horaCierre %}
+                                    <div class="d-flex flex-wrap gap-2 small text-secondary apple-tabular-nums mb-3">
+                                        {% if cirugia.horaIngresoSala %}
+                                            <span class="badge rounded-pill bg-secondary-subtle text-body border border-secondary-subtle">Ing. {{ cirugia.horaIngresoSala|date('H:i') }}</span>
+                                        {% endif %}
+                                        {% if cirugia.horaInicioAnestesia %}
+                                            <span class="badge rounded-pill bg-secondary-subtle text-body border border-secondary-subtle">Anest. {{ cirugia.horaInicioAnestesia|date('H:i') }}</span>
+                                        {% endif %}
+                                        {% if cirugia.horaIncision %}
+                                            <span class="badge rounded-pill bg-secondary-subtle text-body border border-secondary-subtle">Corte {{ cirugia.horaIncision|date('H:i') }}</span>
+                                        {% endif %}
+                                        {% if cirugia.horaCierre %}
+                                            <span class="badge rounded-pill bg-secondary-subtle text-body border border-secondary-subtle">Cierre {{ cirugia.horaCierre|date('H:i') }}</span>
+                                        {% endif %}
+                                    </div>
+                                {% endif %}
+
+                                {% if missingPrereqs is not empty %}
+                                    <div class="apple-preflight-alert mb-3">
+                                        <i class="bi bi-exclamation-triangle-fill flex-shrink-0 mt-1" aria-hidden="true"></i>
+                                        <div>
+                                            Falta asignar: <strong>{{ missingPrereqs|join(', ') }}</strong> antes de ingresar a sala.
+                                        </div>
+                                    </div>
+                                {% elseif missingProtocolo %}
+                                    <div class="apple-preflight-alert mb-3">
+                                        <i class="bi bi-file-earmark-medical-fill flex-shrink-0 mt-1" aria-hidden="true"></i>
+                                        <div>
+                                            Requiere redactar el <strong>Protocolo Operatorio</strong> antes de finalizar.
+                                        </div>
+                                    </div>
+                                {% endif %}
+
+                                <div class="apple-detail-surface__footer mt-auto justify-content-between gap-2"
+                                     data-controller="surgery-state"
+                                     data-surgery-state-id-value="{{ cirugia.id }}"
+                                     data-surgery-state-refresh-mode-value="event">
+
+                                    <div class="flex-grow-1 min-width-0">
+                                        {% if stateVal == 'programada' %}
+                                            {% if missingPrereqs is not empty %}
+                                                <a href="{{ path('app_cirugia_editar', {'id': cirugia.id}) }}"
+                                                   class="btn btn-sm btn-warning rounded-pill px-3 w-100 fw-semibold d-inline-flex align-items-center justify-content-center gap-1"
+                                                   data-controller="apple-spring">
+                                                    <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                                                    <span>Completar Logística</span>
+                                                </a>
+                                            {% else %}
+                                                <button type="button"
+                                                        class="btn btn-sm btn-info text-white rounded-pill px-3 w-100 fw-semibold"
+                                                        data-action="click->surgery-state#advance"
+                                                        data-next-state="en_sala"
+                                                        data-controller="apple-spring">
+                                                    <i class="bi bi-door-open-fill" aria-hidden="true"></i> Ingresar a Sala
+                                                </button>
+                                            {% endif %}
+                                        {% elseif stateVal == 'en_sala' %}
+                                            <button type="button"
+                                                    class="btn btn-sm btn-warning rounded-pill px-3 w-100 fw-semibold"
+                                                    data-action="click->surgery-state#advance"
+                                                    data-next-state="pre_op"
+                                                    data-controller="apple-spring">
+                                                <i class="bi bi-play-circle" aria-hidden="true"></i> Iniciar Anestesia
+                                            </button>
+                                        {% elseif stateVal == 'pre_op' %}
+                                            <button type="button"
+                                                    class="btn btn-sm btn-danger rounded-pill px-3 w-100 fw-semibold"
+                                                    data-action="click->surgery-state#advance"
+                                                    data-next-state="trans_op"
+                                                    data-controller="apple-spring">
+                                                <i class="bi bi-scissors" aria-hidden="true"></i> Iniciar Cirugía
+                                            </button>
+                                        {% elseif stateVal == 'trans_op' %}
+                                            <button type="button"
+                                                    class="btn btn-sm btn-primary apple-btn-primary rounded-pill px-3 w-100 fw-semibold"
+                                                    data-action="click->surgery-state#advance"
+                                                    data-next-state="post_op"
+                                                    data-controller="apple-spring">
+                                                <i class="bi bi-bandaid" aria-hidden="true"></i> Fin / Cierre
+                                            </button>
+                                        {% elseif stateVal == 'post_op' %}
+                                            {% if missingProtocolo %}
+                                                <a href="{{ path('app_cirugia_ver', {'id': cirugia.id}) }}#protocolo"
+                                                   class="btn btn-sm btn-primary apple-btn-primary rounded-pill px-3 w-100 fw-semibold"
+                                                   data-controller="apple-spring">
+                                                    <i class="bi bi-file-earmark-medical" aria-hidden="true"></i> Redactar Protocolo
+                                                </a>
+                                            {% else %}
+                                                <button type="button"
+                                                        class="btn btn-sm btn-success rounded-pill px-3 w-100 fw-semibold"
+                                                        data-action="click->surgery-state#advance"
+                                                        data-next-state="finalizada"
+                                                        data-controller="apple-spring">
+                                                    <i class="bi bi-check-circle" aria-hidden="true"></i> Finalizar
+                                                </button>
+                                            {% endif %}
+                                        {% else %}
+                                            <a href="{{ path('app_cirugia_show', {'id': cirugia.id}) }}"
+                                               class="btn btn-sm btn-outline-primary rounded-pill px-3 w-100 fw-semibold"
+                                               data-controller="apple-spring">
+                                                <i class="bi bi-clipboard-heart" aria-hidden="true"></i> Expediente Histórico
+                                            </a>
+                                        {% endif %}
+                                    </div>
+
+                                    {% if not isClosed %}
+                                        <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                                            <a class="btn btn-sm btn-outline-primary rounded-pill apple-room-card__more-btn"
+                                               href="{{ path('app_cirugia_ver', {'id': cirugia.id}) }}"
+                                               title="Ver detalles y expediente quirúrgico"
+                                               aria-label="Ver detalles"
+                                               data-controller="apple-spring">
+                                                <i class="bi bi-clipboard-heart" aria-hidden="true"></i>
+                                            </a>
+
+                                            {% if stateVal in ['programada', 'en_sala', 'pre_op'] %}
+                                                <a class="btn btn-sm btn-outline-secondary rounded-pill apple-room-card__more-btn"
+                                                   href="{{ path('app_cirugia_editar', {'id': cirugia.id}) }}"
+                                                   title="Editar programación o equipo"
+                                                   aria-label="Editar"
+                                                   data-controller="apple-spring">
+                                                    <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                                                </a>
+
+                                                <form action="{{ path('app_cirugia_cancelar', {'id': cirugia.id}) }}"
+                                                      method="POST"
+                                                      data-controller="cancel-appointment"
+                                                      data-action="submit->cancel-appointment#confirm"
+                                                      data-cancel-appointment-patient-name-value="{{ cirugia.paciente.nombre }} {{ cirugia.paciente.apellido }}"
+                                                      class="d-inline">
+                                                    <button type="submit"
+                                                            class="btn btn-sm btn-outline-danger rounded-pill apple-room-card__more-btn"
+                                                            title="Cancelar cirugía"
+                                                            aria-label="Cancelar cirugía"
+                                                            data-controller="apple-spring">
+                                                        <i class="bi bi-x-circle" aria-hidden="true"></i>
+                                                    </button>
+                                                </form>
+                                            {% endif %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </article>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </section>
+    {% endfor %}
+{% endif %}

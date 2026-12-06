@@ -27,26 +27,28 @@ class SignosVitalesType extends AbstractType
     {
         $builder
             ->add('temperatura', NumberType::class, [
-                'label' => 'Temperatura',
+                'label' => 'Temperatura (°C)',
                 'label_attr' => [
                     'class' => 'form-label'
                 ],
                 'attr' => [
-                    'class' => 'form-control',
+                    'class' => 'form-control apple-tabular-nums',
+                    'inputmode' => 'decimal',
                     'data-controller' => 'mask',
-                    'data-mask-type-value' => 'decimal', // If you want 170.00
+                    'data-mask-type-value' => 'decimal',
                 ],
                 'constraints' => [
                     new NotBlank(message: 'Debe ingresar la temperatura.'),
                 ]
             ])
             ->add('paSistolica', NumberType::class, [
-                'label' => 'Presion Sistolica',
+                'label' => 'Presión Sistólica',
                 'label_attr' => [
                     'class' => 'form-label'
                 ],
                 'attr' => [
-                    'class' => 'form-control number-only',
+                    'class' => 'form-control number-only apple-tabular-nums',
+                    'inputmode' => 'numeric',
                     'maxLength' => 3,
                 ],
                 'constraints' => [
@@ -54,12 +56,13 @@ class SignosVitalesType extends AbstractType
                 ]
             ])
             ->add('paDiastolica', NumberType::class, [
-                'label' => 'Presion Diastolica',
+                'label' => 'Presión Diastólica',
                 'label_attr' => [
                     'class' => 'form-label'
                 ],
                 'attr' => [
-                    'class' => 'form-control number-only',
+                    'class' => 'form-control number-only apple-tabular-nums',
+                    'inputmode' => 'numeric',
                     'maxLength' => 3,
                 ],
                 'constraints' => [
@@ -67,12 +70,13 @@ class SignosVitalesType extends AbstractType
                 ]
             ])
             ->add('frecuenciaCardiaca', NumberType::class, [
-                'label' => 'Frecuencia Cardiaca',
+                'label' => 'Frec. Cardíaca',
                 'label_attr' => [
                     'class' => 'form-label number-only'
                 ],
                 'attr' => [
-                    'class' => 'form-control number-only',
+                    'class' => 'form-control number-only apple-tabular-nums',
+                    'inputmode' => 'numeric',
                     'maxLength' => 3,
                 ],
                 'constraints' => [
@@ -80,12 +84,13 @@ class SignosVitalesType extends AbstractType
                 ]
             ])
             ->add('frecuenciaRespiratoria', NumberType::class, [
-                'label' => 'Frecuencia Respiratoria',
+                'label' => 'Frec. Respiratoria',
                 'label_attr' => [
                     'class' => 'form-label'
                 ],
                 'attr' => [
-                    'class' => 'form-control number-only',
+                    'class' => 'form-control number-only apple-tabular-nums',
+                    'inputmode' => 'numeric',
                     'maxLength' => 3,
                 ],
                 'constraints' => [
@@ -93,12 +98,13 @@ class SignosVitalesType extends AbstractType
                 ]
             ])
             ->add('spo2', NumberType::class, [
-                'label' => 'Saturacion de Oxigeno',
+                'label' => 'SpO2 (%)',
                 'label_attr' => [
                     'class' => 'form-label'
                 ],
                 'attr' => [
-                    'class' => 'form-control number-only',
+                    'class' => 'form-control number-only apple-tabular-nums',
+                    'inputmode' => 'numeric',
                     'maxLength' => 3,
                 ],
                 'constraints' => [

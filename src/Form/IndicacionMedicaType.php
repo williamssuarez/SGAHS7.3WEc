@@ -4,7 +4,6 @@
 namespace App\Form;
 
 use App\Entity\IndicacionMedica;
-use App\Enum\HospitalizacionCondicionGeneral;
 use App\Enum\IndicacionMedicaTipo;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -22,7 +21,8 @@ class IndicacionMedicaType extends AbstractType
                 'class' => IndicacionMedicaTipo::class,
                 'label' => 'Tipo de Orden',
                 'attr' => [
-                    'class' => 'form-select noSrchSelect mb-3',
+                    'class' => 'form-select noSrchSelect w-100',
+                    'data-width' => '100%',
                 ],
                 'expanded' => false,
                 'required' => true,
@@ -41,7 +41,10 @@ class IndicacionMedicaType extends AbstractType
                     'Intramuscular (IM)' => 'IM',
                     'Subcutánea (SC)' => 'SC',
                 ],
-                'attr' => ['class' => 'form-select']
+                'attr' => [
+                    'class' => 'form-select noSrchSelect w-100',
+                    'data-width' => '100%',
+                ],
             ])
             ->add('frecuencia', TextType::class, [
                 'label' => 'Frecuencia / Horario',

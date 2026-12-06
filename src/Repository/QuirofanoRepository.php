@@ -3,7 +3,9 @@
 namespace App\Repository;
 
 use App\Entity\Quirofano;
+use App\Entity\StatusRecord;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -16,28 +18,21 @@ class QuirofanoRepository extends ServiceEntityRepository
         parent::__construct($registry, Quirofano::class);
     }
 
-    //    /**
-    //     * @return Quirofano[] Returns an array of Quirofano objects
-    //     */
-    //    public function findByExampleField($value): array
-    //    {
-    //        return $this->createQueryBuilder('q')
-    //            ->andWhere('q.exampleField = :val')
-    //            ->setParameter('val', $value)
-    //            ->orderBy('q.id', 'ASC')
-    //            ->setMaxResults(10)
-    //            ->getQuery()
-    //            ->getResult()
-    //        ;
-    //    }
+    public function getActivesforSelect(): QueryBuilder
+    {
+        return $this->createQueryBuilder('q')
+            ->distinct()
+            ->select('q')
+            ->where('q.status = :sts')
+            ->orderBy('q.nombre', 'ASC')
+            ->setParameter('sts', $this->getEntityManager()->getRepository(StatusRecord::class)->getActive());
+    }
 
-    //    public function findOneBySomeField($value): ?Quirofano
-    //    {
-    //        return $this->createQueryBuilder('q')
-    //            ->andWhere('q.exampleField = :val')
-    //            ->setParameter('val', $value)
-    //            ->getQuery()
-    //            ->getOneOrNullResult()
-    //        ;
-    //    }
+    /**
+     * @return Quirofano[]
+     */
+    public function getActivesforTable(): array
+    {
+        return $this->getActivesforSelect()->getQuery()->getResult();
+    }
 }

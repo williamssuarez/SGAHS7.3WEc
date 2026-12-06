@@ -1,155 +1,202 @@
-{# templates/inventario_lote/show.html.twig #}
 {% extends 'base.html.twig' %}
 
-{% block title %}Historial de Lote - {{ lote.articulo.nombre }}{% endblock %}
+{% block title %}Historial de Lote · {{ lote.lote }}{% endblock %}
+
+{% block titlewrap %}
+    Historial de Lote
+{% endblock %}
+
+{% block breadcrumb %}
+    <li class="breadcrumb-item"><a href="{{ path('app_inventario_lote_index') }}">Inventario (Lotes)</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ lote.lote }}</li>
+{% endblock %}
 
 {% block body %}
-    <div class="container-fluid px-4">
-
-        {# --- HEADER & ACTIONS --- #}
-        <div class="d-flex justify-content-between align-items-center mb-4 mt-3">
-            <div>
-                <h2 class="text-dark fw-bold mb-0">
-                    <i class="bi bi-clock-history"></i> Historial de Lote
-                </h2>
-                <p class="text-muted mb-0">Auditoría de movimientos de inventario.</p>
+<div class="apple-portal-container">
+    {% for label, messages in app.flashes %}
+        {% set alertVariant = label == 'error' or label == 'danger' ? 'danger' : (label == 'warning' ? 'warning' : (label == 'info' ? 'info' : 'success')) %}
+        {% set alertIcon = alertVariant == 'success' ? 'bi-check-circle-fill' : (alertVariant == 'danger' ? 'bi-exclamation-octagon-fill' : (alertVariant == 'warning' ? 'bi-exclamation-triangle-fill' : 'bi-info-circle-fill')) %}
+        {% for message in messages %}
+            <div class="apple-alert apple-alert-{{ alertVariant }} alert-dismissible fade show mb-4" role="alert">
+                <i class="bi {{ alertIcon }}" aria-hidden="true"></i>
+                <div>{{ message }}</div>
+                <button type="button" class="btn-close apple-alert-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
             </div>
-            <div class="d-flex gap-2">
-                <a href="{{ path('app_inventario_lote_index') }}" class="btn btn-outline-secondary shadow-sm">
-                    <i class="bi bi-arrow-left"></i> Volver al Inventario
+        {% endfor %}
+    {% endfor %}
+
+    <div class="apple-table-card shadow-sm mb-4">
+        <div class="apple-table-header d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-3 pb-3 mb-3 border-bottom border-secondary-subtle">
+            <div class="d-flex align-items-center gap-3 min-width-0">
+                <div class="apple-header-icon-badge" aria-hidden="true">
+                    <i class="bi bi-clock-history"></i>
+                </div>
+                <div class="min-width-0">
+                    <h2 class="apple-table-title h4 m-0 text-break">{{ lote.articulo.nombre }} · {{ lote.lote }}</h2>
+                    <p class="apple-table-subtitle text-muted small m-0">Auditoría forense de entradas, salidas, ediciones y ajustes manuales</p>
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
+                <a href="{{ path('app_inventario_lote_index') }}"
+                   class="btn btn-secondary apple-btn-secondary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+                   data-controller="apple-spring">
+                    <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                    <span>Inventario</span>
                 </a>
-                <a href="{{ path('app_inventario_lote_ajuste', {'id': lote.id}) }}" class="btn btn-outline-warning text-dark shadow-sm" title="Ajuste Manual">
-                    <i class="bi bi-sliders"></i> Ajustar
+                <a href="{{ path('app_inventario_lote_edit', {'id': lote.id}) }}"
+                   class="btn btn-outline-primary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+                   data-controller="apple-spring">
+                    <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                    <span>Editar</span>
                 </a>
-                <button class="btn btn-outline-dark shadow-sm" onclick="window.print()">
-                    <i class="bi bi-printer"></i> Imprimir Reporte
-                </button>
+                <a href="{{ path('app_inventario_lote_ajuste', {'id': lote.id}) }}"
+                   class="btn btn-warning rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+                   data-controller="apple-spring">
+                    <i class="bi bi-sliders" aria-hidden="true"></i>
+                    <span>Ajustar Stock</span>
+                </a>
+                <a href="{{ path('app_inventario_lote_pdf', {'id': lote.id}) }}"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   class="btn btn-outline-primary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+                   data-controller="apple-spring">
+                    <i class="bi bi-printer-fill" aria-hidden="true"></i>
+                    <span>Imprimir</span>
+                </a>
             </div>
         </div>
 
-        {# --- TOP SUMMARY DASHBOARD --- #}
-        <div class="row g-4 mb-4">
-            {# Card 1: Article Info #}
-            <div class="col-md-4">
-                <div class="card shadow-sm border-start border-primary border-4 h-100">
-                    <div class="card-body">
-                        <h6 class="text-muted mb-1">Artículo</h6>
-                        <h4 class="fw-bold text-primary mb-0">{{ lote.articulo.nombre }}</h4>
-                        <span class="badge bg-light text-dark border mt-2"><i class="bi bi-upc-scan"></i> {{ lote.lote }}</span>
+        {% set isLowStock = lote.cantidadActual <= lote.articulo.stockMinimo %}
+        <div class="apple-citas-kpis mb-4" aria-label="Resumen del lote">
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--blue" aria-hidden="true">
+                    <i class="bi bi-capsule-pill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Artículo / Lote</span>
+                    <div class="apple-metric-tile__value">
+                        <a href="{{ path('app_articulo_show', {'id': lote.articulo.id}) }}" class="text-decoration-none text-break">
+                            {{ lote.articulo.nombre }}
+                        </a>
                     </div>
+                    <span class="badge rounded-pill text-bg-secondary bg-opacity-25 text-body font-monospace mt-1">
+                        <i class="bi bi-upc-scan me-1" aria-hidden="true"></i>{{ lote.lote }}
+                    </span>
                 </div>
             </div>
 
-            {# Card 2: Current Stock #}
-            <div class="col-md-4">
-                {% set isLowStock = lote.cantidadActual <= lote.articulo.stockMinimo %}
-                <div class="card shadow-sm border-start {{ isLowStock ? 'border-warning' : 'border-success' }} border-4 h-100">
-                    <div class="card-body">
-                        <h6 class="text-muted mb-1">Existencia Actual</h6>
-                        <h3 class="fw-bold {{ isLowStock ? 'text-warning' : 'text-success' }} mb-0">
-                            {{ lote.cantidadActual }} <span class="fs-6 text-muted">{{ lote.articulo.unidadMedida }}</span>
-                        </h3>
-                        {% if isLowStock %}
-                            <small class="text-danger fw-bold"><i class="bi bi-exclamation-triangle"></i> Por debajo del mínimo ({{ lote.articulo.stockMinimo }})</small>
-                        {% else %}
-                            <small class="text-success"><i class="bi bi-check-circle"></i> Stock Suficiente</small>
-                        {% endif %}
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon {{ lote.cantidadActual <= 0 ? 'apple-tile-icon--red' : (isLowStock ? 'apple-tile-icon--amber' : 'apple-tile-icon--green') }}" aria-hidden="true">
+                    <i class="bi bi-box2-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Existencia Actual</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span>{{ lote.cantidadActual }}</span>
+                        <span class="apple-metric-tile__unit">{{ lote.articulo.unidadMedida }}</span>
                     </div>
+                    <small class="{{ isLowStock ? 'text-warning fw-semibold' : 'text-success' }}">
+                        {{ isLowStock ? ('Por debajo o en mínimo (' ~ lote.articulo.stockMinimo ~ ')') : 'Stock suficiente' }}
+                    </small>
                 </div>
             </div>
 
-            {# Card 3: Expiration #}
-            <div class="col-md-4">
-                {% set isExpired = date(lote.fechaCaducidad) < date('now') %}
-                <div class="card shadow-sm border-start {{ isExpired ? 'border-danger' : 'border-info' }} border-4 h-100">
-                    <div class="card-body">
-                        <h6 class="text-muted mb-1">Fecha de Caducidad</h6>
-                        <h4 class="fw-bold {{ isExpired ? 'text-danger' : 'text-dark' }} mb-0">
-                            {{ lote.fechaCaducidad|date('d/m/Y') }}
-                        </h4>
-                        {% if isExpired %}
-                            <span class="badge bg-danger mt-2">CADUCADO</span>
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon {{ isExpired ? 'apple-tile-icon--red' : 'apple-tile-icon--cyan' }}" aria-hidden="true">
+                    <i class="bi {{ isExpired ? 'bi-calendar-x-fill' : 'bi-calendar-check-fill' }}"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Caducidad</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums {{ isExpired ? 'text-danger' : '' }}">
+                        <span>{{ lote.fechaCaducidad|date('d/m/Y') }}</span>
+                    </div>
+                    {% if isExpired %}
+                        <span class="badge rounded-pill text-bg-danger mt-1">CADUCADO</span>
+                    {% else %}
+                        <small class="text-secondary">Vence en {{ daysToExpiry }} día(s)</small>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon {{ marginPct is not null and marginPct < 0 ? 'apple-tile-icon--red' : 'apple-tile-icon--green' }}" aria-hidden="true">
+                    <i class="bi bi-currency-dollar"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Precios y Margen</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        {% if marginPct is not null %}
+                            <span>{{ marginPct >= 0 ? '+' : '' }}{{ marginPct|number_format(2, '.', ',') }}%</span>
+                            <span class="apple-metric-tile__unit">(${{ marginAmount|number_format(2, '.', ',') }})</span>
                         {% else %}
-                            <small class="text-muted">Vence en {{ date('now').diff(date(lote.fechaCaducidad)).days }} días</small>
+                            <span>Sin costo base</span>
                         {% endif %}
                     </div>
+                    <small class="text-secondary apple-tabular-nums">
+                        C: ${{ lote.precioCompra|number_format(2, '.', ',') }} · V: ${{ lote.precioVenta|number_format(2, '.', ',') }}
+                    </small>
                 </div>
             </div>
         </div>
 
-        {# --- THE FORENSIC LEDGER (TABLE) --- #}
-        <div class="card shadow-sm border-top border-dark border-4">
-            <div class="card-header bg-white py-3">
-                <h5 class="mb-0 fw-bold"><i class="bi bi-list-columns-reverse"></i> Registro de Movimientos</h5>
-            </div>
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-hover dtHere align-middle mb-0">
-                        <thead class="table-light">
-                        <tr>
-                            <th>#</th>
-                            <th>Fecha y Hora</th>
-                            <th>Tipo</th>
-                            <th>Cantidad</th>
-                            <th>Usuario Responsable</th>
-                            <th>Referencia / Motivo</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        {# Sort descending so the newest movement is at the top #}
-                        {% for mov in lote.movimientoInventarios|sort((a, b) => b.created <=> a.created) %}
+        <h3 id="loteMovimientosTitle" class="h6 fw-bold mb-3 d-flex align-items-center gap-2">
+            <i class="bi bi-list-columns-reverse text-primary" aria-hidden="true"></i>
+            <span>Registro de Movimientos ({{ lote.movimientoInventarios|length }})</span>
+        </h3>
 
-                            {# Visual logic based on the type of movement #}
-                            {% set isEntrada = mov.tipoMovimiento.value == 'entrada' %}
-                            {% set isAjuste = mov.tipoMovimiento.value == 'ajuste' %}
-                            {% set isEdition = mov.tipoMovimiento.value == 'edicion' %}
-
-                            <tr class="{{ isAjuste ? 'table-warning' : '' }}">
-                                <td>
-                                    {{ loop.index }}
-                                </td>
-                                <td class="fw-bold text-muted">
-                                    {{ mov.created|date('d/m/Y') }} <br>
-                                    <small>{{ mov.created|date('h:i A') }}</small>
-                                </td>
-
-                                <td>
-                                    {% set badge = mov.tipoMovimientoBadgeConfig %}
-                                    <span class="badge rounded-pill {{ badge.class }}">
-                                        {{ badge.label }}
-                                    </span>
-                                </td>
-
-                                {% if isEdition %}
-                                    <td class="fs-5 fw-bold text-primary">
-                                        {{ mov.cantidad|abs }}
-                                    </td>
-                                {% elseif isAjuste %}
-                                    <td class="fs-5 fw-bold text-warning">
-                                        <i class="bi bi-arrow-repeat"></i> {{ mov.cantidad|abs }}
-                                    </td>
-                                {% else %}
-                                    <td class="fs-5 fw-bold {{ isEntrada ? 'text-success' : 'text-danger' }}">
-                                        {{ isEntrada ? '+' : '-' }}{{ mov.cantidad|abs }}
-                                    </td>
-                                {% endif %}
-
-                                <td>
-                                    <i class="bi bi-person-badge text-primary"></i>
-                                    {{ mov.uidCreate|public_username }}
-                                </td>
-
-                                <td>
-                                    <span class="text-muted fst-italic">
-                                        {{ mov.referenciaOrigen|default('Sin referencia especificada') }}
-                                    </span>
-                                </td>
-                            </tr>
-                        {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+        <div class="table-responsive" tabindex="0" role="region" aria-labelledby="loteMovimientosTitle">
+            <table id="loteMovimientosTable" class="table table-hover align-middle dtHere w-100 mb-0" data-order='[[ 1, "desc" ]]'>
+                <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Fecha y Hora</th>
+                    <th>Tipo</th>
+                    <th>Cantidad</th>
+                    <th>Usuario Responsable</th>
+                    <th>Referencia / Motivo</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for mov in lote.movimientoInventarios|sort((a, b) => b.created <=> a.created) %}
+                    {% set isEntrada = mov.tipoMovimiento.value == 'entrada' %}
+                    {% set isAjuste = mov.tipoMovimiento.value == 'ajuste' %}
+                    {% set isEdition = mov.tipoMovimiento.value == 'edicion' %}
+                    {% set badge = mov.tipoMovimientoBadgeConfig %}
+                    <tr>
+                        <td class="apple-tabular-nums text-secondary">{{ loop.index }}</td>
+                        <td class="text-nowrap apple-tabular-nums" data-order="{{ mov.created|date('U') }}">
+                            <div class="fw-semibold">{{ mov.created|date('d/m/Y') }}</div>
+                            <small class="text-secondary">{{ mov.created|date('h:i A') }}</small>
+                        </td>
+                        <td>
+                            <span class="badge rounded-pill {{ badge.class }}">{{ badge.label }}</span>
+                        </td>
+                        <td class="apple-tabular-nums fw-bold">
+                            {% if isEdition %}
+                                <span class="text-primary">{{ mov.cantidad|abs }}</span>
+                            {% elseif isAjuste %}
+                                <span class="text-warning">
+                                    <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{{ mov.cantidad >= 0 ? '+' : '' }}{{ mov.cantidad }}
+                                </span>
+                            {% else %}
+                                <span class="{{ isEntrada ? 'text-success' : 'text-danger' }}">
+                                    {{ isEntrada ? '+' : '-' }}{{ mov.cantidad|abs }}
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <i class="bi bi-person-badge text-primary me-1" aria-hidden="true"></i>
+                            <span>{{ mov.uidCreate|public_username }}</span>
+                        </td>
+                        <td class="text-secondary small text-break">
+                            {{ mov.referenciaOrigen|default('Sin referencia especificada') }}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
         </div>
     </div>
+</div>
 {% endblock %}

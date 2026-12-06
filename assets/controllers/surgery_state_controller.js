@@ -3,7 +3,10 @@ import { Controller } from '@hotwired/stimulus';
 import Swal from 'sweetalert2';
 
 export default class extends Controller {
-    static values = { id: Number }
+    static values = {
+        id: Number,
+        refreshMode: { type: String, default: 'reload' }
+    }
 
     async advance(event) {
         const button = event.currentTarget;
@@ -23,7 +26,7 @@ export default class extends Controller {
                 denyButtonText: '<i class="bi bi-hospital"></i> Trasladar a Planta',
                 cancelButtonText: 'Cancelar'
             });
-            
+
             if (result.isConfirmed) {
                 isConfirmed = true;
             } else if (result.isDenied) {
@@ -43,7 +46,6 @@ export default class extends Controller {
         }
 
         if (isConfirmed) {
-            // Disable button to prevent double clicks
             button.dataset.originalHtml = button.innerHTML;
             button.disabled = true;
             button.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Procesando...';
@@ -55,9 +57,9 @@ export default class extends Controller {
                         'Content-Type': 'application/json',
                         'X-Requested-With': 'XMLHttpRequest'
                     },
-                    body: JSON.stringify({ 
+                    body: JSON.stringify({
                         estado: nextState,
-                        admitir_hospitalizacion: isAdmitir 
+                        admitir_hospitalizacion: isAdmitir
                     })
                 });
 
@@ -66,8 +68,33 @@ export default class extends Controller {
                 if (response.ok) {
                     if (responseData.redirect_url) {
                         window.location.href = responseData.redirect_url;
+                    } else if (this.refreshModeValue === 'ver-live') {
+                        window.dispatchEvent(new CustomEvent('cirugia:ver-state-updated', {
+                            detail: responseData
+                        }));
+                        Swal.fire({
+                            toast: true,
+                            position: 'top-end',
+                            icon: 'success',
+                            title: 'Estado actualizado',
+                            showConfirmButton: false,
+                            timer: 1800,
+                            timerProgressBar: true
+                        });
+                    } else if (this.refreshModeValue === 'event') {
+                        window.dispatchEvent(new CustomEvent('cirugia:state-updated', {
+                            detail: { id: this.idValue, nextState }
+                        }));
+                        Swal.fire({
+                            toast: true,
+                            position: 'top-end',
+                            icon: 'success',
+                            title: 'Estado actualizado',
+                            showConfirmButton: false,
+                            timer: 1800,
+                            timerProgressBar: true
+                        });
                     } else {
-                        // Success! Reload the page to reflect the new state in the Grid
                         window.location.reload();
                     }
                 } else {

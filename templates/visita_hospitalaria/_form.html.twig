@@ -4,40 +4,48 @@
         'data-action': 'submit->submit-once#disable'
     }
 }) }}
-{{ include('base/_form_error_messages.html.twig') }}
-<div class="card-body">
-    <h5 class="mb-4">Datos del Visitante</h5>
-    <div class="row mb-3">
-        <div class="col-md-12">
-            {{ form_label( form.identificacionVisitante ) }}
-            {{ form_widget( form.identificacionVisitante ) }}
+<div class="apple-detail-surface mb-0">
+    {{ include('base/_form_error_messages.html.twig') }}
+
+    <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+        <i class="bi bi-person-badge text-primary" aria-hidden="true"></i>
+        <span>Datos del Visitante</span>
+    </h5>
+
+    <div class="row g-3 mb-4">
+        <div class="col-12">
+            {{ form_label(form.identificacionVisitante, null, {'label_attr': {'class': 'form-label fw-semibold'}}) }}
+            {{ form_widget(form.identificacionVisitante) }}
+            {{ form_errors(form.identificacionVisitante) }}
+        </div>
+
+        <div class="col-12">
+            {{ form_label(form.nombreVisitante, null, {'label_attr': {'class': 'form-label fw-semibold'}}) }}
+            {{ form_widget(form.nombreVisitante) }}
+            {{ form_errors(form.nombreVisitante) }}
+        </div>
+
+        <div class="col-12">
+            {{ form_label(form.parentesco, null, {'label_attr': {'class': 'form-label fw-semibold'}}) }}
+            {{ form_widget(form.parentesco) }}
+            {{ form_errors(form.parentesco) }}
         </div>
     </div>
 
-    <div class="row mb-3">
-        <div class="col-md-12">
-            {{ form_label( form.nombreVisitante ) }}
-            {{ form_widget( form.nombreVisitante ) }}
-        </div>
-    </div>
-
-    <div class="row mb-3">
-        <div class="col-md-12">
-            {{ form_label( form.parentesco ) }}
-            {{ form_widget( form.parentesco ) }}
-        </div>
-    </div>
-</div>
-
-<div class="card-footer bg-light">
-    <div class="d-flex justify-content-between">
-        <a class="btn btn-outline-secondary" href="{{ path('app_visita_hospitalaria_index') }}">
-            <i class="bi bi-arrow-left"></i> Cancelar y Volver
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-3 border-top border-secondary-subtle">
+        <a class="btn btn-outline-secondary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+           data-controller="apple-spring"
+           href="{{ path('app_visita_hospitalaria_index') }}">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i>
+            <span>Cancelar y Volver</span>
         </a>
-        <button type="submit" class="btn btn-primary" data-submit-once-target="submitButton">
-            <i class="bi bi-check-circle"></i> {{ button_label|default('Registrar Visita') }}
+        <button type="submit"
+                class="btn btn-primary apple-btn-primary rounded-pill px-4 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+                data-controller="apple-spring"
+                data-submit-once-target="submitButton">
+            <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+            <span>{{ button_label|default('Registrar Visita') }}</span>
         </button>
     </div>
 </div>
 {{ form_end(form) }}
-

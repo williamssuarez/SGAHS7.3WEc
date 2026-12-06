@@ -1,30 +1,57 @@
 {% if column.name == 'fechaHora' %}
     <span class="d-none">{{ row.fechaHoraProgramada|date('Y-m-d H:i') }}</span>
-    <div class="fw-bold">{{ row.fechaHoraProgramada|date('d/m/Y') }}</div>
-    <small class="text-muted">{{ row.fechaHoraProgramada|date('h:i A') }}</small>
-
+    <div class="fw-semibold apple-tabular-nums">{{ row.fechaHoraProgramada|date('d/m/Y') }}</div>
+    <small class="text-secondary apple-tabular-nums">{{ row.fechaHoraProgramada|date('h:i A') }}</small>
 {% elseif column.name == 'paciente' %}
-    {{ row.paciente.nombre }} {{ row.paciente.apellido }}
-
+    <span class="fw-semibold">{{ row.paciente.nombre }} {{ row.paciente.apellido }}</span>
 {% elseif column.name == 'cedula' %}
-    {{ row.paciente.tipoDocumento }} - {{ row.paciente.cedula|number_format(0, ',', '.') }}
-
+    <span class="text-secondary apple-tabular-nums">{{ row.paciente.tipoDocumento }}-{{ row.paciente.cedula|number_format(0, ',', '.') }}</span>
 {% elseif column.name == 'procedimiento' %}
-    {{ row.procedimientoPropuesto }}
-    <br><small class="text-muted">Dr(a). {{ row.cirujanoPrincipal.nombre }}</small>
-
+    <div class="fw-medium">{{ row.procedimientoPropuesto }}</div>
+    {% if row.cirujanoPrincipal %}
+        <small class="text-secondary">Dr(a). {{ row.cirujanoPrincipal.nombre }} {{ row.cirujanoPrincipal.apellido }}</small>
+    {% else %}
+        <small class="text-secondary fst-italic">Sin cirujano asignado</small>
+    {% endif %}
 {% elseif column.name == 'quirofano' %}
-    {{ row.quirofano ? row.quirofano.nombre : '<span class="text-muted">N/A</span>'|raw }}
-
+    {% if row.quirofano %}
+        <span class="fw-medium">{{ row.quirofano.nombre }}</span>
+    {% else %}
+        <span class="text-secondary fst-italic">N/A</span>
+    {% endif %}
 {% elseif column.name == 'estado' %}
     {% set badge = row.cirugiaEstadosBadgeConfig %}
-    <span class="badge {{ badge.class }} shadow-sm px-2 py-1">{{ badge.label }}</span>
-
+    <span class="apple-role-pill {{ badge.class }}">{{ badge.label }}</span>
 {% elseif column.name == 'acciones' %}
-    <a class="btn btn-sm btn-outline-primary" href="{{ path('app_cirugia_show', {'id': row.id}) }}" title="Ver Detalles">
-        <i class="bi bi-eye-fill"></i> Detalles
-    </a>
-
+    {% set isActiveSurgery = row.estado.value in ['en_sala', 'pre_op', 'trans_op', 'post_op'] %}
+    <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+        {% if isActiveSurgery %}
+            <a class="btn btn-primary apple-btn-primary btn-sm rounded-pill px-3 d-inline-flex align-items-center gap-1 fw-semibold"
+               href="{{ path('app_cirugia_ver', {'id': row.id}) }}"
+               data-controller="apple-spring"
+               title="Gestionar Expediente Quirúrgico en Vivo">
+                <i class="bi bi-heart-pulse-fill" aria-hidden="true"></i>
+                <span>Gestionar</span>
+            </a>
+        {% else %}
+            <a class="btn btn-outline-primary btn-sm rounded-pill px-3 d-inline-flex align-items-center gap-1 fw-semibold"
+               href="{{ path('app_cirugia_show', {'id': row.id}) }}"
+               data-controller="apple-spring"
+               title="Ver Detalles del Expediente">
+                <i class="bi bi-eye-fill" aria-hidden="true"></i>
+                <span>Detalles</span>
+            </a>
+        {% endif %}
+        <a class="btn btn-outline-secondary btn-sm rounded-pill px-2 d-inline-flex align-items-center gap-1"
+           href="{{ path('app_cirugia_pdf', {'id': row.id}) }}"
+           target="_blank"
+           rel="noopener"
+           data-controller="apple-spring"
+           title="Descargar Expediente PDF">
+            <i class="bi bi-file-earmark-pdf-fill" aria-hidden="true"></i>
+            <span>PDF</span>
+        </a>
+    </div>
 {% else %}
     {{ value }}
 {% endif %}

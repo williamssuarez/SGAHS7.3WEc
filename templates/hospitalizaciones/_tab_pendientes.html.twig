@@ -1,0 +1,66 @@
+<div class="table-responsive" tabindex="0" role="region" aria-label="Pacientes en espera de cama de hospitalización">
+    <table class="table table-hover align-middle dtHere w-100" id="pendientesHospitalizacionTable" data-order='[[ 0, "asc" ]]'>
+        <thead>
+        <tr>
+            <th>Tiempo de Espera</th>
+            <th>Paciente</th>
+            <th>Origen</th>
+            <th>Servicio Solicitado</th>
+            <th>Diagnóstico</th>
+            <th class="text-end">Acción</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for hospitalizacion in pendientes %}
+            <tr>
+                <td data-order="{{ hospitalizacion.fechaIngreso|date('U') }}">
+                    <span class="badge rounded-pill text-bg-danger bg-opacity-75 apple-tabular-nums">
+                        <i class="bi bi-clock-history me-1" aria-hidden="true"></i>{{ hospitalizacion.fechaIngreso|time_ago }}
+                    </span><br>
+                    <small class="text-muted apple-tabular-nums">{{ hospitalizacion.fechaIngreso|date('d/m/Y h:i A') }}</small>
+                </td>
+                <td>
+                    <strong>{{ hospitalizacion.paciente.nombre }} {{ hospitalizacion.paciente.apellido }}</strong><br>
+                    <small class="text-muted apple-tabular-nums">{{ hospitalizacion.paciente.tipoDocumento }}-{{ hospitalizacion.paciente.cedula|number_format(0, ',', '.') }}</small>
+                </td>
+                <td>
+                    {% if hospitalizacion.emergencia %}
+                        <span class="badge rounded-pill text-bg-danger">
+                            <i class="bi bi-ambulance me-1" aria-hidden="true"></i>Emergencia
+                        </span>
+                    {% else %}
+                        <span class="badge rounded-pill text-bg-secondary">
+                            <i class="bi bi-hospital me-1" aria-hidden="true"></i>Consulta
+                        </span>
+                    {% endif %}
+                </td>
+                <td>
+                    <span class="badge rounded-pill text-bg-info bg-opacity-25 text-body fw-semibold">
+                        {% if hospitalizacion.emergencia and hospitalizacion.emergencia.altaMedica and hospitalizacion.emergencia.altaMedica.areaHospitalizacion %}
+                            {{ hospitalizacion.emergencia.altaMedica.areaHospitalizacion.nombre }}
+                        {% else %}
+                            {{ hospitalizacion.diagnosticoIngreso|replace({'Servicio Solicitado: ': ''})|default('Por clasificar') }}
+                        {% endif %}
+                    </span>
+                </td>
+                <td>
+                    <div class="text-truncate" style="max-width: 240px;" title="{{ hospitalizacion.diagnosticoIngreso }}">
+                        {{ hospitalizacion.diagnosticoIngreso }}
+                    </div>
+                </td>
+                <td class="text-end">
+                    <button type="button"
+                            class="btn btn-primary apple-btn-primary btn-sm rounded-pill px-3 d-inline-flex align-items-center gap-1 fw-semibold"
+                            data-controller="assign-bed apple-spring"
+                            data-assign-bed-url-value="{{ path('app_hospitalizacion_assign_bed', {id: hospitalizacion.id}) }}"
+                            data-assign-bed-reload-value="true"
+                            data-action="click->assign-bed#openModal">
+                        <i class="bi bi-door-open-fill" aria-hidden="true"></i>
+                        <span>Asignar Cama</span>
+                    </button>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>

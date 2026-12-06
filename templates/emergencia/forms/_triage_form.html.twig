@@ -1,173 +1,200 @@
 {{ form_start(form, {
     'attr': {
+        'novalidate': 'novalidate',
         'data-controller': 'submit-once triage-routing cascading-doctor',
-        'data-action': 'submit->submit-once#disable'
+        'data-action': 'submit->triage-routing#validateBeforeSubmit submit->submit-once#disable'
     }
 }) }}
-{{ include('base/_form_error_messages.html.twig') }}
-<div class="card-body">
-    <h5>Información de Signos Vitales:</h5>
-    <div class="row">
-        <div class="col-md-6">
-            <div class="mb-3">
-                {{form_label( form.temperatura ) }}
-                <div class="input-group">
-                    <span class="input-group-text" id="inputGroupPrepend">
-                        <i class="fa-solid fa-thermometer"></i>
-                    </span>
-                    {{form_widget( form.temperatura ) }}
-                    <span class="input-group-text" id="inputGroupPrepend">
-                        <strong>°C</strong>
-                    </span>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="mb-3">
-                {{form_label( form.paSistolica ) }}
-                <div class="input-group">
-                    {{form_widget( form.paSistolica ) }}
-                    <span class="input-group-text" id="inputGroupPrepend">
-                        <strong>mm Hg.</strong>
-                    </span>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="mb-3">
-                {{form_label( form.paDiastolica ) }}
-                <div class="input-group">
-                    {{form_widget( form.paDiastolica ) }}
-                    <span class="input-group-text" id="inputGroupPrepend">
-                        <strong>mm Hg.</strong>
-                    </span>
-                </div>
-            </div>
+{{ include('base/_form_error_messages.html.twig', ignore_missing = true) }}
+
+<div class="apple-detail-surface mb-4">
+    <div class="apple-detail-surface__header">
+        <div class="apple-detail-surface__title">
+            <i class="bi bi-activity text-danger" aria-hidden="true"></i>
+            <span>Signos Vitales Iniciales</span>
         </div>
     </div>
 
-    <div class="row">
-        <div class="col-md-4">
-            <div class="mb-3">
-                {{form_label( form.frecuenciaCardiaca ) }}
-                <div class="input-group">
-                    <span class="input-group-text" id="inputGroupPrepend">
-                        <i class="bi bi-heart-pulse-fill"></i>
-                    </span>
-                    {{form_widget( form.frecuenciaCardiaca ) }}
-                    <span class="input-group-text" id="inputGroupPrepend">
-                        <strong>lpm.</strong>
-                    </span>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-4">
-            <div class="mb-3">
-                {{form_label( form.frecuenciaRespiratoria ) }}
-                <div class="input-group">
-                    <span class="input-group-text" id="inputGroupPrepend">
-                        <i class="bi bi-lungs-fill"></i>
-                    </span>
-                    {{form_widget( form.frecuenciaRespiratoria ) }}
-                    <span class="input-group-text" id="inputGroupPrepend">
-                        <strong>rpm.</strong>
-                    </span>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-4">
-            <div class="mb-3">
-                {{form_label( form.spo2 ) }}
-                <div class="input-group">
-                    <span class="input-group-text" id="inputGroupPrepend">
-                        <i class="bi bi-lungs-fill"></i>
-                    </span>
-                    {{form_widget( form.spo2 ) }}
-                    <span class="input-group-text" id="inputGroupPrepend">
-                        <strong>%</strong>
-                    </span>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <br>
-
-    <h5>Detalles de Emergencia:</h5>
-    <div class="row">
-
+    <div class="row g-3">
         <div class="col-md-6">
-            <div class="mb-3">
-                {{form_label( form.escalaGlasgow ) }}
+            <div class="apple-form-group mb-0">
+                {{ form_label(form.temperatura, null, {'label_attr': {'class': 'form-label fw-semibold'}}) }}
                 <div class="input-group">
-                    {{form_widget( form.escalaGlasgow ) }}
+                    {{ form_widget(form.temperatura) }}
+                    <span class="input-group-text">°C</span>
                 </div>
+                {% if not form.temperatura.vars.valid %}
+                    <div class="apple-field-error">{{ form_errors(form.temperatura) }}</div>
+                {% endif %}
             </div>
         </div>
 
-        <div class="col-md-6">
-            <div class="mb-3">
-                {{form_label( form.nivelPrioridad ) }}
+        <div class="col-6 col-md-3">
+            <div class="apple-form-group mb-0">
+                {{ form_label(form.paSistolica, null, {'label_attr': {'class': 'form-label fw-semibold'}}) }}
                 <div class="input-group">
-                    {# Add the target and action to the select field #}
-                    {{ form_widget(form.nivelPrioridad, {
-                        'attr': {
-                            'data-triage-routing-target': 'priority',
-                            'data-action': 'change->triage-routing#toggleSections'
-                        }
-                    }) }}
+                    {{ form_widget(form.paSistolica) }}
+                    <span class="input-group-text">mmHg</span>
                 </div>
+                {% if not form.paSistolica.vars.valid %}
+                    <div class="apple-field-error">{{ form_errors(form.paSistolica) }}</div>
+                {% endif %}
             </div>
         </div>
 
-        {# THE NEW DYNAMIC ROUTING SECTION #}
-        <div class="col-md-12 mt-4 d-none p-3 alert alert-warning border rounded text-start" data-triage-routing-target="consultationSection">
-            <h6 class="fw-bold"><i class="bi bi-info-circle"></i> Triaje de Baja Prioridad</h6>
-            <div class="form-check form-switch fs-5 mb-3">
-                {{ form_widget(form.sendConsultation) }}
-                {{ form_label(form.sendConsultation) }}
-            </div>
-
-            <div class="row d-none" data-triage-routing-target="specialtySection">
-                <div class="col-md-6">
-                    {{ form_label(form.specialty) }}
-                    {{ form_widget(form.specialty) }}
+        <div class="col-6 col-md-3">
+            <div class="apple-form-group mb-0">
+                {{ form_label(form.paDiastolica, null, {'label_attr': {'class': 'form-label fw-semibold'}}) }}
+                <div class="input-group">
+                    {{ form_widget(form.paDiastolica) }}
+                    <span class="input-group-text">mmHg</span>
                 </div>
-                <div class="col-md-6">
-                    {{ form_label(form.doctor) }}
-                    {{ form_widget(form.doctor) }}
-                </div>
+                {% if not form.paDiastolica.vars.valid %}
+                    <div class="apple-field-error">{{ form_errors(form.paDiastolica) }}</div>
+                {% endif %}
             </div>
         </div>
 
-        <div class="col-md-12">
-            <div class="mb-3">
-                {{form_label( form.motivoIngreso ) }}
+        <div class="col-md-4">
+            <div class="apple-form-group mb-0">
+                {{ form_label(form.frecuenciaCardiaca, null, {'label_attr': {'class': 'form-label fw-semibold'}}) }}
                 <div class="input-group">
-                    {{form_widget( form.motivoIngreso ) }}
+                    {{ form_widget(form.frecuenciaCardiaca) }}
+                    <span class="input-group-text">lpm</span>
                 </div>
+                {% if not form.frecuenciaCardiaca.vars.valid %}
+                    <div class="apple-field-error">{{ form_errors(form.frecuenciaCardiaca) }}</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="apple-form-group mb-0">
+                {{ form_label(form.frecuenciaRespiratoria, null, {'label_attr': {'class': 'form-label fw-semibold'}}) }}
+                <div class="input-group">
+                    {{ form_widget(form.frecuenciaRespiratoria) }}
+                    <span class="input-group-text">rpm</span>
+                </div>
+                {% if not form.frecuenciaRespiratoria.vars.valid %}
+                    <div class="apple-field-error">{{ form_errors(form.frecuenciaRespiratoria) }}</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="apple-form-group mb-0">
+                {{ form_label(form.spo2, null, {'label_attr': {'class': 'form-label fw-semibold'}}) }}
+                <div class="input-group">
+                    {{ form_widget(form.spo2) }}
+                    <span class="input-group-text">%</span>
+                </div>
+                {% if not form.spo2.vars.valid %}
+                    <div class="apple-field-error">{{ form_errors(form.spo2) }}</div>
+                {% endif %}
             </div>
         </div>
     </div>
 </div>
 
-<div class="card-footer">
-    <div class="row">
-        <div class="col-md-12">
-            <div class="d-flex justify-content-between">
-                <a class="btn btn-primary" href="{{ path('app_emergencia_index') }}">
-                    <i class="bi bi-arrow-left"></i> Volver
-                </a>
+<div class="apple-detail-surface mb-3">
+    <div class="apple-detail-surface__header">
+        <div class="apple-detail-surface__title">
+            <i class="bi bi-clipboard2-check text-primary" aria-hidden="true"></i>
+            <span>Clasificación y Motivo de Ingreso</span>
+        </div>
+    </div>
 
-                <div class="d-flex">
-                    <button type="submit" class="btn btn-success" data-submit-once-target="submitButton">
-                        {{ button_label|default('Guardar') }}
-                    </button>
+    <div class="row g-3">
+        <div class="col-md-6">
+            {{ form_label(form.escalaGlasgow, null, {'label_attr': {'class': 'form-label fw-semibold'}}) }}
+            {{ form_widget(form.escalaGlasgow) }}
+            {% if not form.escalaGlasgow.vars.valid %}
+                <div class="apple-field-error">{{ form_errors(form.escalaGlasgow) }}</div>
+            {% endif %}
+        </div>
+
+        <div class="col-md-6">
+            {{ form_label(form.nivelPrioridad, null, {'label_attr': {'class': 'form-label fw-semibold'}}) }}
+            {{ form_widget(form.nivelPrioridad, {
+                'attr': {
+                    'class': 'form-select noSrchSelect w-100',
+                    'data-width': '100%',
+                    'data-triage-routing-target': 'priority',
+                    'data-action': 'change->triage-routing#toggleSections'
+                }
+            }) }}
+            {% if not form.nivelPrioridad.vars.valid %}
+                <div class="apple-field-error">{{ form_errors(form.nivelPrioridad) }}</div>
+            {% endif %}
+        </div>
+
+        {# Sección dinámica para triaje de baja prioridad #}
+        <div class="col-12 d-none apple-triage-routing-box" data-triage-routing-target="consultationSection">
+            <div class="d-flex align-items-center gap-2 mb-2 fw-semibold">
+                <i class="bi bi-info-circle-fill text-warning" aria-hidden="true"></i>
+                <span>Triaje de Baja Prioridad</span>
+            </div>
+
+            <div class="form-check form-switch mb-3">
+                {{ form_widget(form.sendConsultation) }}
+                {{ form_label(form.sendConsultation) }}
+            </div>
+
+            <div class="row g-3 d-none" data-triage-routing-target="specialtySection">
+                <div class="col-md-6">
+                    {{ form_label(form.specialty, null, {'label_attr': {'class': 'form-label fw-semibold'}}) }}
+                    {{ form_widget(form.specialty, {
+                        'attr': {
+                            'class': 'form-select srchSelect w-100',
+                            'data-width': '100%',
+                            'data-triage-routing-target': 'specialty'
+                        }
+                    }) }}
+                    <div class="apple-field-error d-none" aria-live="polite" data-triage-routing-target="specialtyError"></div>
+                </div>
+                <div class="col-md-6">
+                    {{ form_label(form.doctor, null, {'label_attr': {'class': 'form-label fw-semibold'}}) }}
+                    {{ form_widget(form.doctor, {
+                        'attr': {
+                            'class': 'form-select srchSelect w-100',
+                            'data-width': '100%',
+                            'data-triage-routing-target': 'doctor'
+                        }
+                    }) }}
+                    <div class="apple-field-error d-none" aria-live="polite" data-triage-routing-target="doctorError"></div>
                 </div>
             </div>
         </div>
+
+        <div class="col-12">
+            {{ form_label(form.motivoIngreso, null, {'label_attr': {'class': 'form-label fw-semibold'}}) }}
+            {{ form_widget(form.motivoIngreso, {
+                'attr': {
+                    'rows': 3,
+                    'style': 'resize: vertical;'
+                }
+            }) }}
+            {% if not form.motivoIngreso.vars.valid %}
+                <div class="apple-field-error">{{ form_errors(form.motivoIngreso) }}</div>
+            {% endif %}
+        </div>
     </div>
+</div>
+
+<div class="d-flex flex-column-reverse flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-2 pt-3 mt-3 border-top border-secondary-subtle">
+    <a class="btn btn-secondary apple-btn-secondary rounded-pill px-3 py-2 d-inline-flex align-items-center justify-content-center gap-2"
+       href="{{ path('app_emergencia_index') }}"
+       data-controller="apple-spring">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i>
+        <span>Volver</span>
+    </a>
+
+    <button type="submit"
+            class="btn btn-primary apple-btn-primary rounded-pill px-4 py-2 d-inline-flex align-items-center justify-content-center gap-2 fw-semibold"
+            data-submit-once-target="submitButton"
+            data-controller="apple-spring">
+        <i class="bi bi-check2-circle" aria-hidden="true"></i>
+        <span>{{ button_label|default('Guardar Triaje') }}</span>
+    </button>
 </div>
 {{ form_end(form) }}

@@ -1,64 +1,113 @@
-<div class="card shadow-sm border-top border-success border-4" data-controller="margin-calculator">
-    <div class="card-body bg-light p-4">
-        {{ form_start(form, {
-            'attr': {
-                'data-controller': 'submit-once',
-                'data-action': 'submit->submit-once#disable'
-            }
-        }) }}
-        {{ include('base/_form_error_messages.html.twig') }}
+<div data-controller="margin-calculator">
+    {{ form_start(form, {
+        'attr': {
+            'data-controller': 'submit-once',
+            'data-action': 'submit->submit-once#disable'
+        }
+    }) }}
+    {{ include('base/_form_error_messages.html.twig', ignore_missing = true) }}
 
-        <div class="row g-4">
-            {# Left Column: Logistics #}
-            <div class="col-md-6 border-end">
-                <h5 class="text-success border-bottom pb-2 mb-3"><i class="bi bi-box"></i> Datos del Producto</h5>
-
-                <div class="mb-3">
-                    {{ form_row(form.articulo) }}
-                </div>
-                <div class="row">
-                    <div class="col-md-6 mb-3">
-                        {{ form_row(form.lote) }}
-                    </div>
-                    <div class="col-md-6 mb-3">
-                        {{ form_row(form.fechaCaducidad) }}
+    <div class="row g-4">
+        <div class="col-12 col-md-6">
+            <div class="apple-detail-surface h-100 mb-0">
+                <div class="apple-detail-surface__header">
+                    <div class="apple-detail-surface__title">
+                        <i class="bi bi-box-seam text-success" aria-hidden="true"></i>
+                        <span>Datos del Producto</span>
                     </div>
                 </div>
-                <div class="mb-3">
-                    {{ form_row(form.cantidadActual) }}
-                </div>
-            </div>
-
-            {# Right Column: Financials #}
-            <div class="col-md-6">
-                <h5 class="text-primary border-bottom pb-2 mb-3"><i class="bi bi-currency-dollar"></i> Costos y Facturación</h5>
 
                 <div class="mb-3">
-                    {{ form_row(form.precioCompra) }}
-                </div>
-                <div class="mb-3">
-                    {{ form_row(form.precioVenta) }}
-                </div>
-
-                {# The dynamic feedback box controlled by Stimulus #}
-                <div class="alert alert-light border shadow-sm mt-4 text-center fs-5">
-                        <span data-margin-calculator-target="feedback">
-                            Calculando margen...
-                        </span>
+                    {{ form_label(form.articulo) }}
+                    {{ form_widget(form.articulo) }}
+                    {% if not form.articulo.vars.valid %}
+                        <div class="apple-field-error">{{ form_errors(form.articulo) }}</div>
+                    {% endif %}
                 </div>
 
-                <div class="text-end mt-5">
-                    {#<button type="submit" class="btn btn-success btn-lg shadow-sm w-100">
-                                <i class="bi bi-check-circle-fill"></i> Confirmar y Guardar Lote
-                            </button>#}
-
-                    <button type="submit" class="btn btn-success btn-lg shadow-sm w-100" data-submit-once-target="submitButton">
-                        {{ button_label|default('Confirmar y Guardar Lote') }}
-                    </button>
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        {{ form_label(form.lote) }}
+                        {{ form_widget(form.lote) }}
+                        {% if not form.lote.vars.valid %}
+                            <div class="apple-field-error">{{ form_errors(form.lote) }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-sm-6">
+                        {{ form_label(form.fechaCaducidad) }}
+                        {{ form_widget(form.fechaCaducidad) }}
+                        {% if not form.fechaCaducidad.vars.valid %}
+                            <div class="apple-field-error">{{ form_errors(form.fechaCaducidad) }}</div>
+                        {% endif %}
+                    </div>
                 </div>
+
+                {% if form.cantidadActual is defined %}
+                    <div class="mb-0">
+                        {{ form_label(form.cantidadActual) }}
+                        {{ form_widget(form.cantidadActual) }}
+                        {% if not form.cantidadActual.vars.valid %}
+                            <div class="apple-field-error">{{ form_errors(form.cantidadActual) }}</div>
+                        {% endif %}
+                    </div>
+                {% else %}
+                    <p class="text-secondary small mb-0">
+                        <i class="bi bi-shield-lock me-1" aria-hidden="true"></i>
+                        La existencia física solo se modifica mediante el módulo de <strong>Ajuste Manual</strong> auditado.
+                    </p>
+                {% endif %}
             </div>
         </div>
 
-        {{ form_end(form) }}
+        <div class="col-12 col-md-6">
+            <div class="apple-detail-surface h-100 mb-0 d-flex flex-column">
+                <div class="apple-detail-surface__header">
+                    <div class="apple-detail-surface__title">
+                        <i class="bi bi-currency-dollar text-primary" aria-hidden="true"></i>
+                        <span>Costos y Facturación</span>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    {{ form_label(form.precioCompra) }}
+                    {{ form_widget(form.precioCompra) }}
+                    {% if not form.precioCompra.vars.valid %}
+                        <div class="apple-field-error">{{ form_errors(form.precioCompra) }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="mb-3">
+                    {{ form_label(form.precioVenta) }}
+                    {{ form_widget(form.precioVenta) }}
+                    {% if not form.precioVenta.vars.valid %}
+                        <div class="apple-field-error">{{ form_errors(form.precioVenta) }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="apple-metric-tile mt-auto justify-content-center text-center py-3">
+                    <span data-margin-calculator-target="feedback" class="fs-6 fw-semibold">
+                        Calculando margen...
+                    </span>
+                </div>
+            </div>
+        </div>
     </div>
+
+    <div class="d-flex flex-column-reverse flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-2 pt-3 mt-4 border-top border-secondary-subtle">
+        <a class="btn btn-secondary apple-btn-secondary rounded-pill px-3 py-2 d-inline-flex align-items-center justify-content-center gap-2"
+           href="{{ path('app_inventario_lote_index') }}"
+           data-controller="apple-spring">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i>
+            <span>Cancelar</span>
+        </a>
+
+        <button type="submit"
+                class="btn btn-primary apple-btn-primary rounded-pill px-4 py-2 d-inline-flex align-items-center justify-content-center gap-2 fw-semibold"
+                data-submit-once-target="submitButton"
+                data-controller="apple-spring">
+            <i class="bi bi-check2-circle" aria-hidden="true"></i>
+            <span>{{ button_label|default('Confirmar y Guardar Lote') }}</span>
+        </button>
+    </div>
+    {{ form_end(form) }}
 </div>

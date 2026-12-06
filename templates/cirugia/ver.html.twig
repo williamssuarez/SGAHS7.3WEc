@@ -1,456 +1,455 @@
+{# templates/cirugia/ver.html.twig #}
 {% extends 'base.html.twig' %}
 
-{% block title %}Detalles de Cirugía - {{ cirugia.paciente.nombre|first|upper }}. {{ cirugia.paciente.apellido }}{% endblock %}
+{% set pacNombre = cirugia.paciente.nombre ~ ' ' ~ cirugia.paciente.apellido %}
+{% set stateVal = cirugia.estado.value %}
+{% set badgeConfig = cirugia.cirugiaEstadosBadgeConfig %}
+{% set consumosCount = cirugia.consumoQuirurgicos|length %}
+
+{% block title %}Expediente Quirúrgico · {{ cirugia.paciente.nombre|first|upper }}. {{ cirugia.paciente.apellido }}{% endblock %}
+
+{% block titlewrap %}
+    Expediente Quirúrgico
+{% endblock %}
+
+{% block breadcrumb %}
+    <li class="breadcrumb-item"><a href="{{ path('app_dashboard') }}">Inicio</a></li>
+    <li class="breadcrumb-item"><a href="{{ path('app_cirugia_agenda') }}">Agenda</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Expediente #{{ cirugia.id }}</li>
+{% endblock %}
 
 {% block body %}
+<div class="apple-portal-container"
+     data-controller="cirugia-ver-live"
+     data-cirugia-ver-live-mercure-url-value="{{ mercure('cirugia/' ~ cirugia.id)|escape('html_attr') }}"
+     data-cirugia-ver-live-protocolo-partial-url-value="{{ path('app_cirugia_ver', {'id': cirugia.id, 'partial': 'protocolo'}) }}"
+     data-cirugia-ver-live-current-state-value="{{ stateVal }}">
+
     {% for label, messages in app.flashes %}
+        {% set alertVariant = label == 'error' or label == 'danger' ? 'danger' : (label == 'warning' ? 'warning' : (label == 'info' ? 'info' : 'success')) %}
+        {% set alertIcon = alertVariant == 'success' ? 'bi-check-circle-fill' : (alertVariant == 'danger' ? 'bi-exclamation-octagon-fill' : (alertVariant == 'warning' ? 'bi-exclamation-triangle-fill' : 'bi-info-circle-fill')) %}
         {% for message in messages %}
-            <div class="alert alert-{{ label }} alert-dismissible fade show" role="alert">
-                <i class="bi bi-info-circle-fill me-2"></i> {{ message }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <div class="apple-alert apple-alert-{{ alertVariant }} alert-dismissible fade show mb-4" role="alert">
+                <i class="bi {{ alertIcon }}" aria-hidden="true"></i>
+                <div class="flex-grow-1">{{ message }}</div>
+                <button type="button" class="btn-close apple-alert-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
             </div>
         {% endfor %}
     {% endfor %}
-    <div class="container-fluid px-4">
 
-        {# --- HEADER & ACTIONS --- #}
-        <div class="d-flex justify-content-between align-items-center mb-4 mt-3">
+    {# Banner remoto cuando otro usuario finaliza/cierra la cirugía #}
+    <div class="apple-alert apple-alert-success d-none mb-4"
+         role="status"
+         data-cirugia-ver-live-target="closedBanner">
+        <i class="bi bi-check-circle-fill fs-4 flex-shrink-0" aria-hidden="true"></i>
+        <div class="flex-grow-1 d-flex flex-wrap align-items-center justify-content-between gap-2">
             <div>
-                <h2 class="text-dark fw-bold mb-0">
-                    <i class="bi bi-file-medical"></i> Expediente Quirúrgico
-                </h2>
-                <p class="text-muted mb-0">
-                    Paciente: <strong>{{ cirugia.paciente.nombre }} {{ cirugia.paciente.apellido }}</strong>
-                    (CI: {{ cirugia.paciente.cedula }})
-                </p>
+                <h5 class="fw-bold mb-1">Cirugía Finalizada</h5>
+                <p class="mb-0 small">El estado de este procedimiento fue cerrado en tiempo real.</p>
             </div>
-            <div class="d-flex gap-2" data-controller="surgery-state"
-                 data-surgery-state-id-value="{{ cirugia.id }}">
-                <a href="{{ path('app_cirugia_agenda') }}" class="btn btn-outline-secondary shadow-sm">
-                    <i class="bi bi-arrow-left"></i> Volver
-                </a>
-                {% if cirugia.estado.value == 'programada' %}
-                    <button class="btn btn-info btn-sm fw-bold text-white" data-action="click->surgery-state#advance" data-next-state="en_sala">
-                        <i class="bi bi-door-open-fill"></i> Marcar Entrada a Sala
-                    </button>
-                {% elseif cirugia.estado.value == 'en_sala' %}
-                    <button class="btn btn-warning btn-sm fw-bold" data-action="click->surgery-state#advance" data-next-state="pre_op">
-                        <i class="bi bi-play-circle"></i> Iniciar Anestesia (Pre-Op)
-                    </button>
-                {% elseif cirugia.estado.value == 'pre_op' %}
-                    <button class="btn btn-danger btn-sm fw-bold" data-action="click->surgery-state#advance" data-next-state="trans_op">
-                        <i class="bi bi-scissors"></i> Iniciar Cirugía (Corte)
-                    </button>
-                {% elseif cirugia.estado.value == 'trans_op' %}
-                    <button class="btn btn-primary btn-sm fw-bold" data-action="click->surgery-state#advance" data-next-state="post_op">
-                        <i class="bi bi-bandaid"></i> Fin de Cirugía (Cierre)
-                    </button>
-                {% elseif cirugia.estado.value == 'post_op' %}
-                    <button class="btn btn-success btn-sm fw-bold" data-action="click->surgery-state#advance" data-next-state="finalizada">
-                        <i class="bi bi-check-circle"></i> Trasladar / Finalizar
-                    </button>
-                {% endif %}
-                {# Only show Edit if the surgery hasn't started #}
-                {% if cirugia.estado.value in ['programada', 'en_sala', 'pre_op'] %}
-                    <a href="{{ path('app_cirugia_editar', {'id': cirugia.id}) }}" class="btn btn-primary shadow-sm">
-                        <i class="bi bi-pencil-square"></i> Editar Logística
-                    </a>
-                    <form action="{{ path('app_cirugia_cancelar', {'id': cirugia.id}) }}"
-                          method="POST"
-                          data-controller="cancel-appointment"
-                          data-action="submit->cancel-appointment#confirm"
-                          data-cancel-appointment-patient-name-value="{{ cirugia.paciente.nombre }} {{ cirugia.paciente.apellido }}"
-                          class="d-inline">
+            <a href="{{ path('app_cirugia_show', {'id': cirugia.id}) }}"
+               class="btn btn-sm btn-success rounded-pill px-3 fw-semibold"
+               data-cirugia-ver-live-target="closedBannerLink"
+               data-controller="apple-spring">
+                <i class="bi bi-clipboard-heart me-1" aria-hidden="true"></i>
+                <span>Ver Expediente Histórico</span>
+            </a>
+        </div>
+    </div>
 
-                        <button type="submit" class="btn btn-danger">
-                            <i class="bi bi-person-x-fill"></i> Cancelar Cirugia
-                        </button>
-                    </form>
-                {% endif %}
-                {#<button class="btn btn-outline-dark shadow-sm" onclick="window.print()">
-                    <i class="bi bi-printer"></i> Imprimir
-                </button>#}
+    {% if stateVal == 'cancelada' %}
+        <div class="apple-alert apple-alert-danger mb-4" role="alert">
+            <i class="bi bi-exclamation-triangle-fill fs-4 flex-shrink-0" aria-hidden="true"></i>
+            <div class="flex-grow-1">
+                <h5 class="fw-bold mb-1">Cirugía Cancelada</h5>
+                <p class="mb-0 small"><strong>Motivo:</strong> {{ cirugia.motivoCancelacion|default('No especificado') }}</p>
+            </div>
+        </div>
+    {% endif %}
+
+    {# 1. Cabecera Clínica Apple + Control de Flujo en Vivo #}
+    <div class="apple-card apple-table-card p-3 p-md-4 mb-4">
+        <div class="d-flex flex-column flex-lg-row justify-content-between align-items-start align-items-lg-center gap-3 pb-3 mb-3 border-bottom border-secondary-subtle">
+            <div class="d-flex align-items-center gap-3 min-width-0">
+                <div class="apple-header-icon-badge" aria-hidden="true">
+                    <i class="bi bi-file-earmark-medical-fill"></i>
+                </div>
+                <div class="min-width-0">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                        <h2 class="apple-patient-name h4 m-0 text-break">{{ pacNombre }}</h2>
+                        <span class="apple-role-pill {{ badgeConfig.class }}"
+                              data-cirugia-ver-live-target="headerBadge">{{ badgeConfig.label }}</span>
+                        <span class="apple-live-pill" data-cirugia-ver-live-target="livePill">
+                            <span class="apple-live-dot" aria-hidden="true"></span>
+                            <span>En Vivo</span>
+                        </span>
+                        <a class="btn btn-sm btn-outline-primary rounded-pill px-3 d-inline-flex align-items-center gap-1"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           href="{{ path('app_paciente_show', { 'id': cirugia.paciente.id }) }}"
+                           data-controller="apple-spring">
+                            <i class="fa-solid fa-address-book" aria-hidden="true"></i>
+                            <span>Perfil</span>
+                        </a>
+                    </div>
+
+                    <div class="apple-chip-group mt-1">
+                        <span class="apple-chip chip-primary apple-tabular-nums">
+                            <i class="bi bi-person-vcard" aria-hidden="true"></i>
+                            CI: {{ cirugia.paciente.cedula|default('N/A') }}
+                        </span>
+                        <span class="apple-chip apple-tabular-nums">
+                            <i class="bi bi-calendar-event" aria-hidden="true"></i>
+                            {{ cirugia.fechaHoraProgramada|date('d/m/Y · H:i', false) }}
+                        </span>
+                        <span class="apple-chip">
+                            <i class="bi bi-door-open" aria-hidden="true"></i>
+                            {{ cirugia.quirofano ? cirugia.quirofano.nombre : 'Sala por asignar' }}
+                        </span>
+                        {% if cirugia.lateralidad %}
+                            <span class="apple-chip">
+                                <i class="bi bi-arrows" aria-hidden="true"></i>
+                                {{ cirugia.lateralidad }}
+                            </span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div data-cirugia-ver-live-target="headerControls">
+                {{ include('cirugia/_ver_header_controls.html.twig') }}
             </div>
         </div>
 
-        {# --- CANCELLATION ALERT --- #}
-        {% if cirugia.estado.value == 'cancelada' %}
-            <div class="alert alert-danger shadow-sm border-start border-danger border-4">
-                <h5 class="alert-heading fw-bold"><i class="bi bi-exclamation-triangle-fill"></i> Cirugía Cancelada</h5>
-                <hr>
-                <p class="mb-0"><strong>Motivo:</strong> {{ cirugia.motivoCancelacion|default('No especificado') }}</p>
-            </div>
-        {% endif %}
+        <div data-cirugia-ver-live-target="stepper">
+            {{ include('cirugia/_ver_stepper.html.twig') }}
+        </div>
 
-        {# --- MAIN TABS --- #}
-        <div class="card shadow-sm border-top border-primary border-4 mb-4">
-            <div class="card-header bg-white p-0 border-bottom-0">
-                <ul class="nav nav-tabs nav-justified" id="surgeryTabs" role="tablist">
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link active py-3 fw-bold" id="resumen-tab" data-bs-toggle="tab" data-bs-target="#resumen" type="button" role="tab">
-                            <i class="bi bi-clipboard-data"></i> Resumen y Tiempos
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link py-3 fw-bold text-success" id="consumos-tab" data-bs-toggle="tab" data-bs-target="#consumos" type="button" role="tab">
-                            <i class="bi bi-box-seam"></i> Consumos (Kardex)
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link py-3 fw-bold text-dark" id="protocolo-tab" data-bs-toggle="tab" data-bs-target="#protocolo" type="button" role="tab">
-                            <i class="bi bi-journal-check"></i> Protocolo Quirúrgico
-                        </button>
-                    </li>
-                </ul>
+        {# 4 KPIs Operativos #}
+        <div class="apple-citas-kpis mb-3" aria-label="Resumen operativo de la cirugía">
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--blue" aria-hidden="true">
+                    <i class="bi bi-activity"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Fase Actual</span>
+                    <div class="apple-metric-tile__value">
+                        <span data-cirugia-ver-live-target="phaseKpi">{{ badgeConfig.label }}</span>
+                    </div>
+                </div>
             </div>
 
-            <div class="card-body p-4 bg-light">
-                <div class="tab-content" id="surgeryTabsContent">
-
-                    {# --- TAB 1: RESUMEN Y TIEMPOS --- #}
-                    <div class="tab-pane fade show active" id="resumen" role="tabpanel">
-                        <div class="row g-4">
-
-                            {# Left Column: Clinical & Logistics #}
-                            <div class="col-lg-8">
-                                <div class="card shadow-sm h-100">
-                                    <div class="card-header bg-white fw-bold text-primary">
-                                        <i class="bi bi-info-circle"></i> Datos del Procedimiento
-                                    </div>
-                                    <div class="card-body">
-                                        <table class="table table-borderless mb-0">
-                                            <tbody>
-                                            <tr>
-                                                <th style="width: 30%" class="text-muted">Procedimiento:</th>
-                                                <td class="fw-bold fs-5">{{ cirugia.procedimientoPropuesto }}</td>
-                                            </tr>
-                                            <tr>
-                                                <th class="text-muted">Diagnóstico Pre-Op:</th>
-                                                <td>{{ cirugia.diagnosticoPreoperatorio }}</td>
-                                            </tr>
-                                            <tr>
-                                                <th class="text-muted">Lateralidad:</th>
-                                                <td>
-                                                    <span class="badge bg-secondary">{{ cirugia.lateralidad|default('N/A') }}</span>
-                                                </td>
-                                            </tr>
-                                            <tr>
-                                                <td colspan="2"><hr class="text-muted"></td>
-                                            </tr>
-                                            <tr>
-                                                <th class="text-muted">Cirujano Principal:</th>
-                                                <td>Dr(a). {{ cirugia.cirujanoPrincipal.nombre }}</td>
-                                            </tr>
-                                            <tr>
-                                                <th class="text-muted">Quirófano:</th>
-                                                <td>
-                                                    {% if cirugia.quirofano %}
-                                                        <strong>{{ cirugia.quirofano.nombre }}</strong>
-                                                    {% else %}
-                                                        <span class="text-warning fw-bold"><i class="bi bi-exclamation-circle"></i> Pendiente de asignación</span>
-                                                    {% endif %}
-                                                </td>
-                                            </tr>
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {# Right Column: Timestamps & State #}
-                            <div class="col-lg-4">
-                                <div class="card shadow-sm h-100">
-                                    <div class="card-header bg-white fw-bold text-info">
-                                        <i class="bi bi-clock-history"></i> Tiempos Quirúrgicos
-                                    </div>
-                                    <div class="card-body">
-
-                                        {# Current State Badge #}
-                                        <div class="text-center mb-4 pb-3 border-bottom">
-                                            <h6 class="text-muted mb-2">Estado Actual</h6>
-                                            <span class="badge bg-dark fs-5 p-2 w-100">{{ cirugia.estado.readableText|upper }}</span>
-                                        </div>
-
-                                        {# Timeline #}
-                                        <ul class="list-group list-group-flush">
-                                            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
-                                                <span><i class="bi bi-calendar-check text-primary"></i> Programada:</span>
-                                                <strong>{{ cirugia.fechaHoraProgramada|date('d/m/Y H:i A', false) }}</strong>
-                                            </li>
-                                            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
-                                                <span><i class="bi bi-door-open-fill text-info"></i> Entrada a Sala:</span>
-                                                <strong class="{{ cirugia.horaIngresoSala ? '' : 'text-muted' }}">
-                                                    {{ cirugia.horaIngresoSala ? cirugia.horaIngresoSala|date('H:i A') : '--:--' }}
-                                                </strong>
-                                            </li>
-                                            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
-                                                <span><i class="bi bi-play-circle text-warning"></i> Anestesia:</span>
-                                                <strong class="{{ cirugia.horaInicioAnestesia ? '' : 'text-muted' }}">
-                                                    {{ cirugia.horaInicioAnestesia ? cirugia.horaInicioAnestesia|date('H:i A') : '--:--' }}
-                                                </strong>
-                                            </li>
-                                            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
-                                                <span><i class="bi bi-scissors text-danger"></i> Incisión (Corte):</span>
-                                                <strong class="{{ cirugia.horaIncision ? '' : 'text-muted' }}">
-                                                    {{ cirugia.horaIncision ? cirugia.horaIncision|date('H:i A') : '--:--' }}
-                                                </strong>
-                                            </li>
-                                            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
-                                                <span><i class="bi bi-bandaid text-success"></i> Cierre:</span>
-                                                <strong class="{{ cirugia.horaCierre ? '' : 'text-muted' }}">
-                                                    {{ cirugia.horaCierre ? cirugia.horaCierre|date('H:i A') : '--:--' }}
-                                                </strong>
-                                            </li>
-                                            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
-                                                <span><i class="bi bi-box-arrow-right text-secondary"></i> Salida a URPA:</span>
-                                                <strong class="{{ cirugia.horaSalidaSala ? '' : 'text-muted' }}">
-                                                    {{ cirugia.horaSalidaSala ? cirugia.horaSalidaSala|date('H:i A') : '--:--' }}
-                                                </strong>
-                                            </li>
-                                        </ul>
-
-                                    </div>
-                                </div>
-                            </div>
-
-                        </div>
-                    </div>
-
-                    {# --- TAB 2: CONSUMOS (Placeholder for now) --- #}
-                    {# --- TAB 2: CONSUMOS (KARDEX) --- #}
-                    <div class="tab-pane fade" id="consumos" role="tabpanel">
-
-                        <div class="row g-4">
-                            {# LEFT COLUMN: The Input Form #}
-                            <div class="col-lg-4 border-end">
-                                <h5 class="fw-bold text-success mb-3"><i class="bi bi-plus-circle"></i> Registrar Insumo</h5>
-
-                                <div class="card bg-light border-0 shadow-sm" data-controller="hybrid-supply">
-                                    <div class="card-body">
-                                        {{ form_start(consumoForm, {
-                                                'attr': {'data-controller': 'submit-once medication-status', 'data-action': 'submit->submit-once#disable'},
-                                                'action': path('app_cirugia_registrar_consumo', {'id': cirugia.id})
-                                            })
-                                        }}
-
-                                        {# The Hybrid Toggle #}
-                                        <div class="mb-4 p-3 bg-white border rounded shadow-sm">
-                                            <div class="form-check form-switch m-0">
-                                                {{ form_widget(consumoForm.aportadoPorPaciente) }}
-                                                {{ form_label(consumoForm.aportadoPorPaciente) }}
-                                            </div>
-                                        </div>
-
-                                        {# The dynamic sections controlled by JS #}
-                                        <div data-hybrid-supply-target="hospitalSection" class="mb-3">
-                                            {{ form_row(consumoForm.articuloInventario) }}
-                                        </div>
-
-                                        <div data-hybrid-supply-target="patientSection" class="mb-3 d-none">
-                                            <div class="alert alert-warning small py-2 mb-2">
-                                                <i class="bi bi-info-circle"></i> Este artículo no se descontará del inventario ni se cobrará en la factura.
-                                            </div>
-                                            {{ form_row(consumoForm.descripcionArticuloExterno) }}
-                                        </div>
-
-                                        <div class="row mb-3">
-                                            <div class="col-6">
-                                                {{ form_row(consumoForm.cantidad) }}
-                                            </div>
-                                        </div>
-
-                                        <div class="mb-4">
-                                            {{ form_row(consumoForm.observaciones) }}
-                                        </div>
-
-                                        <div class="d-grid">
-                                            <button type="submit" class="btn btn-success fw-bold shadow-sm" data-submit-once-target="submitButton">
-                                                <i class="bi bi-save"></i> {{ button_label|default('Agregar al Kardex') }}
-                                            </button>
-                                        </div>
-
-                                        {{ form_end(consumoForm) }}
-                                    </div>
-                                </div>
-                            </div>
-
-                            {# RIGHT COLUMN: The Real-time Kardex Table #}
-                            <div class="col-lg-8">
-                                <h5 class="fw-bold text-dark mb-3"><i class="bi bi-list-check"></i> Kardex de Cirugía</h5>
-
-                                <div class="table-responsive bg-white rounded shadow-sm border">
-                                    <table class="table table-hover align-middle mb-0">
-                                        <thead class="table-light">
-                                        <tr>
-                                            <th>Hora</th>
-                                            <th>Insumo</th>
-                                            <th class="text-center">Cant.</th>
-                                            <th>Origen</th>
-                                            <th>Registrado por</th>
-                                        </tr>
-                                        </thead>
-                                        <tbody>
-                                        {% for consumo in cirugia.consumoQuirurgicos|sort((a, b) => b.created <=> a.created) %}
-                                            <tr>
-                                                <td class="text-muted small fw-bold">{{ consumo.created|date('H:i A') }}</td>
-
-                                                <td>
-                                                    {% if consumo.aportadoPorPaciente %}
-                                                        <span class="text-dark">{{ consumo.descripcionArticuloExterno }}</span>
-                                                    {% else %}
-                                                        <span class="text-primary fw-bold">{{ consumo.articuloInventario.nombre }}</span>
-                                                    {% endif %}
-                                                </td>
-
-                                                <td class="text-center fw-bold fs-5">{{ consumo.cantidad }}</td>
-
-                                                <td>
-                                                    {% if consumo.aportadoPorPaciente %}
-                                                        <span class="badge bg-warning text-dark"><i class="bi bi-person"></i> Paciente</span>
-                                                    {% else %}
-                                                        <span class="badge bg-success"><i class="bi bi-hospital"></i> Hospital</span>
-                                                    {% endif %}
-                                                </td>
-
-                                                <td class="small text-muted">
-                                                    {{ consumo.uidCreate|public_username }}
-                                                </td>
-                                            </tr>
-                                        {% else %}
-                                            <tr>
-                                                <td colspan="5" class="text-center py-5 text-muted">
-                                                    <i class="bi bi-box-seam display-4 d-block mb-3 opacity-50"></i>
-                                                    Aún no se han registrado insumos en esta cirugía.
-                                                </td>
-                                            </tr>
-                                        {% endfor %}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
-
-                    {# --- TAB 3: PROTOCOLO OPERATORIO --- #}
-                    <div class="tab-pane fade" id="protocolo" role="tabpanel">
-
-                        {% if cirugia.protocoloOperatorio %}
-                            {# --- STATE 2: THE LEGAL READ-ONLY DOCUMENT --- #}
-                            <div class="card border-0 shadow-sm bg-white">
-                                <div class="card-header bg-light border-bottom py-3 d-flex justify-content-between align-items-center">
-                                    <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-file-earmark-medical"></i> Protocolo Quirúrgico Oficial</h5>
-                                    {#<button class="btn btn-sm btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer"></i> Imprimir</button>#}
-                                </div>
-
-                                <div class="card-body p-5">
-                                    <div class="row mb-4">
-                                        <div class="col-md-6">
-                                            <p class="text-muted mb-1">Redactado y Firmado por:</p>
-                                            <h5 class="fw-bold">{{ cirugia.protocoloOperatorio.uidCreate|doctor_username }}</h5>
-                                        </div>
-                                        <div class="col-md-6 text-md-end">
-                                            <p class="text-muted mb-1">Fecha y Hora de Firma:</p>
-                                            <h5 class="fw-bold">{{ cirugia.protocoloOperatorio.created|date('d/m/Y H:i A') }}</h5>
-                                        </div>
-                                    </div>
-
-                                    <hr class="mb-4">
-
-                                    <div class="mb-4">
-                                        <h6 class="text-primary fw-bold text-uppercase">1. Hallazgos</h6>
-                                        <p class="fs-5">{{ cirugia.protocoloOperatorio.hallazgos|nl2br }}</p>
-                                    </div>
-
-                                    <div class="mb-4">
-                                        <h6 class="text-primary fw-bold text-uppercase">2. Técnica Quirúrgica</h6>
-                                        <p class="fs-5">{{ cirugia.protocoloOperatorio.tecnicaQuirurgica|nl2br }}</p>
-                                    </div>
-
-                                    <div class="row bg-light p-3 rounded">
-                                        <div class="col-md-4">
-                                            <strong class="d-block text-muted">Sangrado Estimado</strong>
-                                            <span class="fs-5">{{ cirugia.protocoloOperatorio.sangradoEstimado }} cc</span>
-                                        </div>
-                                        <div class="col-md-4">
-                                            <strong class="d-block text-muted">Complicaciones</strong>
-                                            <span class="fs-5">{{ cirugia.protocoloOperatorio.complicaciones|default('Ninguna reportada') }}</span>
-                                        </div>
-                                        <div class="col-md-4">
-                                            <strong class="d-block text-muted">Muestra a Patología</strong>
-                                            <span class="badge {{ cirugia.protocoloOperatorio.envioPatologia ? 'bg-success' : 'bg-secondary' }} fs-6">
-                            {{ cirugia.protocoloOperatorio.envioPatologia ? 'SÍ ENVIADA' : 'NO' }}
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon apple-tile-icon--green" aria-hidden="true">
+                    <i class="bi bi-box-seam-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Insumos Kardex</span>
+                    <div class="apple-metric-tile__value apple-tabular-nums">
+                        <span data-cirugia-ver-live-target="kardexCount">{{ consumosCount }}</span>
+                        <span class="apple-metric-tile__unit" data-cirugia-ver-live-target="kardexCountUnit">
+                            {{ consumosCount == 1 ? 'registro' : 'registros' }}
                         </span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                        {% else %}
-                            {# --- STATE 1: THE INPUT FORM --- #}
-
-                            {% if cirugia.estado.value in ['programada', 'cancelada'] %}
-                                <div class="alert alert-warning text-center p-5">
-                                    <i class="bi bi-lock-fill display-4 d-block mb-3 text-warning"></i>
-                                    <h4 class="text-dark">Protocolo Bloqueado</h4>
-                                    <p class="text-muted mb-0">El protocolo quirúrgico solo puede redactarse una vez que la cirugía haya comenzado o finalizado.</p>
-                                </div>
-                            {% else %}
-                                <div class="card border-0 shadow-sm">
-                                    <div class="card-header bg-dark text-white py-3">
-                                        <h5 class="mb-0 fw-bold"><i class="bi bi-pen"></i> Redactar Protocolo Operatorío</h5>
-                                    </div>
-                                    <div class="card-body p-4 bg-light">
-                                        <div class="alert alert-info border-info mb-4">
-                                            <i class="bi bi-info-circle-fill me-2"></i> <strong>Atención Cirujano:</strong> Una vez guardado, este documento adquiere carácter legal y no podrá ser modificado.
-                                        </div>
-
-                                        {{ form_start(protocoloForm, {
-                                                'attr': {'data-controller': 'submit-once medication-status', 'data-action': 'submit->submit-once#disable'},
-                                                'action': path('app_cirugia_redactar_protocolo', {'id': cirugia.id})
-                                            })
-                                        }}
-
-                                        <div class="mb-4">
-                                            {{ form_row(protocoloForm.hallazgos) }}
-                                        </div>
-
-                                        <div class="mb-4">
-                                            {{ form_row(protocoloForm.tecnicaQuirurgica) }}
-                                        </div>
-
-                                        <div class="row mb-4">
-                                            <div class="col-md-6">
-                                                {{ form_row(protocoloForm.complicaciones) }}
-                                            </div>
-                                            <div class="col-md-3">
-                                                {{ form_row(protocoloForm.sangradoEstimado) }}
-                                            </div>
-                                            <div class="col-md-3 d-flex align-items-center mt-3 mt-md-0">
-                                                <div class="form-check form-switch p-3 bg-white border rounded w-100 shadow-sm">
-                                                    {{ form_widget(protocoloForm.envioPatologia) }}
-                                                    {{ form_label(protocoloForm.envioPatologia) }}
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div class="text-end">
-
-                                            <button type="submit" class="btn btn-dark btn-lg fw-bold px-5 shadow-sm" data-submit-once-target="submitButton">
-                                                <i class="bi bi-shield-lock"></i> {{ button_label|default('Firmar y Guardar Protocolo') }}
-                                            </button>
-                                        </div>
-
-                                        {{ form_end(protocoloForm) }}
-                                    </div>
-                                </div>
-                            {% endif %}
-                        {% endif %}
-
                     </div>
+                </div>
+            </div>
 
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon {{ cirugia.protocoloOperatorio ? 'apple-tile-icon--cyan' : 'apple-tile-icon--amber' }}" aria-hidden="true">
+                    <i class="bi bi-journal-check"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Protocolo Operatorio</span>
+                    <div class="apple-metric-tile__value">
+                        <span data-cirugia-ver-live-target="protocoloKpi">{{ cirugia.protocoloOperatorio ? 'Firmado' : 'Pendiente' }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="apple-metric-tile">
+                <span class="apple-tile-icon {{ cirugia.quirofano ? 'apple-tile-icon--blue' : 'apple-tile-icon--red' }}" aria-hidden="true">
+                    <i class="bi bi-door-closed-fill"></i>
+                </span>
+                <div class="apple-metric-tile__content">
+                    <span class="apple-metric-tile__label">Quirófano</span>
+                    <div class="apple-metric-tile__value">
+                        <span>{{ cirugia.quirofano ? cirugia.quirofano.nombre : 'Por asignar' }}</span>
+                    </div>
                 </div>
             </div>
         </div>
+
+        {# Apple Segmented Control con soporte automático de #hash #}
+        <div class="apple-segmented-bar-wrapper mb-4"
+             data-controller="apple-segmented"
+             data-apple-segmented-sync-hash-value="true">
+            <button type="button"
+                    class="apple-scroll-btn apple-scroll-btn-left"
+                    data-apple-segmented-target="prevBtn"
+                    data-action="click->apple-segmented#scrollPrev"
+                    aria-label="Desplazar pestañas a la izquierda">
+                <i class="bi bi-chevron-left" aria-hidden="true"></i>
+            </button>
+
+            <div class="apple-segmented-bar"
+                 id="surgeryTabs"
+                 data-apple-segmented-target="bar"
+                 role="tablist"
+                 aria-label="Secciones del expediente quirúrgico">
+                <button type="button"
+                        class="apple-segmented-item active"
+                        id="resumen-tab"
+                        data-bs-toggle="tab"
+                        data-bs-target="#resumen"
+                        role="tab"
+                        aria-selected="true"
+                        data-controller="apple-spring"
+                        data-apple-spring-scale-value="0.97">
+                    <i class="bi bi-clipboard-data text-primary" aria-hidden="true"></i>
+                    <span>Resumen y Tiempos</span>
+                </button>
+
+                <button type="button"
+                        class="apple-segmented-item"
+                        id="consumos-tab"
+                        data-bs-toggle="tab"
+                        data-bs-target="#consumos"
+                        role="tab"
+                        aria-selected="false"
+                        data-controller="apple-spring"
+                        data-apple-spring-scale-value="0.97">
+                    <i class="bi bi-box-seam text-success" aria-hidden="true"></i>
+                    <span>Consumos (Kardex)</span>
+                    <span class="badge rounded-pill text-bg-success apple-tabular-nums"
+                          data-cirugia-ver-live-target="kardexCount">{{ consumosCount }}</span>
+                </button>
+
+                <button type="button"
+                        class="apple-segmented-item"
+                        id="protocolo-tab"
+                        data-bs-toggle="tab"
+                        data-bs-target="#protocolo"
+                        role="tab"
+                        aria-selected="false"
+                        data-controller="apple-spring"
+                        data-apple-spring-scale-value="0.97">
+                    <i class="bi bi-journal-check {{ cirugia.protocoloOperatorio ? 'text-info' : 'text-warning' }}" aria-hidden="true"></i>
+                    <span>Protocolo Quirúrgico</span>
+                    {% if cirugia.protocoloOperatorio %}
+                        <span class="badge rounded-pill text-bg-info">Firmado</span>
+                    {% endif %}
+                </button>
+            </div>
+
+            <button type="button"
+                    class="apple-scroll-btn apple-scroll-btn-right"
+                    data-apple-segmented-target="nextBtn"
+                    data-action="click->apple-segmented#scrollNext"
+                    aria-label="Desplazar pestañas a la derecha">
+                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </button>
+        </div>
+
+        <div class="tab-content" id="surgeryTabsContent" data-controller="auto-animate">
+            {# --- TAB 1: RESUMEN Y TIEMPOS --- #}
+            <div class="tab-pane fade show active" id="resumen" role="tabpanel" aria-labelledby="resumen-tab">
+                <div class="row g-4">
+                    <div class="col-12 col-lg-7">
+                        <section class="apple-detail-surface h-100 mb-0">
+                            <div class="apple-detail-surface__header">
+                                <div class="apple-detail-surface__title">
+                                    <i class="bi bi-info-circle-fill text-primary" aria-hidden="true"></i>
+                                    <span>Datos del Procedimiento y Equipo</span>
+                                </div>
+                            </div>
+
+                            <div class="d-flex flex-column gap-3">
+                                <div class="apple-consulta-context-item">
+                                    <span class="apple-consulta-context-label">
+                                        <i class="bi bi-heart-pulse text-primary me-1" aria-hidden="true"></i>Procedimiento Propuesto
+                                    </span>
+                                    <span class="apple-consulta-context-val fs-5">{{ cirugia.procedimientoPropuesto }}</span>
+                                </div>
+
+                                <div class="apple-consulta-context-item">
+                                    <span class="apple-consulta-context-label">
+                                        <i class="bi bi-clipboard2-pulse text-primary me-1" aria-hidden="true"></i>Diagnóstico Pre-Operatorio
+                                    </span>
+                                    <span class="apple-consulta-context-val">{{ cirugia.diagnosticoPreoperatorio }}</span>
+                                </div>
+
+                                <div class="apple-consulta-context-grid apple-consulta-context-grid--2">
+                                    <div class="apple-consulta-context-item">
+                                        <span class="apple-consulta-context-label">
+                                            <i class="bi bi-arrows text-secondary me-1" aria-hidden="true"></i>Lateralidad
+                                        </span>
+                                        <span class="apple-consulta-context-val">
+                                            <span class="apple-role-pill text-bg-secondary">{{ cirugia.lateralidad|default('N/A') }}</span>
+                                        </span>
+                                    </div>
+
+                                    <div class="apple-consulta-context-item">
+                                        <span class="apple-consulta-context-label">
+                                            <i class="bi bi-door-closed-fill text-primary me-1" aria-hidden="true"></i>Quirófano Asignado
+                                        </span>
+                                        <span class="apple-consulta-context-val">
+                                            {% if cirugia.quirofano %}
+                                                {{ cirugia.quirofano.nombre }}
+                                            {% else %}
+                                                <span class="text-warning fst-italic">Pendiente de asignación</span>
+                                            {% endif %}
+                                        </span>
+                                    </div>
+
+                                    <div class="apple-consulta-context-item">
+                                        <span class="apple-consulta-context-label">
+                                            <i class="bi bi-person-badge text-primary me-1" aria-hidden="true"></i>Cirujano Principal
+                                        </span>
+                                        <span class="apple-consulta-context-val">
+                                            {% if cirugia.cirujanoPrincipal %}
+                                                Dr(a). {{ cirugia.cirujanoPrincipal.nombre }} {{ cirugia.cirujanoPrincipal.apellido }}
+                                            {% else %}
+                                                <span class="text-danger fst-italic">Por asignar</span>
+                                            {% endif %}
+                                        </span>
+                                    </div>
+
+                                    <div class="apple-consulta-context-item">
+                                        <span class="apple-consulta-context-label">
+                                            <i class="bi bi-lungs text-info me-1" aria-hidden="true"></i>Anestesiólogo
+                                        </span>
+                                        <span class="apple-consulta-context-val">
+                                            {% if cirugia.anestesiologo %}
+                                                Dr(a). {{ cirugia.anestesiologo.nombre }} {{ cirugia.anestesiologo.apellido }}
+                                            {% else %}
+                                                <span class="text-warning fst-italic">Por asignar</span>
+                                            {% endif %}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+
+                    <div class="col-12 col-lg-5" data-cirugia-ver-live-target="resumenTimes">
+                        {{ include('cirugia/_ver_resumen_times.html.twig') }}
+                    </div>
+                </div>
+            </div>
+
+            {# --- TAB 2: CONSUMOS (KARDEX EN VIVO) --- #}
+            <div class="tab-pane fade" id="consumos" role="tabpanel" aria-labelledby="consumos-tab">
+                <div class="row g-4">
+                    <div class="col-12 col-lg-5 col-xl-4">
+                        <section class="apple-detail-surface mb-0" data-controller="hybrid-supply">
+                            <div class="apple-detail-surface__header">
+                                <div class="apple-detail-surface__title">
+                                    <i class="bi bi-plus-circle-fill text-success" aria-hidden="true"></i>
+                                    <span>Registrar Insumo</span>
+                                </div>
+                            </div>
+
+                            {{ form_start(consumoForm, {
+                                'attr': {
+                                    'data-cirugia-ver-live-target': 'kardexForm',
+                                    'data-action': 'submit->cirugia-ver-live#submitKardex'
+                                },
+                                'action': path('app_cirugia_registrar_consumo', {'id': cirugia.id})
+                            }) }}
+
+                            <div class="apple-inset-list p-3 mb-3">
+                                <div class="form-check form-switch m-0">
+                                    {{ form_widget(consumoForm.aportadoPorPaciente) }}
+                                    {{ form_label(consumoForm.aportadoPorPaciente) }}
+                                </div>
+                            </div>
+
+                            <div data-hybrid-supply-target="hospitalSection" class="apple-form-group mb-3">
+                                <label for="{{ consumoForm.articuloInventario.vars.id }}" class="apple-field-label">
+                                    <i class="bi bi-box-seam" aria-hidden="true"></i>
+                                    <span>{{ consumoForm.articuloInventario.vars.label }}</span>
+                                </label>
+                                {{ form_widget(consumoForm.articuloInventario) }}
+                                {{ form_errors(consumoForm.articuloInventario) }}
+                            </div>
+
+                            <div data-hybrid-supply-target="patientSection" class="apple-form-group mb-3 d-none">
+                                <div class="apple-alert apple-alert-warning mb-2 py-2 small">
+                                    <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+                                    <div>Este artículo no se descontará del inventario ni se cobrará en factura.</div>
+                                </div>
+                                <label for="{{ consumoForm.descripcionArticuloExterno.vars.id }}" class="apple-field-label">
+                                    <i class="bi bi-tag" aria-hidden="true"></i>
+                                    <span>{{ consumoForm.descripcionArticuloExterno.vars.label }}</span>
+                                </label>
+                                {{ form_widget(consumoForm.descripcionArticuloExterno) }}
+                                {{ form_errors(consumoForm.descripcionArticuloExterno) }}
+                            </div>
+
+                            <div class="row g-3 mb-3">
+                                <div class="col-6">
+                                    <div class="apple-form-group">
+                                        <label for="{{ consumoForm.cantidad.vars.id }}" class="apple-field-label">
+                                            <i class="bi bi-123" aria-hidden="true"></i>
+                                            <span>{{ consumoForm.cantidad.vars.label }} <span class="text-danger">*</span></span>
+                                        </label>
+                                        {{ form_widget(consumoForm.cantidad) }}
+                                        {{ form_errors(consumoForm.cantidad) }}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="apple-form-group mb-4">
+                                <label for="{{ consumoForm.observaciones.vars.id }}" class="apple-field-label">
+                                    <i class="bi bi-chat-left-text" aria-hidden="true"></i>
+                                    <span>{{ consumoForm.observaciones.vars.label }}</span>
+                                </label>
+                                {{ form_widget(consumoForm.observaciones) }}
+                                {{ form_errors(consumoForm.observaciones) }}
+                            </div>
+
+                            <div class="d-grid">
+                                <button type="submit"
+                                        class="btn btn-success rounded-pill py-2 fw-semibold"
+                                        data-cirugia-ver-live-target="kardexSubmitBtn"
+                                        data-controller="apple-spring">
+                                    <i class="bi bi-save me-1" aria-hidden="true"></i>
+                                    {{ button_label|default('Agregar al Kardex') }}
+                                </button>
+                            </div>
+
+                            {{ form_end(consumoForm) }}
+                        </section>
+                    </div>
+
+                    <div class="col-12 col-lg-7 col-xl-8">
+                        <section class="apple-detail-surface h-100 mb-0">
+                            <div class="apple-detail-surface__header">
+                                <div class="apple-detail-surface__title">
+                                    <i class="bi bi-list-check text-primary" aria-hidden="true"></i>
+                                    <span>Kardex de Cirugía</span>
+                                </div>
+                                <span class="badge rounded-pill text-bg-secondary apple-tabular-nums"
+                                      data-cirugia-ver-live-target="kardexCount">{{ consumosCount }}</span>
+                            </div>
+
+                            <div data-cirugia-ver-live-target="kardexList">
+                                {{ include('cirugia/_ver_kardex_table.html.twig') }}
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+
+            {# --- TAB 3: PROTOCOLO OPERATORIO --- #}
+            <div class="tab-pane fade"
+                 id="protocolo"
+                 role="tabpanel"
+                 aria-labelledby="protocolo-tab"
+                 data-cirugia-ver-live-target="protocoloPane">
+                {{ include('cirugia/_ver_protocolo_pane.html.twig') }}
+            </div>
+        </div>
     </div>
+</div>
 {% endblock %}

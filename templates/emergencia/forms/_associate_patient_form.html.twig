@@ -1,9 +1,10 @@
 {{ form_start(form, {'attr': {'id': 'associate-patient-form'}}) }}
-<div class="mb-4 text-start">
-    <div class="alert alert-info text-sm">
-        <i class="bi bi-info-circle"></i> Busque al paciente por su número de documento o nombre. Si no existe, debe crearlo primero en el módulo de Pacientes.
+<div class="mb-3 text-start">
+    <div class="apple-alert apple-alert-info mb-3" role="note">
+        <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+        <div>Busque al paciente por número de documento o nombre. Si no existe, créelo primero en el módulo de Pacientes.</div>
     </div>
-    {{ form_label(form.paciente, null, {'label_attr': {'class': 'fw-bold mb-2'}}) }}
-    {{ form_widget(form.paciente) }}
+    {{ form_label(form.paciente, null, {'label_attr': {'class': 'form-label fw-semibold mb-2'}}) }}
+    {{ form_widget(form.paciente, {'attr': {'class': 'form-select ajaxSrchSelect w-100', 'data-width': '100%'}}) }}
 </div>
 {{ form_end(form) }}

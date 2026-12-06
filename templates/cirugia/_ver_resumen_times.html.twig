@@ -1,0 +1,85 @@
+{# templates/cirugia/_ver_resumen_times.html.twig #}
+{% set badgeConfig = cirugia.cirugiaEstadosBadgeConfig %}
+{% set fmt = timeFormat|default('H:i') %}
+{% set roomMin = (cirugia.horaIngresoSala and cirugia.horaSalidaSala and cirugia.horaSalidaSala.timestamp >= cirugia.horaIngresoSala.timestamp)
+    ? ((cirugia.horaSalidaSala.timestamp - cirugia.horaIngresoSala.timestamp) // 60) : null %}
+{% set surgMin = (cirugia.horaIncision and cirugia.horaCierre and cirugia.horaCierre.timestamp >= cirugia.horaIncision.timestamp)
+    ? ((cirugia.horaCierre.timestamp - cirugia.horaIncision.timestamp) // 60) : null %}
+
+<section class="apple-detail-surface h-100 mb-0">
+    <div class="apple-detail-surface__header">
+        <div class="apple-detail-surface__title">
+            <i class="bi bi-clock-history text-info" aria-hidden="true"></i>
+            <span>Tiempos Quirúrgicos</span>
+        </div>
+        <span class="apple-role-pill {{ badgeConfig.class }}">{{ badgeConfig.label }}</span>
+    </div>
+
+    <div class="apple-inset-list">
+        <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom border-secondary-subtle">
+            <span class="apple-metric-tile__label mb-0 d-inline-flex align-items-center gap-2">
+                <i class="bi bi-calendar-check text-primary" aria-hidden="true"></i>Programada
+            </span>
+            <strong class="apple-tabular-nums">{{ cirugia.fechaHoraProgramada|date('d/m/Y · ' ~ fmt, false) }}</strong>
+        </div>
+        <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom border-secondary-subtle">
+            <span class="apple-metric-tile__label mb-0 d-inline-flex align-items-center gap-2">
+                <i class="bi bi-door-open-fill text-info" aria-hidden="true"></i>Entrada a Sala
+            </span>
+            <strong class="apple-tabular-nums {{ cirugia.horaIngresoSala ? '' : 'text-secondary opacity-50' }}">
+                {{ cirugia.horaIngresoSala ? cirugia.horaIngresoSala|date(fmt) : '--:--' }}
+            </strong>
+        </div>
+        <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom border-secondary-subtle">
+            <span class="apple-metric-tile__label mb-0 d-inline-flex align-items-center gap-2">
+                <i class="bi bi-play-circle text-warning" aria-hidden="true"></i>Anestesia (Pre-Op)
+            </span>
+            <strong class="apple-tabular-nums {{ cirugia.horaInicioAnestesia ? '' : 'text-secondary opacity-50' }}">
+                {{ cirugia.horaInicioAnestesia ? cirugia.horaInicioAnestesia|date(fmt) : '--:--' }}
+            </strong>
+        </div>
+        <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom border-secondary-subtle">
+            <span class="apple-metric-tile__label mb-0 d-inline-flex align-items-center gap-2">
+                <i class="bi bi-scissors text-danger" aria-hidden="true"></i>Incisión (Corte)
+            </span>
+            <strong class="apple-tabular-nums {{ cirugia.horaIncision ? '' : 'text-secondary opacity-50' }}">
+                {{ cirugia.horaIncision ? cirugia.horaIncision|date(fmt) : '--:--' }}
+            </strong>
+        </div>
+        <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom border-secondary-subtle">
+            <span class="apple-metric-tile__label mb-0 d-inline-flex align-items-center gap-2">
+                <i class="bi bi-bandaid text-success" aria-hidden="true"></i>Cierre
+            </span>
+            <strong class="apple-tabular-nums {{ cirugia.horaCierre ? '' : 'text-secondary opacity-50' }}">
+                {{ cirugia.horaCierre ? cirugia.horaCierre|date(fmt) : '--:--' }}
+            </strong>
+        </div>
+        <div class="d-flex justify-content-between align-items-center px-3 py-2 {{ (roomMin is not null or surgMin is not null) ? 'border-bottom border-secondary-subtle' : '' }}">
+            <span class="apple-metric-tile__label mb-0 d-inline-flex align-items-center gap-2">
+                <i class="bi bi-box-arrow-right text-secondary" aria-hidden="true"></i>Salida a URPA
+            </span>
+            <strong class="apple-tabular-nums {{ cirugia.horaSalidaSala ? '' : 'text-secondary opacity-50' }}">
+                {{ cirugia.horaSalidaSala ? cirugia.horaSalidaSala|date(fmt) : '--:--' }}
+            </strong>
+        </div>
+        {% if roomMin is not null or surgMin is not null %}
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 px-3 py-2">
+                <span class="apple-metric-tile__label mb-0 d-inline-flex align-items-center gap-2">
+                    <i class="bi bi-stopwatch text-primary" aria-hidden="true"></i>Duración Calculada
+                </span>
+                <div class="d-flex flex-wrap gap-2 apple-tabular-nums">
+                    {% if roomMin is not null %}
+                        <span class="apple-role-pill text-bg-info">
+                            Sala: {{ roomMin >= 60 ? ((roomMin // 60) ~ 'h ' ~ (roomMin % 60) ~ 'm') : (roomMin ~ ' min') }}
+                        </span>
+                    {% endif %}
+                    {% if surgMin is not null %}
+                        <span class="apple-role-pill text-bg-success">
+                            Quirúrgico: {{ surgMin >= 60 ? ((surgMin // 60) ~ 'h ' ~ (surgMin % 60) ~ 'm') : (surgMin ~ ' min') }}
+                        </span>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</section>

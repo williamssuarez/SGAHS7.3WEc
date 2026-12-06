@@ -4,6 +4,7 @@ namespace App\Form;
 
 use App\Entity\Articulo;
 use App\Entity\ConsumoQuirurgico;
+use App\Repository\ArticuloRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
@@ -26,16 +27,18 @@ class ConsumoQuirurgicoType extends AbstractType
                     'data-hybrid-supply-target' => 'toggle',
                     'data-action' => 'change->hybrid-supply#toggleFields'
                 ],
-                'label_attr' => ['class' => 'fw-bold text-dark cursor-pointer']
+                'label_attr' => ['class' => 'fw-bold cursor-pointer']
             ])
             ->add('articuloInventario', EntityType::class, [
                 'class' => Articulo::class,
+                'query_builder' => fn (ArticuloRepository $er) => $er->getActivesforSelect(),
                 'choice_label' => 'nombre',
                 'placeholder' => '--- Buscar en Inventario Hospitalario ---',
                 'required' => false,
                 'label' => 'Artículo del Hospital',
                 'attr' => [
-                    'class' => 'form-select srchSelect',
+                    'class' => 'form-select srchSelect w-100',
+                    'data-width' => '100%',
                     'data-hybrid-supply-target' => 'hospitalInput'
                 ]
             ])

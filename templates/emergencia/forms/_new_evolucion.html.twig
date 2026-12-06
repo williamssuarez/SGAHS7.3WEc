@@ -4,59 +4,72 @@
         'data-action': 'submit->submit-once#disable'
     }
 }) }}
-{{ include('base/_form_error_messages.html.twig') }}
-{# 1. The main clinical note (Always visible) #}
+{{ include('base/_form_error_messages.html.twig', ignore_missing = true) }}
+
 <div class="mb-3">
-    {{ form_label(form.notaClinica, null, {'label_attr': {'class': 'fw-bold'}}) }}
-    {{ form_widget(form.notaClinica) }}
-    <div class="text-danger">{{ form_errors(form.notaClinica) }}</div>
+    {{ form_label(form.notaClinica, null, {'label_attr': {'class': 'form-label fw-semibold'}}) }}
+    {{ form_widget(form.notaClinica, {
+        'attr': {
+            'rows': 3,
+            'style': 'resize: vertical;'
+        }
+    }) }}
+    {% if not form.notaClinica.vars.valid %}
+        <div class="apple-field-error">{{ form_errors(form.notaClinica) }}</div>
+    {% endif %}
 </div>
 
-{# 2. The Collapsible Vitals Button #}
 <div class="mb-3">
-    <button class="btn btn-sm btn-outline-secondary fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseVitals" aria-expanded="false" aria-controls="collapseVitals">
-        <i class="bi bi-activity"></i> Añadir Signos Vitales (Opcional) <i class="bi bi-chevron-down"></i>
+    <button class="btn btn-sm btn-outline-secondary rounded-pill px-3 d-inline-flex align-items-center gap-2 fw-semibold"
+            type="button"
+            data-bs-toggle="collapse"
+            data-bs-target="#collapseVitals"
+            aria-expanded="false"
+            aria-controls="collapseVitals">
+        <i class="bi bi-activity text-primary" aria-hidden="true"></i>
+        <span>Añadir Signos Vitales (Opcional)</span>
+        <i class="bi bi-chevron-down" aria-hidden="true"></i>
     </button>
 </div>
 
-{# 3. The Hidden Vitals Grid #}
-{# 3. The Hidden Vitals Grid #}
 <div class="collapse" id="collapseVitals">
-    <div class="card card-body bg-light mb-3 py-3 border-secondary">
+    <div class="apple-detail-surface mb-3">
         <div class="row g-3">
-            {# Changed to col-lg-4 col-md-6 for better spacing (3 per row on big screens, 2 on medium) #}
             <div class="col-lg-4 col-md-6">
-                {{ form_label(form.paSistolica, null) }}
+                {{ form_label(form.paSistolica, null, {'label_attr': {'class': 'form-label fw-semibold small'}}) }}
                 {{ form_widget(form.paSistolica) }}
             </div>
             <div class="col-lg-4 col-md-6">
-                {{ form_label(form.paDiastolica, null) }}
+                {{ form_label(form.paDiastolica, null, {'label_attr': {'class': 'form-label fw-semibold small'}}) }}
                 {{ form_widget(form.paDiastolica) }}
             </div>
             <div class="col-lg-4 col-md-6">
-                {{ form_label(form.frecuenciaCardiaca, null) }}
+                {{ form_label(form.frecuenciaCardiaca, null, {'label_attr': {'class': 'form-label fw-semibold small'}}) }}
                 {{ form_widget(form.frecuenciaCardiaca) }}
             </div>
             <div class="col-lg-4 col-md-6">
-                {{ form_label(form.frecuenciaRespiratoria, null) }}
+                {{ form_label(form.frecuenciaRespiratoria, null, {'label_attr': {'class': 'form-label fw-semibold small'}}) }}
                 {{ form_widget(form.frecuenciaRespiratoria) }}
             </div>
             <div class="col-lg-4 col-md-6">
-                {{ form_label(form.temperatura, null) }}
+                {{ form_label(form.temperatura, null, {'label_attr': {'class': 'form-label fw-semibold small'}}) }}
                 {{ form_widget(form.temperatura) }}
             </div>
             <div class="col-lg-4 col-md-6">
-                {{ form_label(form.spo2, null) }}
-                {{ form_widget(form.spo2    ) }}
+                {{ form_label(form.spo2, null, {'label_attr': {'class': 'form-label fw-semibold small'}}) }}
+                {{ form_widget(form.spo2) }}
             </div>
         </div>
     </div>
 </div>
-{# 4. The Submit Button #}
-<div class="d-flex justify-content-end">
-    <button type="submit" class="btn btn-primary px-4 shadow-sm" data-submit-once-target="submitButton">
-        <i class="bi bi-save"></i> Guardar Evolución
+
+<div class="d-flex justify-content-end pt-2">
+    <button type="submit"
+            class="btn btn-primary apple-btn-primary rounded-pill px-4 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+            data-submit-once-target="submitButton"
+            data-controller="apple-spring">
+        <i class="bi bi-check2-circle" aria-hidden="true"></i>
+        <span>Guardar Evolución</span>
     </button>
 </div>
-
 {{ form_end(form) }}

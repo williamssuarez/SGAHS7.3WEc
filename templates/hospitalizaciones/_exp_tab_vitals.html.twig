@@ -1,0 +1,160 @@
+{% set canRecordVitals = entity.estado.value != 'discharged' and (is_granted('ROLE_NURSE') or is_granted('ROLE_DOCTOR')) %}
+
+{% if latestVital %}
+    <div class="apple-citas-kpis mb-4" aria-label="Último control de signos vitales">
+        <div class="apple-metric-tile">
+            <span class="apple-tile-icon apple-tile-icon--blue" aria-hidden="true">
+                <i class="bi bi-activity"></i>
+            </span>
+            <div class="apple-metric-tile__content">
+                <span class="apple-metric-tile__label">Presión Arterial</span>
+                <div class="apple-metric-tile__value apple-tabular-nums">
+                    <span>{{ latestVital.paSistolica ?: '--' }}/{{ latestVital.paDiastolica ?: '--' }}</span>
+                    <span class="apple-metric-tile__unit">mmHg</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="apple-metric-tile">
+            <span class="apple-tile-icon apple-tile-icon--red" aria-hidden="true">
+                <i class="bi bi-heart-pulse-fill"></i>
+            </span>
+            <div class="apple-metric-tile__content">
+                <span class="apple-metric-tile__label">Frec. Cardíaca</span>
+                <div class="apple-metric-tile__value apple-tabular-nums">
+                    <span>{{ latestVital.frecuenciaCardiaca ?: '--' }}</span>
+                    <span class="apple-metric-tile__unit">lpm</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="apple-metric-tile">
+            <span class="apple-tile-icon apple-tile-icon--amber" aria-hidden="true">
+                <i class="bi bi-thermometer-half"></i>
+            </span>
+            <div class="apple-metric-tile__content">
+                <span class="apple-metric-tile__label">Temperatura</span>
+                <div class="apple-metric-tile__value apple-tabular-nums {{ latestVital.temperatura and latestVital.temperatura > 37.5 ? 'text-danger' : '' }}">
+                    <span>{{ latestVital.temperatura ?: '--' }}</span>
+                    <span class="apple-metric-tile__unit">°C</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="apple-metric-tile">
+            <span class="apple-tile-icon apple-tile-icon--cyan" aria-hidden="true">
+                <i class="bi bi-lungs-fill"></i>
+            </span>
+            <div class="apple-metric-tile__content">
+                <span class="apple-metric-tile__label">SpO2 / Resp.</span>
+                <div class="apple-metric-tile__value apple-tabular-nums {{ latestVital.spo2 and latestVital.spo2 < 92 ? 'text-danger' : '' }}">
+                    <span>{{ latestVital.spo2 ?: '--' }}%</span>
+                    <span class="apple-metric-tile__unit">· {{ latestVital.frecuenciaRespiratoria ?: '--' }} rpm</span>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endif %}
+
+{% if canRecordVitals %}
+    <div class="apple-detail-surface mb-4">
+        <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+            <i class="bi bi-plus-circle text-danger" aria-hidden="true"></i>
+            <span>Registrar Control de Signos Vitales</span>
+        </h5>
+
+        {{ form_start(vitalsForm, {'action': path('app_hospitalizacion_registrar_signos', {'id': entity.id}), 'attr': {'data-controller': 'submit-once', 'data-action': 'submit->submit-once#disable'}}) }}
+        <div class="row g-3 align-items-end">
+            <div class="col-6 col-md-4 col-lg-2">
+                {{ form_label(vitalsForm.paSistolica, null, {'label_attr': {'class': 'form-label small fw-semibold'}}) }}
+                {{ form_widget(vitalsForm.paSistolica, {'attr': {'placeholder': '120'}}) }}
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+                {{ form_label(vitalsForm.paDiastolica, null, {'label_attr': {'class': 'form-label small fw-semibold'}}) }}
+                {{ form_widget(vitalsForm.paDiastolica, {'attr': {'placeholder': '80'}}) }}
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+                {{ form_label(vitalsForm.frecuenciaCardiaca, null, {'label_attr': {'class': 'form-label small fw-semibold text-danger'}}) }}
+                {{ form_widget(vitalsForm.frecuenciaCardiaca, {'attr': {'placeholder': 'lpm'}}) }}
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+                {{ form_label(vitalsForm.frecuenciaRespiratoria, null, {'label_attr': {'class': 'form-label small fw-semibold text-info'}}) }}
+                {{ form_widget(vitalsForm.frecuenciaRespiratoria, {'attr': {'placeholder': 'rpm'}}) }}
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+                {{ form_label(vitalsForm.temperatura, null, {'label_attr': {'class': 'form-label small fw-semibold text-warning'}}) }}
+                {{ form_widget(vitalsForm.temperatura, {'attr': {'placeholder': '36.8'}}) }}
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+                {{ form_label(vitalsForm.spo2, null, {'label_attr': {'class': 'form-label small fw-semibold text-primary'}}) }}
+                {{ form_widget(vitalsForm.spo2, {'attr': {'placeholder': '98'}}) }}
+            </div>
+            <div class="col-12 d-flex justify-content-end">
+                <button type="submit"
+                        class="btn btn-danger rounded-pill px-4 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+                        data-controller="apple-spring"
+                        data-submit-once-target="submitButton">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                    <span>Guardar Signos Vitales</span>
+                </button>
+            </div>
+        </div>
+        {{ form_end(vitalsForm) }}
+    </div>
+{% endif %}
+
+{% if entity.signosVitalesHospitalarios|length > 0 %}
+    <div class="apple-detail-surface mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="fw-bold m-0">Tendencia Clínica (Temperatura y Frecuencia Cardíaca)</h6>
+            <span class="text-muted small apple-tabular-nums">{{ entity.signosVitalesHospitalarios|length }} medición(es)</span>
+        </div>
+        <div style="position: relative; height: 290px;"
+             data-controller="vitals-chart"
+             data-vitals-chart-labels-value="{{ vitalsChartData.labels|json_encode }}"
+             data-vitals-chart-temp-value="{{ vitalsChartData.temp|json_encode }}"
+             data-vitals-chart-fc-value="{{ vitalsChartData.fc|json_encode }}">
+            <canvas id="vitalsTrendChart"></canvas>
+        </div>
+    </div>
+{% endif %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="fw-bold m-0 d-flex align-items-center gap-2">
+        <i class="bi bi-table text-danger" aria-hidden="true"></i>
+        <span>Historial de Controles</span>
+    </h5>
+</div>
+
+<div class="table-responsive" tabindex="0" role="region" aria-label="Historial de signos vitales">
+    <table class="table table-hover align-middle dtHere w-100 mb-0" id="vitalsHistoryTable" data-order='[[ 0, "desc" ]]'>
+        <thead>
+        <tr>
+            <th>Fecha y Hora</th>
+            <th>Presión Arterial</th>
+            <th>Frec. Cardíaca</th>
+            <th>Frec. Resp.</th>
+            <th>Temperatura</th>
+            <th>SpO2</th>
+            <th>Registrado por</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for vital in entity.signosVitalesHospitalarios|sort((a, b) => b.created <=> a.created) %}
+            <tr>
+                <td class="fw-semibold apple-tabular-nums" data-order="{{ vital.created|date('U') }}">{{ vital.created|date('d/m/Y h:i A') }}</td>
+                <td class="apple-tabular-nums">{{ vital.paSistolica ?: '--' }} / {{ vital.paDiastolica ?: '--' }} <small class="text-muted">mmHg</small></td>
+                <td class="apple-tabular-nums">{{ vital.frecuenciaCardiaca ?: '--' }} <small class="text-muted">lpm</small></td>
+                <td class="apple-tabular-nums">{{ vital.frecuenciaRespiratoria ?: '--' }} <small class="text-muted">rpm</small></td>
+                <td class="apple-tabular-nums {{ vital.temperatura and vital.temperatura > 37.5 ? 'text-danger fw-bold' : '' }}">
+                    {{ vital.temperatura ?: '--' }} <small class="text-muted">°C</small>
+                </td>
+                <td class="apple-tabular-nums {{ vital.spo2 and vital.spo2 < 92 ? 'text-danger fw-bold' : '' }}">
+                    {{ vital.spo2 ?: '--' }} <small class="text-muted">%</small>
+                </td>
+                <td><small class="fst-italic">{{ vital.uidCreate|public_username }}</small></td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
