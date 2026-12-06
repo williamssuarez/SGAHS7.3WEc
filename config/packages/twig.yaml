@@ -7,6 +7,7 @@ twig:
         paciente_photo_path: '%app.paciente_photo_path%'
         external_user_photo_path: '%app.external_user_photo_path%'
         recaptcha_site_key: '%env(RECAPTCHA3_KEY)%'
+        recaptcha_enabled: '%env(bool:RECAPTCHA3_ENABLED)%'
 
 when@test:
     twig:

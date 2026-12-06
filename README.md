@@ -28,7 +28,71 @@ Este proceso permitirá administrar toda la gestión del quirófano, desde la pl
 4. <strong>Receptor:</strong> Solo tiene acceso a consulta de historias médicas y continuación de las mismas, registro y continuación de emergencias, consulta de quirófano y continuación de monitoreo de entradas.
 5. <strong>Paciente:</strong> Autogestión de información personal
 
-## Requerimientos
+## Despliegue Rápido con Docker (Recomendado — Sin instalar PHP, Composer ni Node)
+
+Solo necesitas **Docker** (Docker Desktop en Windows o Docker Engine + Compose en Linux). Todas las dependencias PHP, JS, Nginx, PostgreSQL 16, Mercure y Mailpit corren en contenedores.
+
+### 1. Modo Producción / Prueba Piloto (Cardiológico / Red LAN)
+
+1. Clona el repositorio y entra al directorio del proyecto:
+   ```bash
+   git clone <URL_DEL_REPO>
+   cd SGAHS7.3WEc
+   ```
+2. *(Opcional — Carga inicial de datos)* Si la base de datos parte desde cero y quieres iniciar con tu respaldo más reciente, copia tu archivo `.sql` (ej. `backup_XXXX.sql`) dentro de `var/backups/`. Al levantar PostgreSQL por primera vez con el volumen vacío, restaurará automáticamente el `.sql` más reciente de esa carpeta.
+3. *(Opcional)* Crea `.env.local` desde `.env.prod.example` si necesitas cambiar puerto, secretos, `DEFAULT_URI` (IP de la máquina) o desactivar reCAPTCHA:
+   ```bash
+   cp .env.prod.example .env.local
+   ```
+   - **Desactivar/activar reCAPTCHA en 1 línea:** cambia `RECAPTCHA3_ENABLED=false` (o `true`) en `.env` o `.env.local` y aplica con `docker compose up -d`.
+   - **IMPORTANTE antes de pasar a Producción Real:** Los valores por defecto (`RECAPTCHA3_KEY=disabled`, `RECAPTCHA3_SECRET=disabled`, `APP_SECRET`, `POSTGRES_PASSWORD` y `MERCURE_JWT_SECRET` de desarrollo) son **solo para pruebas piloto**. Antes de abrir el sistema a producción real debes configurar claves reales en `.env.local`, regenerar los secretos y volver a poner `RECAPTCHA3_ENABLED=true`.
+4. Construye y levanta todo el stack en modo **`prod`** (OPcache + preload + assets compilados + Nginx en puerto `80`):
+   ```bash
+   docker compose up -d --build
+   ```
+5. Abre en el navegador:
+   - En la misma máquina: `http://localhost` (o `http://localhost:<APP_PORT>` si cambiaste `APP_PORT`).
+   - Desde otra PC de la red local: `http://<IP-DE-LA-MAQUINA>` (asegura que el firewall permita el puerto `80`).
+
+### 2. Modo Desarrollo 100% Dockerizado (Cualquier PC nueva)
+
+Levanta PHP 8.2 en `dev`, Composer, Node (`encore dev --watch`), Nginx (`8080`), PostgreSQL (`57403`), Mercure y Mailpit con el código montado en vivo:
+```bash
+docker compose -f compose.dev.yaml up -d
+```
+- Aplicación: `http://localhost:8080`
+- Mailpit (correos de prueba): `http://localhost:8025`
+- Ejecutar comandos dentro del contenedor (sin instalar nada en el host):
+  ```bash
+  docker compose -f compose.dev.yaml exec php php bin/console cache:clear
+  docker compose -f compose.dev.yaml exec php composer install
+  docker compose -f compose.dev.yaml exec node npm install
+  ```
+
+### 3. Modo Desarrollo Híbrido (Laptop actual con PHP/Node local en Windows)
+
+Si prefieres seguir corriendo `symfony server:start` y `npm run dev` en Windows y usar Docker solo para la infraestructura:
+```bash
+docker compose -f compose.dev.yaml up -d database mercure mailpit
+```
+*(La base de datos sigue expuesta en `127.0.0.1:57403` igual que antes).*
+
+### 4. Alternar rápidamente entre Dev y Prod
+
+Ambos modos comparten el mismo volumen de base de datos (`database_data`):
+```bash
+# Pasar de Dev a Prod
+docker compose -f compose.dev.yaml down
+docker compose up -d --build
+
+# Pasar de Prod a Dev
+docker compose down
+docker compose -f compose.dev.yaml up -d
+```
+
+---
+
+## Requerimientos (Solo para instalación manual / XAMPP sin Docker)
 1. Debe tener PHP >= 8.2 (Symfony 7.3 lo requiere)
 2. Debe tener Composer instalado (Para instalar los paquetes y librerias necesarias)
 3. Debe tener Docker instalado (Para correr la base de datos, Docker Desktop también sirve)

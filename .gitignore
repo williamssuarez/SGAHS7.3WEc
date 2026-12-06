@@ -9,7 +9,6 @@
 /public/bundles/
 /var/
 /vendor/
-/migrations/
 /public/uploads/pacientes/files
 /scratch/
 ###< symfony/framework-bundle ###

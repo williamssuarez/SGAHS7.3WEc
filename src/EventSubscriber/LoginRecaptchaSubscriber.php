@@ -2,7 +2,7 @@
 
 namespace App\EventSubscriber;
 
-use Karser\Recaptcha3Bundle\Validator\Constraints\Recaptcha3Validator;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Security\Core\Exception\CustomUserMessageAuthenticationException;
@@ -12,7 +12,8 @@ class LoginRecaptchaSubscriber implements EventSubscriberInterface
 {
     public function __construct(
         private RequestStack $requestStack,
-        private Recaptcha3Validator $recaptcha3Validator
+        #[Autowire('%env(bool:RECAPTCHA3_ENABLED)%')]
+        private bool $recaptchaEnabled = true
     ) {
     }
 
@@ -25,6 +26,10 @@ class LoginRecaptchaSubscriber implements EventSubscriberInterface
 
     public function onCheckPassport(CheckPassportEvent $event): void
     {
+        if (!$this->recaptchaEnabled) {
+            return;
+        }
+
         $request = $this->requestStack->getCurrentRequest();
 
         // Solo aplica en la ruta de login y con método POST

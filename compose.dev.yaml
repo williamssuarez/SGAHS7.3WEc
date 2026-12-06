@@ -1,0 +1,114 @@
+x-php-dev-env: &php-dev-env
+  APP_ENV: dev
+  APP_DEBUG: "1"
+  APP_SECRET: ${APP_SECRET:-5fdccb5f78ffbba293f5f0aacc36dd18}
+  DEFAULT_URI: ${DEFAULT_URI:-http://localhost:8080}
+  DATABASE_URL: postgresql://${POSTGRES_USER:-symfony}:${POSTGRES_PASSWORD:-1234}@database:5432/${POSTGRES_DB:-sgahs7-3WE}?serverVersion=${POSTGRES_VERSION:-16}&charset=utf8
+  MAILER_DSN: smtp://mailpit:1025
+  MERCURE_URL: http://mercure/.well-known/mercure
+  MERCURE_PUBLIC_URL: /.well-known/mercure
+  MERCURE_JWT_SECRET: ${MERCURE_JWT_SECRET:-!ChangeThisMercureHubJWTSecretKey!}
+  RECAPTCHA3_ENABLED: ${RECAPTCHA3_ENABLED:-true}
+  RECAPTCHA3_KEY: ${RECAPTCHA3_KEY:-disabled}
+  RECAPTCHA3_SECRET: ${RECAPTCHA3_SECRET:-disabled}
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+  GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+  BACKUP_STRATEGY: binary
+
+services:
+  web:
+    image: nginx:1.27-alpine
+    ports:
+      - "${DEV_APP_PORT:-8080}:80"
+    volumes:
+      - ./public:/var/www/html/public:ro
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      php:
+        condition: service_started
+      mercure:
+        condition: service_healthy
+
+  php:
+    build:
+      context: .
+      target: php_dev
+    environment: *php-dev-env
+    volumes:
+      - ./:/var/www/html
+      - dev_vendor:/var/www/html/vendor
+    depends_on:
+      database:
+        condition: service_healthy
+
+  node:
+    image: node:20-alpine
+    working_dir: /var/www/html
+    command: >
+      sh -c "until [ -f vendor/autoload.php ]; do sleep 2; done;
+      if [ ! -d node_modules/.bin ]; then npm install; fi;
+      npm run watch"
+    volumes:
+      - ./:/var/www/html
+      - dev_vendor:/var/www/html/vendor:ro
+      - dev_node_modules:/var/www/html/node_modules
+    depends_on:
+      php:
+        condition: service_started
+
+  database:
+    image: postgres:${POSTGRES_VERSION:-16}-alpine
+    ports:
+      - "57403:5432"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-sgahs7-3WE}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-1234}
+      POSTGRES_USER: ${POSTGRES_USER:-symfony}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-d", "${POSTGRES_DB:-sgahs7-3WE}", "-U", "${POSTGRES_USER:-symfony}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    volumes:
+      - database_data:/var/lib/postgresql/data:rw
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+      - ./var/backups:/backups:ro
+
+  mercure:
+    image: dunglas/mercure:v0.21.11
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    environment:
+      SERVER_NAME: ':80'
+      MERCURE_PUBLISHER_JWT_KEY: ${MERCURE_JWT_SECRET:-!ChangeThisMercureHubJWTSecretKey!}
+      MERCURE_SUBSCRIBER_JWT_KEY: ${MERCURE_JWT_SECRET:-!ChangeThisMercureHubJWTSecretKey!}
+      MERCURE_EXTRA_DIRECTIVES: |
+        cors_origins *
+    command: /usr/bin/caddy run --config /etc/caddy/dev.Caddyfile
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/healthz"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    volumes:
+      - mercure_data:/data
+      - mercure_config:/config
+
+  mailpit:
+    image: axllent/mailpit:v1.28.0
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+
+volumes:
+  database_data:
+  mercure_data:
+  mercure_config:
+  dev_vendor:
+  dev_node_modules:

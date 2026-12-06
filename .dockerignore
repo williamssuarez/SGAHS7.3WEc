@@ -1,0 +1,14 @@
+.git
+.github
+.idea
+.ai
+.phpunit.cache
+node_modules
+vendor
+var/
+public/build
+public/media/cache
+.env.local
+.env.*.local
+scratch
+*.log
